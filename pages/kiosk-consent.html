@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" />
     <!-- 多語系 -->
     <link rel="stylesheet" href="../css/app-i18n.css" />
+    <!-- 金色菱形飾線（與設定頁共用） -->
+    <link rel="stylesheet" href="../css/ornament.css" />
     <script src="../js/app-i18n.js"></script>
     <style>
       /* =========================================================
@@ -127,26 +129,7 @@
         text-wrap: balance;
         color: var(--ink);
       }
-      /* 金色菱形裝飾（共用）：左線＋菱形＋右線，置中 */
-      .ornament {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: calc(12 * var(--u));
-      }
-      .ornament::before,
-      .ornament::after {
-        content: "";
-        width: calc(70 * var(--u));
-        height: calc(2 * var(--u));
-        background: var(--brass);
-      }
-      .ornament i {
-        width: calc(12 * var(--u));
-        height: calc(12 * var(--u));
-        background: var(--brass);
-        transform: rotate(45deg);
-      }
+      /* 金色菱形裝飾：共用 css/ornament.css；這裡只設定間距 */
       .title + .ornament {
         margin-top: calc(20 * var(--u));
       }

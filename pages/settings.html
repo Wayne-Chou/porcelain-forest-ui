@@ -29,15 +29,17 @@
     <link rel="stylesheet" href="../css/lang-picker.css" />
     <script src="../js/wheel.js"></script>
     <script src="../js/lang-picker.js"></script>
+    <!-- 金色菱形飾線（與同意頁共用） -->
+    <link rel="stylesheet" href="../css/ornament.css" />
     <!-- 共用確認視窗（待機／關機）：與一體機歡迎頁共用 -->
     <link rel="stylesheet" href="../css/confirm-dialog.css" />
     <script src="../js/confirm-dialog.js"></script>
-    <!-- 版本號（關於 → 版本） -->
+    <!-- 版本號（關於 → 版本顯示 APP_DISPLAY_VERSION） -->
     <script src="../js/version.js"></script>
     <style>
       /* =========================================================
        * 瓷白森林 Porcelain Forest — 專為 iPad 13 吋直式（1032 × 1376）設計
-       * 設定頁：裝置（待機、關機）、一般（語言）、關於（版本、公司）
+       * 設定頁：頁首下方一張信紙（一般 → 裝置 → 關於，區塊之間用金色菱形飾線分隔）
        * ========================================================= */
       :root {
         --bg: #ece7df; /* 暖瓷白：頁面底色 */
@@ -68,10 +70,10 @@
         --lp-dialog-r: max(20px, calc(40 * var(--u)));
         --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-        /* 設定頁的卡片 */
-        --set-card: #fffdf9;
-        --set-line: #e4dccd;
-        --set-sep: #ece4d6;
+        /* 設定頁：信紙 */
+        --paper: #fffdf9;
+        --row-press: #f6f1e8; /* 可以點的列：按下時的底色 */
+        --danger-text: #b93a3a; /* 關機 */
       }
 
       * {
@@ -139,7 +141,7 @@
       html.cd-lock .app {
         overflow: hidden;
       }
-      /* 底部留 --nav-clear（css/nav.css：導覽列＋往上浮起的選中大圓）再加間距，最後一張卡不會被擋住 */
+      /* 底部留 --nav-clear（css/nav.css：導覽列＋往上浮起的選中大圓）再加間距，信紙不會被擋住 */
       .page {
         padding: calc(calc(56 * var(--u)) + env(safe-area-inset-top)) calc(var(--pad) + var(--gutter))
           calc(var(--nav-clear) + max(24px, calc(48 * var(--u))));
@@ -179,92 +181,71 @@
         }
       }
 
-      /* ===== 區塊小標 ===== */
+      /* ===== 信紙：高度跟著內容；外框用 border ===== */
+      .letter {
+        margin-top: calc(40 * var(--u));
+        padding: calc(40 * var(--u)) calc(50 * var(--u));
+        border-radius: calc(14 * var(--u));
+        background: var(--paper);
+        border: 2px solid var(--line);
+      }
+      /* 區塊之間：金色菱形飾線（css/ornament.css），上下各 34 */
+      .letter .ornament {
+        margin: calc(34 * var(--u)) 0;
+      }
+
+      /* ===== 區塊標題：金色直條＋襯線字（不加字距） ===== */
       .sec-h {
-        margin: calc(50 * var(--u)) 0 calc(18 * var(--u));
-        font-size: max(16px, calc(30 * var(--u)));
-        font-weight: 700;
-        line-height: 1.3;
-        letter-spacing: calc(6 * var(--u));
-        color: var(--brass-text);
-      }
-
-      /* ===== 裝置：兩張並排的大按鈕卡 ===== */
-      .dev-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: calc(24 * var(--u));
-      }
-      .dev-btn {
-        height: calc(200 * var(--u));
         display: flex;
-        flex-direction: column;
         align-items: center;
-        justify-content: center;
-        gap: calc(12 * var(--u));
-        border-radius: calc(32 * var(--u));
-        background: var(--set-card);
-        border: 2px solid var(--set-line);
-        color: var(--forest);
-        transition: transform 0.2s var(--ease-out);
-      }
-      .dev-btn:active {
-        transform: scale(0.97);
-      }
-      .dev-btn .ti {
-        font-size: calc(72 * var(--u));
-        line-height: 1;
-      }
-      .dev-label {
+        gap: calc(16 * var(--u));
+        margin: 0 0 calc(10 * var(--u));
+        font-family: var(--font-serif);
         font-size: max(16px, calc(36 * var(--u)));
-        font-weight: 700;
+        font-weight: 600;
         line-height: 1.25;
+        color: var(--forest);
       }
-      /* 關機：危險色 */
-      .dev-btn.is-danger {
-        border-color: #ff5757;
-        color: #b93a3a;
+      .sec-h::before {
+        content: "";
+        flex: none;
+        width: calc(8 * var(--u));
+        height: calc(40 * var(--u));
+        border-radius: calc(4 * var(--u));
+        background: var(--brass);
       }
 
-      /* ===== 一般、關於：白色列表卡（之後加的設定都放在卡裡，列之間用細線分隔） ===== */
-      .list {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        border-radius: calc(32 * var(--u));
-        background: var(--set-card);
-        border: 2px solid var(--set-line);
-        overflow: hidden;
-      }
-      .list > li + li {
-        border-top: 1.5px solid var(--set-sep);
-      }
+      /* ===== 設定列：圖示、名稱、右邊值（可以點的列加箭頭）；列之間不加分隔線 ===== */
       .row {
-        width: 100%;
-        min-height: calc(110 * var(--u));
         display: flex;
         align-items: center;
-        gap: calc(22 * var(--u));
-        padding: calc(16 * var(--u)) calc(34 * var(--u));
+        gap: calc(20 * var(--u));
+        padding: calc(22 * var(--u)) calc(6 * var(--u));
         text-align: left;
       }
+      /* 可以點的列：整列都是點擊範圍；左右往外多出 16，按下時的底色不會貼到文字（文字仍與不能點的列對齊） */
       button.row {
+        --row-out: calc(16 * var(--u));
+        width: calc(100% + 2 * var(--row-out));
+        margin: 0 calc(-1 * var(--row-out));
+        padding-left: calc(6 * var(--u) + var(--row-out));
+        padding-right: calc(6 * var(--u) + var(--row-out));
+        border-radius: calc(18 * var(--u));
         transition: background-color 0.15s;
       }
       button.row:active {
-        background: #f6f1e8;
+        background: var(--row-press);
       }
       button.row:focus-visible {
-        outline-offset: -4px;
+        outline-offset: 0;
       }
       .row-icon {
         flex: none;
-        font-size: calc(44 * var(--u));
+        font-size: calc(40 * var(--u));
         line-height: 1;
         color: var(--brass-text);
       }
       .row-label {
-        flex: 1;
         min-width: 0;
         font-size: max(16px, calc(34 * var(--u)));
         font-weight: 700;
@@ -272,18 +253,37 @@
         color: var(--forest);
       }
       .row-value {
-        flex: none;
+        margin-left: auto;
         font-size: max(16px, calc(30 * var(--u)));
         font-weight: 500;
         line-height: 1.3;
         color: var(--muted);
         font-variant-numeric: tabular-nums;
+        white-space: nowrap;
       }
       .row-chev {
         flex: none;
-        margin-right: calc(-8 * var(--u));
-        font-size: calc(36 * var(--u));
+        margin-left: calc(-8 * var(--u));
+        font-size: calc(34 * var(--u));
         line-height: 1;
+        color: var(--muted);
+      }
+      /* 沒有值的列（待機、關機）：箭頭靠右 */
+      .row-label + .row-chev {
+        margin-left: auto;
+      }
+      /* 關機：圖示、名稱、箭頭用危險色 */
+      .row.is-danger .row-icon,
+      .row.is-danger .row-label,
+      .row.is-danger .row-chev {
+        color: var(--danger-text);
+      }
+      /* 版本列下方的公司名稱：與名稱文字左緣對齊（6 + 圖示 40 + 間距 20 = 66） */
+      .co-line {
+        margin: calc(-10 * var(--u)) 0 0;
+        padding-left: calc(66 * var(--u));
+        font-size: max(16px, calc(26 * var(--u)));
+        line-height: 1.4;
         color: var(--muted);
       }
 
@@ -312,51 +312,49 @@
           </div>
         </header>
 
-        <!-- 裝置：待機、關機（各自打開確認視窗；實際功能由 App 端實作） -->
-        <section class="rise" style="--d: 0.12" aria-labelledby="secDevice">
-          <h2 class="sec-h" id="secDevice" data-i18n="set.device">裝置</h2>
-          <div class="dev-grid">
-            <button class="dev-btn" id="btnSleep" type="button" aria-haspopup="dialog">
-              <i class="ti ti-moon" aria-hidden="true"></i>
-              <span class="dev-label" data-i18n="dev.sleep">待機</span>
+        <!-- 信紙：一般 → 裝置 → 關於 -->
+        <article class="letter rise" style="--d: 0.12">
+          <!-- ① 一般：語言（點了打開共用的語系選擇器） -->
+          <section aria-labelledby="secGeneral">
+            <h2 class="sec-h" id="secGeneral" data-i18n="set.general">一般</h2>
+            <button class="row" type="button" data-lang-picker aria-haspopup="dialog">
+              <i class="ti ti-world row-icon" aria-hidden="true"></i>
+              <span class="row-label" data-i18n="set.language">語言</span>
+              <span class="row-value" id="langValue"></span>
+              <i class="ti ti-chevron-right row-chev" aria-hidden="true"></i>
             </button>
-            <button class="dev-btn is-danger" id="btnShutdown" type="button" aria-haspopup="dialog">
-              <i class="ti ti-power" aria-hidden="true"></i>
-              <span class="dev-label" data-i18n="dev.shutdown">關機</span>
+          </section>
+
+          <div class="ornament" aria-hidden="true"><i></i></div>
+
+          <!-- ② 裝置：待機、關機（各自打開確認視窗；實際功能由 App 端實作） -->
+          <section aria-labelledby="secDevice">
+            <h2 class="sec-h" id="secDevice" data-i18n="set.device">裝置</h2>
+            <button class="row" id="btnSleep" type="button" aria-haspopup="dialog">
+              <i class="ti ti-moon row-icon" aria-hidden="true"></i>
+              <span class="row-label" data-i18n="dev.sleep">待機</span>
+              <i class="ti ti-chevron-right row-chev" aria-hidden="true"></i>
             </button>
-          </div>
-        </section>
+            <button class="row is-danger" id="btnShutdown" type="button" aria-haspopup="dialog">
+              <i class="ti ti-power row-icon" aria-hidden="true"></i>
+              <span class="row-label" data-i18n="dev.shutdown">關機</span>
+              <i class="ti ti-chevron-right row-chev" aria-hidden="true"></i>
+            </button>
+          </section>
 
-        <!-- 一般：語言（點了打開共用的語系選擇器） -->
-        <section class="rise" style="--d: 0.19" aria-labelledby="secGeneral">
-          <h2 class="sec-h" id="secGeneral" data-i18n="set.general">一般</h2>
-          <ul class="list">
-            <li>
-              <button class="row" type="button" data-lang-picker aria-haspopup="dialog">
-                <i class="ti ti-world row-icon" aria-hidden="true"></i>
-                <span class="row-label" data-i18n="set.language">語言</span>
-                <span class="row-value" id="langValue"></span>
-                <i class="ti ti-chevron-right row-chev" aria-hidden="true"></i>
-              </button>
-            </li>
-          </ul>
-        </section>
+          <div class="ornament" aria-hidden="true"><i></i></div>
 
-        <!-- 關於：版本（js/version.js 的 APP_VERSION）、公司名稱（不翻譯）；都不能點 -->
-        <section class="rise" style="--d: 0.26" aria-labelledby="secAbout">
-          <h2 class="sec-h" id="secAbout" data-i18n="set.about">關於</h2>
-          <ul class="list">
-            <li class="row">
+          <!-- ③ 關於：版本（js/version.js 的 APP_DISPLAY_VERSION）、公司名稱（不翻譯）；都不能點 -->
+          <section aria-labelledby="secAbout">
+            <h2 class="sec-h" id="secAbout" data-i18n="set.about">關於</h2>
+            <div class="row">
               <i class="ti ti-info-circle row-icon" aria-hidden="true"></i>
               <span class="row-label" data-i18n="set.version">版本</span>
               <span class="row-value" id="verValue" lang="en"></span>
-            </li>
-            <li class="row">
-              <i class="ti ti-building row-icon" aria-hidden="true"></i>
-              <span class="row-label i18n-co" lang="zh-Hant">建豐健康科技</span>
-            </li>
-          </ul>
-        </section>
+            </div>
+            <p class="co-line" lang="zh-Hant">建豐健康科技</p>
+          </section>
+        </article>
       </main>
 
       <nav class="nav" id="nav"></nav>
@@ -396,8 +394,8 @@
       }
       document.addEventListener("app:langchange", renderLangValue);
 
-      /* ===== 關於：版本 ===== */
-      $("#verValue").textContent = APP_VERSION;
+      /* ===== 關於：版本（顯示用的 1.0.0 格式；APP_VERSION 是快取參數，不顯示） ===== */
+      $("#verValue").textContent = APP_DISPLAY_VERSION;
 
       /* ===== 啟動 ===== */
       $("#hdrLang").outerHTML = LangPicker.buttonHTML("light", { iconOnly: true });

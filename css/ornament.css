@@ -1,0 +1,25 @@
+/* =========================================================
+ * 金色菱形飾線（共用）：左線＋菱形＋右線，置中
+ * 用法：<div class="ornament" aria-hidden="true"><i></i></div>
+ * 引用：kiosk-consent.html（同意頁信箋）、settings.html（設定頁信箋的區塊分隔）
+ * 尺寸用頁面的 --u；上下間距由各頁自己設定
+ * ========================================================= */
+.ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(12 * var(--u, 1px));
+}
+.ornament::before,
+.ornament::after {
+  content: "";
+  width: calc(70 * var(--u, 1px));
+  height: calc(2 * var(--u, 1px));
+  background: var(--brass, #b08d57);
+}
+.ornament i {
+  width: calc(12 * var(--u, 1px));
+  height: calc(12 * var(--u, 1px));
+  background: var(--brass, #b08d57);
+  transform: rotate(45deg);
+}
