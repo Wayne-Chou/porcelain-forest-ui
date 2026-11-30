@@ -207,7 +207,7 @@ function renderBand(profile, examDate, isGuest) {
     name = t("guest"); // 訪客：不加稱謂
   } else {
     const n = profile?.name ?? "—";
-    name = profile?.gender === 1 ? t("name.m", { name: n }) : profile?.gender === 0 ? t("name.f", { name: n }) : n;
+    name = honorName(n, profile?.gender === 1 ? "m" : profile?.gender === 0 ? "f" : "", I18N.lang); // js/pick-lang.js（與結果頁共用）
   }
   document.getElementById("bandName").textContent = name;
   const parts = [];
@@ -533,7 +533,7 @@ function renderAdvice(level, list = I18N.actions(window.PAGE_KEY, level)) {
 
 /* =========================================================
  * 照護服務（D1 深綠橫幅；行動建議正下方、推薦商品之前）：getReferral(level) 有資料時才出現（js/referral.js）
- * 服務內容（headline、name、points）不翻譯；區塊標題、按鈕、小字依語系
+ * 服務內容（headline、name、points）依語系取值（js/pick-lang.js），退回繁中時標 lang="zh-Hant"；區塊標題、按鈕、小字依語系
  * 存圖時（.is-capturing）按鈕與「將在新分頁開啟」換成網址文字（css/detail.css）
  * ========================================================= */
 function renderCareBlock(level) {
@@ -548,6 +548,7 @@ function renderCareBlock(level) {
   hl.textContent = "";
   // 英文等用空白分詞的語言：兩行接成一行時中間要有空白（中、日文不加；手機上每行是區塊，空白不影響）
   let prev = "";
+  markZhFallback(hl, data.headline);
   pickLang(data.headline).split("\n").forEach((line) => {
     if (/[A-Za-z0-9,.?!]$/.test(prev) && /^[A-Za-z0-9]/.test(line)) hl.append(" ");
     const sp = document.createElement("span");
@@ -555,13 +556,14 @@ function renderCareBlock(level) {
     hl.append(sp);
     prev = line;
   });
-  $("#careName").textContent = pickLang(data.name);
+  setLangText($("#careName"), data.name);
   const ul = $("#carePoints");
   ul.textContent = "";
-  pickLang(data.points || []).forEach((p) => {
+  (Array.isArray(data.points) ? data.points : []).forEach((p) => {
     const li = document.createElement("li");
     li.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i>';
-    li.append(p);
+    li.append(pickLang(p));
+    markZhFallback(li, p);
     ul.append(li);
   });
   $("#careBtn").href = data.url;
@@ -620,15 +622,17 @@ document.addEventListener("captureend", () =>
  * 最新消息（森林封面；沒有消息時整個區塊隱藏，預覽時保留預覽框；標題與內容不翻譯）
  * 資料與內容排版在 js/news.js；樣式在 css/news.css
  * ========================================================= */
-// 內容排版 buildNewsContent() 在 js/news.js（與鑑測結果頁共用）
+// 內容排版 buildNewsContent() 在 js/news.js（與鑑測結果頁共用）；標題、內文依語系取值，退回繁中時標 lang="zh-Hant"
 function renderNewsCard(news) {
   const has = !!news;
   $("#newsCard").hidden = !has;
   $("#secNews").hidden = !has && !PREVIEW;
   if (!has) return;
-  $("#newsTitle").textContent = pickLang(news.title) || "—"; // 標題裡的 \n 由 css/news.css 的 white-space: pre-line 換行
+  const title = $("#newsTitle");
+  if (!setLangText(title, news.title)) title.textContent = "—"; // 標題裡的 \n 由 css/news.css 的 white-space: pre-line 換行
   const box = $("#newsBox");
   buildNewsContent(box, newsText(news)); // js/news.js：body（相容 API 的 content）
+  markZhFallback(box, newsBodyOf(news));
   $("#newsBody").hidden = !box.childNodes.length;
 }
 
@@ -684,8 +688,7 @@ function renderVideo() {
     $("#vidThumb").prepend(img);
   }
   video = v;
-  const title = videoTitle();
-  $("#vidTitle").textContent = title;
+  const title = setLangText($("#vidTitle"), video?.title, I18N.lang);
   $("#vidTitle").hidden = !title;
   $("#vidMedia .vid-frame")?.setAttribute("title", title || t("blk.video"));
   const link = $("#vidLink");

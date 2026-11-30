@@ -778,7 +778,9 @@ html:lang(en) .card > .rec-desc {
   border-radius: calc(4 * var(--cu));
   background: var(--brass);
 }
-body .nw-title[lang="zh-Hant"] {
+/* 退回繁中的襯線標題（css/app-i18n.css 對 lang="zh-Hant" 一律用無襯線）：維持襯線 TC */
+body .nw-title[lang="zh-Hant"],
+body .care-headline[lang="zh-Hant"] {
   font-family: "Noto Serif TC", "Songti TC", serif;
 }
 .nw-title span {

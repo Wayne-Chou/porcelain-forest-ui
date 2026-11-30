@@ -7,6 +7,12 @@
  *   pickLang(obj)      依目前語系取值，沒有（或空字串）就退回 zh-TW；obj 是字串（舊資料、後台資料）時直接回傳；
  *                      陣列（例如照護服務的重點）逐項取值
  *   langAttr(obj)      退回繁中的文字要標 lang="zh-Hant"（日文、英文畫面裡維持繁中字型）：回傳 ' lang="zh-Hant"' 或空字串
+ *                      （組 HTML 字串時用，例如結果頁的卡片）
+ *   setLangText(el, obj)     取值＋標記（直接填 DOM 時用，例如詳細頁）：el.textContent = pickLang(obj)，
+ *                            退回繁中時加 lang="zh-Hant"、沒有退回時移除 lang；回傳文字
+ *   markZhFallback(el, obj)  只做標記（文字由別的函式排版時用，例如最新消息內文）
+ *   honorName(name, sex)     姓名＋稱謂：sex "m"／"f"；繁中「王小明 先生／女士」、日文「王小明 様」、英文「Mr.／Ms. 王小明」；
+ *                            其他值（不明、訪客）只回傳姓名
  *   多語物件的 key 跟 js/app-i18n.js 的語系代碼一致：{ "zh-TW": "…", ja: "…", en: "…" }
  * ========================================================= */
 const KF_LANGS = ["zh-TW", "ja", "en"];
@@ -35,3 +41,28 @@ function isZhFallback(obj, lang = currentLang()) {
   return typeof obj !== "object" || !hasText(obj[lang]);
 }
 const langAttr = (obj, lang = currentLang()) => (isZhFallback(obj, lang) ? ' lang="zh-Hant"' : "");
+
+/* ===== 取值＋標記（DOM 版）：退回繁中的元素加 lang="zh-Hant"，讓它使用繁中字型 ===== */
+function markZhFallback(el, obj, lang = currentLang()) {
+  if (!el) return;
+  if (isZhFallback(obj, lang)) el.setAttribute("lang", "zh-Hant");
+  else el.removeAttribute("lang");
+}
+function setLangText(el, obj, lang = currentLang()) {
+  const v = pickLang(obj, lang);
+  if (!el) return v;
+  el.textContent = v;
+  markZhFallback(el, obj, lang);
+  return v;
+}
+
+/* ===== 姓名＋稱謂（結果頁、詳細頁共用）：[繁中, 日, 英] ===== */
+const HONOR = {
+  m: ["{name} 先生", "{name} 様", "Mr. {name}"],
+  f: ["{name} 女士", "{name} 様", "Ms. {name}"],
+};
+function honorName(name, sex, lang = currentLang()) {
+  const row = HONOR[sex];
+  if (!row) return String(name ?? "");
+  return row[Math.max(0, KF_LANGS.indexOf(lang))].replace("{name}", () => String(name ?? ""));
+}

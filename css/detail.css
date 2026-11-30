@@ -71,6 +71,17 @@ html:lang(ja) {
   --font-sans: "Noto Sans JP", "Noto Sans TC", "Hiragino Sans", sans-serif;
   --font-serif: "Noto Serif JP", "Noto Serif TC", "Hiragino Mincho ProN", serif;
 }
+/* 日文、英文畫面裡退回繁中的後台內容（照護服務、最新消息、影片標題；js/pick-lang.js setLangText／langAttr 標 lang="zh-Hant"）：維持繁中字型
+ * 只換字型變數，襯線／無襯線照各元素原本的設定；自己沒有設定 font-family 的元素用 inherit 不會吃到變數，所以另外列出 */
+body [lang="zh-Hant"] {
+  --font-sans: "Noto Sans TC", "PingFang TC", -apple-system, sans-serif;
+  --font-serif: "Noto Serif TC", "Songti TC", serif;
+}
+.care-name[lang="zh-Hant"],
+.care-points li[lang="zh-Hant"],
+.news-box[lang="zh-Hant"] {
+  font-family: var(--font-sans);
+}
 
 *,
 *::before,

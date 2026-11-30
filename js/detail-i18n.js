@@ -321,8 +321,6 @@
     ],
 
     /* ── 新版面：頂帶、結果卡、導覽列、區段、儲存膠囊 ── */
-    "name.m": ["{name} 先生", "{name} 様", "Mr. {name}"],
-    "name.f": ["{name} 女士", "{name} 様", "Ms. {name}"],
     "sep": ["・", "・", " · "],
     "result.gait": ["跌倒風險等級", "転倒リスクレベル", "Fall risk level"],
     "save.short": ["儲存報告", "レポートを保存", "Save report"],

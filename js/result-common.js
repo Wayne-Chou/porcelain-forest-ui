@@ -207,8 +207,8 @@ function findSubject(record) {
   const e = local?.edits?.[base.id];
   return e ? { ...base, name: e.name ?? base.name, gender: e.gender ?? base.gender, birth: e.birth ?? base.birth } : base;
 }
-// 訪客（「訪客 V-1118-023」）不加先生／女士
-const honorific = (s) => (s.visitor ? s.name : `${s.name} ${s.gender === "女" ? "女士" : "先生"}`);
+// 姓名＋稱謂（js/pick-lang.js 的 honorName，與詳細頁共用）；訪客（「訪客 V-1118-023」）不加稱謂
+const honorific = (s) => (s.visitor ? s.name : honorName(s.name, s.gender === "女" ? "f" : s.gender === "男" ? "m" : "", AppI18n.lang));
 // 姓名與檢測日期目前隱藏（HTML 已註解）：找不到元素就略過
 function renderWho(subject, date) {
   const nameEl = $("#whoName");

@@ -1,18 +1,16 @@
 /* =========================================================
  * 推薦影片（共用資料）：詳細報告（detail-gait.html、detail-sppb.html 的推薦影片區塊）、鑑測結果頁（result.html、result-gait.html 的影片卡）
  *   id：YouTube 影片 id；沒有 id 時兩邊都不顯示影片
- *   title：影片標題，可以是字串，或依語系的 { "zh-TW", ja, en }；空字串時不顯示標題那一行
- *   desc：說明文字（結果頁影片卡用）；空字串時不顯示
+ *   title：影片標題，依語系的 { "zh-TW", ja, en }（也接受單一字串）；空字串時不顯示標題那一行
+ *   desc：說明文字，格式同 title（目前畫面上還沒有用到）
+ *   都用 js/pick-lang.js 的 pickLang 取值：缺的語系退回 zh-TW
  * ========================================================= */
 const KF_VIDEO = {
   id: "ugWW7nimKUI",
   title: { "zh-TW": "", ja: "", en: "" },
-  desc: "",
+  desc: { "zh-TW": "", ja: "", en: "" },
 };
 
-// 依語系取標題（結果頁沒有語系，用繁中）
-function videoTitleOf(v, lang = "zh-TW") {
-  const t = v?.title;
-  if (!t) return "";
-  return typeof t === "string" ? t : t[lang] || "";
-}
+// 依語系取標題、說明（js/pick-lang.js 的 pickLang；缺的語系退回 zh-TW）
+const videoTitleOf = (v, lang) => pickLang(v?.title, lang);
+const videoDescOf = (v, lang) => pickLang(v?.desc, lang);
