@@ -88,7 +88,7 @@ const recDesc = (rec) => pickLang(rec?.desc);
 /* 圖片路徑：相對路徑以網站根目錄為準（本檔在 js/，所以根目錄 = 本檔的上一層）；完整網址、/ 開頭、./ ../ 開頭照原樣 */
 const REC_ROOT = new URL("../", document.currentScript?.src || location.href);
 // 版本號：網站內的商品圖網址加上 ?v=APP_VERSION；換了同檔名的圖片時改這裡，瀏覽器與 GitHub Pages 才不會用舊的快取
-const APP_VERSION = "2026.11.27-2";
+const APP_VERSION = "2026.11.30-1";
 function recImgSrc(src) {
   const v = String(src || "");
   if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(v)) return v; // 完整網址（外部圖片）照原樣

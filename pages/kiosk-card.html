@@ -384,21 +384,13 @@
         line-height: 1.4;
         color: var(--muted);
       }
-      /* 按鈕區：第一列「重新讀取」滿寬；第二列「返回」「改用訪客模式」等寬 */
+      /* 按鈕區：「返回」「改用訪客模式」等寬並排（重新插卡就會自動重新讀取，不需要按鈕） */
       .fail-btns {
         align-self: stretch;
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: calc(20 * var(--u));
         margin-top: calc(44 * var(--u));
-      }
-      .fail-btns .btn-retry {
-        grid-column: 1 / -1;
-        height: calc(150 * var(--u));
-        font-size: calc(50 * var(--u));
-      }
-      .fail-btns .btn-retry .ti {
-        font-size: calc(56 * var(--u));
       }
       .fail-btns .btn-ghost {
         font-size: calc(42 * var(--u));
@@ -718,7 +710,6 @@
           <h1 class="state-title serif">讀取失敗</h1>
           <p class="fail-desc">請取出健保卡，再重新插入一次</p>
           <div class="fail-btns">
-            <button class="btn btn-primary btn-retry" type="button" data-act="retry"><i class="ti ti-refresh" aria-hidden="true"></i>重新讀取</button>
             <button class="btn btn-ghost" type="button" data-act="back"><i class="ti ti-arrow-left" aria-hidden="true"></i>返回</button>
             <button class="btn btn-ghost" type="button" data-act="guest"><i class="ti ti-user-circle" aria-hidden="true"></i>改用訪客模式</button>
           </div>
@@ -756,7 +747,7 @@
       const PENDING_KEY = "kf.cardPending"; // 插卡時由 kiosk.html 的 onCardInserted 暫存（身分證已遮罩），同意後在這裡使用
 
       const $ = (s) => document.querySelector(s);
-      // 模擬結果：網址帶 ?card=fail 時，第一次讀取失敗、重新讀取後成功
+      // 模擬結果：網址帶 ?card=fail 時，第一次讀取失敗、重新插卡（onCardInserted）後成功
       const failFirst = new URLSearchParams(location.search).get("card") === "fail";
 
       // 一體機：關閉長按系統選單
@@ -979,7 +970,6 @@
         const act = e.target.closest("[data-act]")?.dataset.act;
         if (act === "back") goHome();
         else if (act === "start") startTest();
-        else if (act === "retry") startRead();
         const demo = e.target.closest("[data-demo]")?.dataset.demo;
         if (demo && DEMO_TOOLS) startRead(demo); // 任何狀態：立刻回到讀取中，2.5 秒後進入指定結果
         else if (act === "guest") {
@@ -989,6 +979,24 @@
           location.href = GUEST_URL;
         }
       });
+
+      /* =========================================================
+       * 重新插卡：讀卡機服務偵測到插卡時呼叫（與 kiosk.html 的 onCardInserted(data) 同名、同樣的資料格式）
+       * 已經在同意頁同意過，所以直接重新讀取；讀取中再插卡不處理
+       * data 有卡片資料時暫存在 sessionStorage「kf.cardPending」（身分證只存遮罩後的值），讀取時使用
+       * ========================================================= */
+      function onCardInserted(data) {
+        if (state === "reading") return;
+        try {
+          sessionStorage.removeItem(PENDING_KEY);
+          if (data?.name && data.birth) {
+            const { name, gender, birth, id = "" } = data;
+            sessionStorage.setItem(PENDING_KEY, JSON.stringify({ name, gender, birth, idMasked: maskId(id) }));
+          }
+        } catch {}
+        startRead();
+      }
+      window.onCardInserted = onCardInserted;
 
       /* ===== 閒置：成功、失敗畫面 90 秒沒有操作就回到 kiosk.html（清除讀卡資料）；讀取中不計 ===== */
       let idleTimer;

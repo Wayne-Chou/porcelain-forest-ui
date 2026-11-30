@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" href="../img/logo.png" />
     <link rel="apple-touch-icon" href="../img/logo.png" />
-    <title data-i18n="kiosk.docTitle">建豐健康科技 - AI跌倒風險檢測</title>
+    <title data-i18n="kiosk.docTitle">建豐健康科技 - 一體機歡迎頁</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -30,7 +30,7 @@
     <style>
       /* =========================================================
        * 瓷白森林 Porcelain Forest — 一體機歡迎頁（直式平板專用，基準 1032 × 1376）
-       * 整頁固定一個畫面高度、不可捲動；影片區吸收剩餘高度
+       * 整頁固定一個畫面高度、不可捲動；輪播區吸收剩餘高度
        * 底部兩個入口（訪客模式、插入健保卡）固定在畫面底部
        * ========================================================= */
       :root {
@@ -55,7 +55,7 @@
         /* 底部入口區 */
         --ic-w: calc(470 * var(--u)); /* 插入健保卡指示卡：寬 */
         --ic-h: calc(340 * var(--u)); /* 插入健保卡指示卡：高 */
-        --or-w: calc(72 * var(--u)); /* 「或」所佔寬度 */
+        --dock-gap: calc(72 * var(--u)); /* 訪客卡與指示卡之間的間距 */
 
         --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -217,24 +217,8 @@
         font-size: max(18px, calc(25 * var(--u)));
       }
 
-      /* ===== 版本切換：A 影片版／B 輪播版／C 合併版（html[data-layout]，由 JS 設定）=====
-       * 兩版共用頂部列、標題、三步驟、底部入口；差別只在步驟下方的區域
-       */
-      .carousel,
-      html[data-layout="b"] .marquee,
-      html[data-layout="b"] .video,
-      html[data-layout="c"] .video,
-      html[data-layout="c"] .kiosk > .steps,
-      html[data-layout="c"] .or {
-        display: none;
-      }
-      html[data-layout="b"] .carousel,
-      html[data-layout="c"] .carousel {
-        display: flex;
-      }
-
       /* 實心圖示：tabler-icons-filled 的樣式表和一般版共用 .ti 與同名 class，不能整份載入；
-       * 只載入字型檔，自訂需要的兩個（ti-arrow-big-right-filled、ti-arrow-big-down-filled） */
+       * 只載入字型檔，自訂需要的一個（ti-arrow-big-right-filled） */
       @font-face {
         font-family: "tabler-icons-filled";
         font-style: normal;
@@ -243,18 +227,14 @@
         src: url("https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.52.0/dist/fonts/tabler-icons-filled.rest.woff2")
           format("woff2");
       }
-      .ti.ti-arrow-big-right-filled::before,
-      .ti.ti-arrow-big-down-filled::before {
+      .ti.ti-arrow-big-right-filled::before {
         font-family: "tabler-icons-filled" !important;
       }
       .ti-arrow-big-right-filled::before {
         content: "\f6cc";
       }
-      .ti-arrow-big-down-filled::before {
-        content: "\f6c6";
-      }
 
-      /* ===== A、C 版：跑馬燈（頂部列正下方，左右延伸到螢幕邊緣） ===== */
+      /* ===== 跑馬燈（頂部列正下方，左右延伸到螢幕邊緣） ===== */
       .marquee {
         flex: none;
         position: relative;
@@ -315,128 +295,18 @@
       /* ===== 2. 標題 ===== */
       .title {
         flex: none;
-        margin: calc(28 * var(--u)) 0 0;
+        margin: calc(24 * var(--u)) 0 0;
         font-size: calc(96 * var(--u));
         line-height: 1.15;
         color: var(--forest);
         letter-spacing: 0.02em;
       }
-      html:not([data-layout="b"]) .title {
-        margin-top: calc(24 * var(--u));
-      }
-
-      /* ===== 3. 三步驟 ===== */
-      .steps {
-        flex: none;
-        margin: calc(24 * var(--u)) 0 0;
-        padding: 0;
-        list-style: none;
-        display: grid;
-        grid-template-columns: 1fr auto 1fr auto 1fr;
-        align-items: start;
-      }
-      .step {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: calc(12 * var(--u));
-      }
-      .step-circle {
-        position: relative;
-        width: calc(160 * var(--u));
-        height: calc(160 * var(--u));
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: var(--card);
-        border: calc(4 * var(--u)) solid var(--brass);
-        color: var(--forest);
-        font-size: calc(84 * var(--u));
-      }
-      /* 左上角數字圓：外圈 5 單位頁面底色當間隔 */
-      .step-num {
-        position: absolute;
-        left: calc(-22 * var(--u));
-        top: calc(-22 * var(--u));
-        width: calc(76 * var(--u));
-        height: calc(76 * var(--u));
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: var(--forest);
-        box-shadow: 0 0 0 calc(5 * var(--u)) var(--bg);
-        color: var(--brass-light);
-        font-family: var(--font-serif);
-        font-weight: 600;
-        font-size: max(18px, calc(42 * var(--u)));
-        line-height: 1;
-      }
-      .step-label {
-        font-size: max(18px, calc(36 * var(--u)));
-        font-weight: 700;
-        line-height: 1.3;
-        white-space: nowrap;
-      }
-      /* 實心粗箭頭：與步驟圓的垂直中心對齊（圓高 160、箭頭 76 → 往下 42） */
-      .step-arrow {
-        display: flex;
-        margin-top: calc(42 * var(--u));
-        height: calc(76 * var(--u));
-        align-items: center;
-        color: #b08d57;
-        font-size: calc(76 * var(--u));
-        line-height: 1;
-      }
-
-      /* ===== 4. A 版：影片區，吸收剩餘高度 ===== */
-      .video {
-        flex: 1 1 0;
-        min-height: 0;
-        position: relative;
-        margin-top: calc(28 * var(--u));
-        border-radius: calc(40 * var(--u));
-        border: calc(3 * var(--u)) solid var(--brass);
-        overflow: hidden;
-        background: radial-gradient(
-          120% 140% at 30% 20%,
-          #2d5348 0%,
-          var(--forest) 55%,
-          #142821 100%
-        );
-      }
-      .video video {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-      .video-ph {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-items: center;
-      }
-      .video-ph span {
-        width: calc(140 * var(--u));
-        height: calc(140 * var(--u));
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        border: calc(3 * var(--u)) solid rgba(214, 182, 127, 0.7);
-        background: rgba(246, 241, 232, 0.08);
-        color: var(--brass-light);
-        font-size: calc(64 * var(--u));
-      }
-      .video.has-video .video-ph {
-        display: none;
-      }
-
-      /* ===== 4. B 版：輪播區塊，吸收剩餘高度 ===== */
+      /* ===== 3. 輪播區塊，吸收剩餘高度 ===== */
       .carousel {
         flex: 1 1 0;
         min-height: 0;
         position: relative;
+        display: flex;
         flex-direction: column;
         margin-top: calc(28 * var(--u));
         background: var(--card);
@@ -529,71 +399,7 @@
         color: var(--forest);
       }
 
-      /* 第 1 頁：自我檢查 */
-      .q-list {
-        flex: 1 1 0;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        margin: calc(6 * var(--u)) 0 0;
-        padding: 0 calc(36 * var(--u));
-        list-style: none;
-      }
-      .q-list li {
-        flex: 1 1 0;
-        min-height: 0;
-        display: flex;
-      }
-      .q-list li + li {
-        border-top: calc(2 * var(--u)) solid #ece4d6;
-      }
-      /* 三列純文字，不可點擊 */
-      .q {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        gap: calc(22 * var(--u));
-      }
-      .q-icon {
-        flex: none;
-        width: calc(76 * var(--u));
-        height: calc(76 * var(--u));
-        display: grid;
-        place-items: center;
-        border-radius: calc(20 * var(--u));
-        background: #f1ebe0;
-        color: var(--forest);
-        font-size: calc(44 * var(--u));
-      }
-      .q-text {
-        flex: 1;
-        font-size: max(18px, calc(36 * var(--u)));
-        font-weight: 700;
-        line-height: 1.3;
-      }
-      .q-cta {
-        flex: none;
-        display: flex;
-        align-items: center;
-        gap: calc(16 * var(--u));
-        min-height: calc(76 * var(--u));
-        padding: 0 calc(36 * var(--u));
-        background: var(--forest);
-        color: var(--on-forest);
-        font-size: max(18px, calc(30 * var(--u)));
-        font-weight: 700;
-        line-height: 1.3;
-      }
-      .q-cta span {
-        flex: 1;
-      }
-      .q-cta .ti {
-        flex: none;
-        color: var(--brass-light);
-        font-size: calc(44 * var(--u));
-      }
-
-      /* C 版第 1 頁：使用步驟（三步驟在標題以下的空間垂直置中，進入時由左到右依序淡入上浮） */
+      /* 第 1 頁：使用步驟（三步驟在標題以下的空間垂直置中，進入時由左到右依序淡入上浮） */
       .use .cs-h {
         font-size: calc(52 * var(--u));
       }
@@ -667,14 +473,14 @@
           transform: translateY(calc(28 * var(--u)));
         }
       }
-      /* C 版輪播較高：第 2 頁標題＋步道當成一組垂直置中（第 3 頁原本就垂直置中） */
-      html[data-layout="c"] .how {
+      /* 第 2 頁：標題＋步道當成一組垂直置中（第 3 頁原本就垂直置中） */
+      .how {
         justify-content: center;
       }
-      html[data-layout="c"] .how .walk {
+      .how .walk {
         flex: 0 1 auto;
       }
-      html[data-layout="c"] .how .walk svg {
+      .how .walk svg {
         height: auto;
         max-height: 100%;
         aspect-ratio: 800 / 260;
@@ -914,7 +720,7 @@
       .guest {
         position: absolute;
         left: var(--pad);
-        right: calc(var(--ic-w) + var(--or-w));
+        right: calc(var(--ic-w) + var(--dock-gap));
         top: 50%;
         height: calc(228 * var(--u));
         margin-top: calc(-114 * var(--u));
@@ -1033,21 +839,6 @@
           opacity: 0;
           transform: scale(1.8);
         }
-      }
-
-      /* 「或」 */
-      .or {
-        position: absolute;
-        right: var(--ic-w);
-        width: var(--or-w);
-        top: 50%;
-        transform: translateY(-50%);
-        text-align: center;
-        color: var(--muted);
-        font-size: max(18px, calc(32 * var(--u)));
-        font-weight: 700;
-        opacity: 0.75;
-        pointer-events: none;
       }
 
       /* 插入健保卡：貼齊右下角（右、下不留外距），只有左上角是大圓角，對齊機器下方的讀卡機
@@ -1295,16 +1086,11 @@
       html:lang(en) .mq-item::after {
         margin-left: calc(64 * var(--u) - 0.12em);
       }
-      html:not(:lang(zh)) .step-label,
       html:not(:lang(zh)) .use-label {
         font-size: max(18px, calc(36 * var(--u)));
         text-align: center;
         white-space: normal;
         word-break: keep-all;
-      }
-      html:not(:lang(zh)) .step-label {
-        font-size: max(18px, calc(34 * var(--u)));
-        line-height: 1.2;
       }
       html:lang(ja) .cs-h {
         word-break: keep-all;
@@ -1327,10 +1113,6 @@
       }
       html:lang(en) .ic-title {
         font-size: calc(54 * var(--u));
-      }
-      html:lang(ja) .or {
-        font-size: max(18px, calc(22 * var(--u)));
-        white-space: nowrap;
       }
       html:not(:lang(zh)) .standby-title,
       html:not(:lang(zh)) .standby-sub {
@@ -1420,7 +1202,7 @@
         </div>
       </header>
 
-      <!-- A、C 版：跑馬燈（頂部列正下方，滿版） -->
+      <!-- 跑馬燈（頂部列正下方，滿版） -->
       <div class="marquee" id="marquee" role="marquee">
         <div class="mq-track" id="mqTrack" aria-hidden="true"></div>
         <span class="mq-static" id="mqStatic"></span>
@@ -1429,45 +1211,7 @@
       <!-- 2. 標題 -->
       <h1 class="title serif" data-i18n="kiosk.title">AI跌倒風險檢測</h1>
 
-      <!-- 3. 三步驟 -->
-      <ol class="steps" aria-label="檢測步驟" data-i18n-attr="aria-label:kiosk.steps">
-        <li class="step">
-          <span class="step-circle"
-            ><i class="ti ti-id" aria-hidden="true"></i
-            ><span class="step-num">1</span></span
-          >
-          <span class="step-label" data-i18n-html="kiosk.step1">插入健保卡</span>
-        </li>
-        <li class="step-arrow" aria-hidden="true">
-          <i class="ti ti-arrow-big-right-filled"></i>
-        </li>
-        <li class="step">
-          <span class="step-circle"
-            ><i class="ti ti-walk" aria-hidden="true"></i
-            ><span class="step-num">2</span></span
-          >
-          <span class="step-label" data-i18n-html="kiosk.step2">走一段路</span>
-        </li>
-        <li class="step-arrow" aria-hidden="true">
-          <i class="ti ti-arrow-big-right-filled"></i>
-        </li>
-        <li class="step">
-          <span class="step-circle"
-            ><i class="ti ti-report-medical" aria-hidden="true"></i
-            ><span class="step-num">3</span></span
-          >
-          <span class="step-label" data-i18n-html="kiosk.step3">看結果</span>
-        </li>
-      </ol>
-
-      <!-- A 版：影片區（沒有影片時顯示佔位） -->
-      <section class="video" id="video" aria-label="衛教影片" data-i18n-attr="aria-label:kiosk.video">
-        <div class="video-ph" aria-hidden="true">
-          <span><i class="ti ti-player-play"></i></span>
-        </div>
-      </section>
-
-      <!-- B、C 版：輪播區塊（三頁，每頁 12 秒，依序循環） -->
+      <!-- 3. 輪播區塊（三頁，每頁 12 秒，依序循環） -->
       <section
         class="carousel"
         id="carousel"
@@ -1479,7 +1223,7 @@
         <div class="cs-tabs" aria-hidden="true">
           <div class="cs-tab is-current">
             <span class="cs-bar"><span class="cs-fill"></span></span
-            ><span class="cs-label" id="csLabel0" data-i18n="kiosk.tabCheck">自我檢查</span>
+            ><span class="cs-label" data-i18n="kiosk.tabUse">使用步驟</span>
           </div>
           <div class="cs-tab">
             <span class="cs-bar"><span class="cs-fill"></span></span
@@ -1491,7 +1235,7 @@
           </div>
         </div>
         <div class="cs-view">
-          <!-- C 版第 1 頁：使用步驟（A、B 版由 JS 移除） -->
+          <!-- 第 1 頁：使用步驟 -->
           <div
             class="cs-slide use is-active is-play"
             id="slideUse"
@@ -1531,49 +1275,6 @@
               </li>
             </ol>
           </div>
-          <!-- B 版第 1 頁：自我檢查（C 版由 JS 移除） -->
-          <div
-            class="cs-slide is-active is-play"
-            id="slideCheck"
-            role="group"
-            aria-roledescription="頁"
-            aria-label="自我檢查"
-            data-i18n-attr="aria-roledescription:kiosk.slideRole;aria-label:kiosk.tabCheck"
-          >
-            <h2 class="cs-h" data-i18n="kiosk.checkTitle">問問自己</h2>
-            <ul class="q-list">
-              <li>
-                <div class="q">
-                  <span class="q-icon" aria-hidden="true"
-                    ><i class="ti ti-history"></i
-                  ></span>
-                  <span class="q-text" data-i18n="kiosk.q1">過去一年曾經跌倒過嗎？</span>
-                </div>
-              </li>
-              <li>
-                <div class="q">
-                  <span class="q-icon" aria-hidden="true"
-                    ><i class="ti ti-hand-stop"></i
-                  ></span>
-                  <span class="q-text" data-i18n="kiosk.q2">走路或起身需要扶東西嗎？</span>
-                </div>
-              </li>
-              <li>
-                <div class="q">
-                  <span class="q-icon" aria-hidden="true"
-                    ><i class="ti ti-mood-nervous"></i
-                  ></span>
-                  <span class="q-text" data-i18n="kiosk.q3">會擔心自己跌倒嗎？</span>
-                </div>
-              </li>
-            </ul>
-            <div class="q-cta" id="qCta">
-              <i class="ti ti-alert-circle" aria-hidden="true"></i>
-              <span data-i18n="kiosk.qCta">只要有一項，就建議您做一次檢測</span>
-              <i class="ti ti-arrow-big-down-filled" aria-hidden="true"></i>
-            </div>
-          </div>
-
           <!-- 第 2 頁：檢測怎麼做 -->
           <div
             class="cs-slide how"
@@ -1740,8 +1441,6 @@
         ></span>
       </a>
 
-      <span class="or" aria-hidden="true" data-i18n="kiosk.or">或</span>
-
       <!-- 插入健保卡：不是按鈕、不可聚焦；點擊（模擬插卡）時箭頭加速閃動兩次，再前往同意頁 -->
       <div
         class="insert"
@@ -1802,47 +1501,18 @@
       /* =========================================================
        * 設定
        * ========================================================= */
-      // 版本：'a' 影片版／'b' 輪播版／'c' 合併版（跑馬燈＋輪播）。網址 ?layout=a｜b｜c 可覆寫，並記在 sessionStorage「kf.kioskLayout」
-      // 沒有網址參數時：先用 sessionStorage 記住的版本（專家首頁的「首頁」會回到上次的版本），沒有才用這個設定
-      const LAYOUT = "c";
       // 展示用：true 時點一下 Logo 就開啟「進入待機」視窗（正式為長按 2 秒）
       const DEMO_MODE = false;
-      // A 版：衛教影片網址；空字串時顯示佔位畫面
-      const VIDEO_SRC = "";
-      // A、C 版：跑馬燈文字；空字串時用預設文字（跟著語系，js/app-i18n.js 的 kiosk.title），自訂文字不翻譯
+      // 跑馬燈文字；空字串時用預設文字（跟著語系，js/app-i18n.js 的 kiosk.title），自訂文字不翻譯
       const MARQUEE_TEXT = "";
 
       const LONG_PRESS_MS = 2000; // 長按 Logo 開啟待機視窗
       const DOUBLE_TAP_MS = 400; // 待機時連點兩下的間隔
       const MQ_SPEED = 110; // 跑馬燈速度（--u／秒）
-      const SLIDE_MS = 12000; // B 版：每頁播放時間
+      const SLIDE_MS = 12000; // 輪播：每頁播放時間
 
       const $ = (s) => document.querySelector(s);
       const unit = () => Math.min(innerWidth, innerHeight * 0.75) / 1032;
-
-      /* ===== 版本 ===== */
-      const LAYOUT_KEY = "kf.kioskLayout";
-      const layout = (() => {
-        const ok = (v) => ["a", "b", "c"].includes(v);
-        const fromUrl = new URLSearchParams(location.search).get("layout");
-        if (ok(fromUrl)) {
-          try {
-            sessionStorage.setItem(LAYOUT_KEY, fromUrl);
-          } catch {}
-          return fromUrl;
-        }
-        try {
-          const saved = sessionStorage.getItem(LAYOUT_KEY);
-          if (ok(saved)) return saved;
-        } catch {}
-        return ok(LAYOUT) ? LAYOUT : "c";
-      })();
-      document.documentElement.dataset.layout = layout;
-      // 輪播第 1 頁：C 版是「使用步驟」，B 版是「自我檢查」；移除這個版本不用的那一頁（要在建立輪播之前）
-      if (layout === "c") {
-        $("#slideCheck").remove();
-        $("#csLabel0").dataset.i18n = "kiosk.tabUse";
-      } else $("#slideUse").remove();
 
       // 一體機：關閉長按系統選單
       document.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -1865,32 +1535,7 @@
         if (el.textContent !== text) el.textContent = text;
       }
 
-      /* ===== A 版：影片 ===== */
-      let videoEl = null;
-      function initVideo() {
-        if (!VIDEO_SRC) return;
-        videoEl = document.createElement("video");
-        Object.assign(videoEl, {
-          src: VIDEO_SRC,
-          autoplay: true,
-          muted: true,
-          loop: true,
-          playsInline: true,
-        });
-        videoEl.setAttribute("playsinline", "");
-        videoEl.setAttribute("muted", "");
-        videoEl.addEventListener("loadeddata", () =>
-          $("#video").classList.add("has-video"),
-        );
-        videoEl.addEventListener("error", () => {
-          $("#video").classList.remove("has-video");
-          videoEl.remove();
-          videoEl = null;
-        });
-        $("#video").prepend(videoEl);
-      }
-
-      /* ===== A 版：跑馬燈：複製文字直到超過寬度，兩組接續，往左移一組的寬度後無縫循環 ===== */
+      /* ===== 跑馬燈：複製文字直到超過寬度，兩組接續，往左移一組的寬度後無縫循環 ===== */
       function buildMarquee() {
         const box = $("#marquee");
         const track = $("#mqTrack");
@@ -1917,7 +1562,7 @@
       }
 
       /* =========================================================
-       * B、C 版：輪播（三頁、每頁 12 秒、依序循環）
+       * 輪播（三頁、每頁 12 秒、依序循環）
        * 進度條：已播過的滿格、正在播放的由左往右填滿、未播的空白；標籤與題目都是純顯示，不可點擊
        * 待機時暫停計時，喚醒後繼續
        * ========================================================= */
@@ -1992,7 +1637,7 @@
       })();
       window.KioskCarousel = Carousel;
 
-      /* B 版第 3 頁：五色半圓儀表（低、稍低、中、高、危險；顏色與結果頁相同） */
+      /* 輪播第 3 頁：五色半圓儀表（低、稍低、中、高、危險；顏色與結果頁相同） */
       function buildGauge() {
         const colors = ["#4ffa00", "#8cff00", "#ffd039", "#ffa203", "#ff5757"];
         const r = 78;
@@ -2081,17 +1726,12 @@
       /* ===== 待機：全黑；400ms 內連點兩下喚醒 ===== */
       const standby = $("#standby");
       let isStandby = false;
-      let videoWasPlaying = false;
       function enterStandby() {
         isStandby = true;
         standby.classList.add("is-on");
         standby.setAttribute("aria-hidden", "false");
         standby.style.pointerEvents = "";
         document.body.classList.add("is-standby");
-        if (videoEl) {
-          videoWasPlaying = !videoEl.paused;
-          videoEl.pause();
-        }
       }
       function wake() {
         if (!isStandby) return;
@@ -2099,7 +1739,6 @@
         standby.classList.remove("is-on");
         standby.setAttribute("aria-hidden", "true");
         document.body.classList.remove("is-standby");
-        if (videoEl && videoWasPlaying) videoEl.play().catch(() => {});
         // 喚醒後短暫攔截點擊，避免第二下穿透到下方按鈕
         standby.style.pointerEvents = "auto";
         setTimeout(() => {
@@ -2152,7 +1791,6 @@
        * data：讀卡機回傳的卡片資料 { name, gender, birth: { rocYear, month, day }, id }；
        *   暫存在 sessionStorage「kf.cardPending」（身分證只存遮罩後的值），同意後由 kiosk-card.html 使用，不同意由同意頁清掉
        *   沒有卡片資料（點擊模擬）時不暫存，由 kiosk-card.html 自己讀卡
-       * 版本（A／B／C）記在 sessionStorage「kf.kioskLayout」，回到 kiosk.html 時維持原本的版本
        * ========================================================= */
       function onCardInserted(data) {
         try {
@@ -2169,11 +1807,9 @@
       /* ===== 語系切換：文字由 js/app-i18n.js 就地替換（輪播、計時不中斷），這裡更新由程式產生的部分 ===== */
       document.addEventListener("app:langchange", () => {
         renderClock();
-        if (layout !== "b") buildMarquee();
+        buildMarquee();
       });
-      document.addEventListener("app:fontsready", () => {
-        if (layout !== "b") buildMarquee();
-      });
+      document.addEventListener("app:fontsready", buildMarquee);
 
       /* ===== 啟動 ===== */
       $("#langBtn").outerHTML = LangPicker.buttonHTML("light", { iconOnly: true });
@@ -2183,22 +1819,17 @@
       initDialog();
       initStandby();
       initInsert();
-      if (layout === "a") initVideo();
-      // A、C 版：跑馬燈
-      if (layout !== "b") {
-        buildMarquee();
-        document.fonts.ready.then(buildMarquee);
-        let rz;
-        addEventListener("resize", () => {
-          clearTimeout(rz);
-          rz = setTimeout(buildMarquee, 150);
-        });
-      }
-      // B、C 版：輪播
-      if (layout !== "a") {
-        buildGauge();
-        Carousel.start();
-      }
+      // 跑馬燈
+      buildMarquee();
+      document.fonts.ready.then(buildMarquee);
+      let rz;
+      addEventListener("resize", () => {
+        clearTimeout(rz);
+        rz = setTimeout(buildMarquee, 150);
+      });
+      // 輪播
+      buildGauge();
+      Carousel.start();
     </script>
   </body>
 </html>
