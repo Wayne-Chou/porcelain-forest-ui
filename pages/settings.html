@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="zh-TW" data-app-i18n>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="icon" href="../img/logo.png" />
+    <link rel="apple-touch-icon" href="../img/logo.png" />
+    <title data-i18n="set.docTitle">建豐健康科技 - 設定</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css"
+    />
+    <!-- 共用底部導覽（鑑測｜紀錄｜上傳｜受測者｜設定） -->
+    <link rel="stylesheet" href="../css/nav.css" />
+    <!-- 多語系（導覽列文字也用它，要在 nav.js、confirm-dialog.js 之前） -->
+    <link rel="stylesheet" href="../css/app-i18n.css" />
+    <script src="../js/app-i18n.js"></script>
+    <script src="../js/nav.js"></script>
+    <!-- 共用語系選擇（地球鍵＋滾輪彈窗）：與首頁共用 -->
+    <link rel="stylesheet" href="../css/wheel.css" />
+    <link rel="stylesheet" href="../css/lang-picker.css" />
+    <script src="../js/wheel.js"></script>
+    <script src="../js/lang-picker.js"></script>
+    <!-- 共用確認視窗（待機／關機）：與一體機歡迎頁共用 -->
+    <link rel="stylesheet" href="../css/confirm-dialog.css" />
+    <script src="../js/confirm-dialog.js"></script>
+    <!-- 版本號（關於 → 版本） -->
+    <script src="../js/version.js"></script>
+    <style>
+      /* =========================================================
+       * 瓷白森林 Porcelain Forest — 專為 iPad 13 吋直式（1032 × 1376）設計
+       * 設定頁：裝置（待機、關機）、一般（語言）、關於（版本、公司）
+       * ========================================================= */
+      :root {
+        --bg: #ece7df; /* 暖瓷白：頁面底色 */
+        --card: #f7f4ee; /* 卡片底色 */
+        --line: #d9cfbe; /* 邊框 */
+        --line-soft: #c7bba6;
+        --forest: #1f3b33; /* 森林綠：主色 */
+        --brass: #b08d57; /* 黃銅：重點色 */
+        --brass-text: #8f6e3c; /* 淺底上的黃銅文字 */
+        --ink: #1a2420; /* 主要文字 */
+        --muted: #6f6656; /* 次要文字 */
+        --nav-off: #6f6656; /* 導航未選中 */
+        --on-forest: #f6f1e8; /* 森林綠上的文字 */
+
+        --font-sans: "Noto Sans TC", "PingFang TC", -apple-system, sans-serif;
+        --font-serif: "Noto Serif TC", "Songti TC", serif;
+        /* 縮放單位：iPad 13 吋直式（1032 × 1376）時 1 --u = 1px；較小的 iPad 依「寬度」與「高度 × 0.75」中較小者等比縮小 */
+        --u: calc(min(100vw, 100dvh * 0.75) / 1032);
+        /* 橫式等內容比 1032 --u 寬時，左右各留白這麼多，內容置中 */
+        --gutter: max(0px, calc((100vw - 1032 * var(--u)) / 2));
+        --fs-display: max(16px, calc(72 * var(--u))); /* 頁面大標題（與首頁相同） */
+        --fs-small: max(16px, calc(24 * var(--u)));
+
+        --pad: calc(64 * var(--u));
+        /* 語系選擇（css/lang-picker.css）：與首頁相同 */
+        --lp-u: max(1px, calc(2 * var(--u)));
+        --lp-dialog-w: min(max(calc(640 * var(--u)), 320px), calc(100vw - 40px));
+        --lp-dialog-r: max(20px, calc(40 * var(--u)));
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+        /* 設定頁的卡片 */
+        --set-card: #fffdf9;
+        --set-line: #e4dccd;
+        --set-sep: #ece4d6;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        min-height: 100dvh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-weight: 500;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+        -webkit-user-select: none;
+        overflow: hidden;
+      }
+      .serif {
+        font-family: var(--font-serif);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        border: none;
+        background: none;
+        padding: 0;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--brass);
+        outline-offset: 4px;
+      }
+
+      /* 進場動畫 */
+      .rise {
+        animation: rise 0.9s calc(var(--d, 0) * 1s) var(--ease-out) both;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(calc(40 * var(--u)));
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* ===== App 外層：整頁在這裡捲動（與首頁、鑑測紀錄相同的寫法） ===== */
+      .app {
+        position: fixed;
+        inset: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        background: var(--bg);
+      }
+      /* 確認視窗打開期間不能捲動 */
+      html.cd-lock .app {
+        overflow: hidden;
+      }
+      /* 底部留 --nav-clear（css/nav.css：導覽列＋往上浮起的選中大圓）再加間距，最後一張卡不會被擋住 */
+      .page {
+        padding: calc(calc(56 * var(--u)) + env(safe-area-inset-top)) calc(var(--pad) + var(--gutter))
+          calc(var(--nav-clear) + max(24px, calc(48 * var(--u))));
+      }
+
+      /* ===== 頁首：左標題；右「首頁」膠囊＋地球鍵（與首頁相同） ===== */
+      .titlebar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: calc(24 * var(--u));
+      }
+      .page-title {
+        margin: 0;
+        font-size: max(16px, calc(var(--fs-display) + calc(4 * var(--u))));
+        font-weight: 600;
+        line-height: 1.22;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .hero-actions {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
+      }
+      .kiosk-back {
+        text-decoration: none;
+      }
+      @media (max-width: 599px) {
+        .kiosk-back {
+          width: 44px;
+          padding: 0;
+        }
+        .kiosk-back-text {
+          display: none;
+        }
+      }
+
+      /* ===== 區塊小標 ===== */
+      .sec-h {
+        margin: calc(50 * var(--u)) 0 calc(18 * var(--u));
+        font-size: max(16px, calc(30 * var(--u)));
+        font-weight: 700;
+        line-height: 1.3;
+        letter-spacing: calc(6 * var(--u));
+        color: var(--brass-text);
+      }
+
+      /* ===== 裝置：兩張並排的大按鈕卡 ===== */
+      .dev-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: calc(24 * var(--u));
+      }
+      .dev-btn {
+        height: calc(200 * var(--u));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: calc(12 * var(--u));
+        border-radius: calc(32 * var(--u));
+        background: var(--set-card);
+        border: 2px solid var(--set-line);
+        color: var(--forest);
+        transition: transform 0.2s var(--ease-out);
+      }
+      .dev-btn:active {
+        transform: scale(0.97);
+      }
+      .dev-btn .ti {
+        font-size: calc(72 * var(--u));
+        line-height: 1;
+      }
+      .dev-label {
+        font-size: max(16px, calc(36 * var(--u)));
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      /* 關機：危險色 */
+      .dev-btn.is-danger {
+        border-color: #ff5757;
+        color: #b93a3a;
+      }
+
+      /* ===== 一般、關於：白色列表卡（之後加的設定都放在卡裡，列之間用細線分隔） ===== */
+      .list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border-radius: calc(32 * var(--u));
+        background: var(--set-card);
+        border: 2px solid var(--set-line);
+        overflow: hidden;
+      }
+      .list > li + li {
+        border-top: 1.5px solid var(--set-sep);
+      }
+      .row {
+        width: 100%;
+        min-height: calc(110 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(22 * var(--u));
+        padding: calc(16 * var(--u)) calc(34 * var(--u));
+        text-align: left;
+      }
+      button.row {
+        transition: background-color 0.15s;
+      }
+      button.row:active {
+        background: #f6f1e8;
+      }
+      button.row:focus-visible {
+        outline-offset: -4px;
+      }
+      .row-icon {
+        flex: none;
+        font-size: calc(44 * var(--u));
+        line-height: 1;
+        color: var(--brass-text);
+      }
+      .row-label {
+        flex: 1;
+        min-width: 0;
+        font-size: max(16px, calc(34 * var(--u)));
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--forest);
+      }
+      .row-value {
+        flex: none;
+        font-size: max(16px, calc(30 * var(--u)));
+        font-weight: 500;
+        line-height: 1.3;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .row-chev {
+        flex: none;
+        margin-right: calc(-8 * var(--u));
+        font-size: calc(36 * var(--u));
+        line-height: 1;
+        color: var(--muted);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <main class="page">
+        <!-- 頁首：標題；右邊「首頁」與地球鍵 -->
+        <header class="titlebar rise" style="--d: 0.05">
+          <h1 class="page-title serif" data-i18n="set.title">設定</h1>
+          <div class="hero-actions">
+            <!-- 首頁：回到一體機歡迎頁 kiosk.html -->
+            <a class="lp-btn lp-btn--light kiosk-back" href="kiosk.html" aria-label="首頁" data-i18n-attr="aria-label:home.kiosk"><i class="ti ti-home" aria-hidden="true"></i><span class="kiosk-back-text" data-i18n="home.kiosk">首頁</span></a>
+            <!-- 語系選擇（js/lang-picker.js，僅圖示） -->
+            <div id="hdrLang"></div>
+          </div>
+        </header>
+
+        <!-- 裝置：待機、關機（各自打開確認視窗；實際功能由 App 端實作） -->
+        <section class="rise" style="--d: 0.12" aria-labelledby="secDevice">
+          <h2 class="sec-h" id="secDevice" data-i18n="set.device">裝置</h2>
+          <div class="dev-grid">
+            <button class="dev-btn" id="btnSleep" type="button" aria-haspopup="dialog">
+              <i class="ti ti-moon" aria-hidden="true"></i>
+              <span class="dev-label" data-i18n="dev.sleep">待機</span>
+            </button>
+            <button class="dev-btn is-danger" id="btnShutdown" type="button" aria-haspopup="dialog">
+              <i class="ti ti-power" aria-hidden="true"></i>
+              <span class="dev-label" data-i18n="dev.shutdown">關機</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 一般：語言（點了打開共用的語系選擇器） -->
+        <section class="rise" style="--d: 0.19" aria-labelledby="secGeneral">
+          <h2 class="sec-h" id="secGeneral" data-i18n="set.general">一般</h2>
+          <ul class="list">
+            <li>
+              <button class="row" type="button" data-lang-picker aria-haspopup="dialog">
+                <i class="ti ti-world row-icon" aria-hidden="true"></i>
+                <span class="row-label" data-i18n="set.language">語言</span>
+                <span class="row-value" id="langValue"></span>
+                <i class="ti ti-chevron-right row-chev" aria-hidden="true"></i>
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <!-- 關於：版本（js/version.js 的 APP_VERSION）、公司名稱（不翻譯）；都不能點 -->
+        <section class="rise" style="--d: 0.26" aria-labelledby="secAbout">
+          <h2 class="sec-h" id="secAbout" data-i18n="set.about">關於</h2>
+          <ul class="list">
+            <li class="row">
+              <i class="ti ti-info-circle row-icon" aria-hidden="true"></i>
+              <span class="row-label" data-i18n="set.version">版本</span>
+              <span class="row-value" id="verValue" lang="en"></span>
+            </li>
+            <li class="row">
+              <i class="ti ti-building row-icon" aria-hidden="true"></i>
+              <span class="row-label i18n-co" lang="zh-Hant">建豐健康科技</span>
+            </li>
+          </ul>
+        </section>
+      </main>
+
+      <nav class="nav" id="nav"></nav>
+    </div>
+
+    <script>
+      const $ = (s) => document.querySelector(s);
+
+      /* =========================================================
+       * 裝置：按「確定」後呼叫（設定頁不顯示全黑畫面）
+       * TODO：實際功能要由 App 端（UIKit）處理，網頁只負責通知
+       *   - 待機：由 App 端進入待機；待機後「連點 2 下」喚醒也由 App 端實作
+       *   - 關機：iOS 不允許 App 讓 iPad 關機，要另外討論做法（例如調暗螢幕、鎖定畫面或交給 MDM）
+       * ========================================================= */
+      function requestSleep() {
+        // TODO：通知 App 端（UIKit）進入待機；喚醒（連點 2 下）由 App 端實作
+        console.info("[settings] requestSleep()：待機，等待 App 端（UIKit）實作");
+      }
+      function requestShutdown() {
+        // TODO：iOS 不允許 App 讓 iPad 關機，要另外討論做法（例如調暗螢幕、鎖定畫面或交給 MDM）
+        console.info("[settings] requestShutdown()：關機，等待 App 端（UIKit）實作");
+      }
+
+      $("#btnSleep").addEventListener("click", (e) =>
+        ConfirmDialog.open("sleep", { trigger: e.currentTarget, onConfirm: requestSleep }),
+      );
+      $("#btnShutdown").addEventListener("click", (e) =>
+        ConfirmDialog.open("shutdown", { trigger: e.currentTarget, onConfirm: requestShutdown }),
+      );
+
+      /* ===== 一般：語言列顯示目前語系的名稱（每個語言用自己的寫法，與語系選擇器相同） ===== */
+      function renderLangValue() {
+        const lang = AppI18n.lang;
+        const el = $("#langValue");
+        el.textContent = LangPicker.NAMES[lang] || lang;
+        el.lang = lang === "zh-TW" ? "zh-Hant" : lang;
+      }
+      document.addEventListener("app:langchange", renderLangValue);
+
+      /* ===== 關於：版本 ===== */
+      $("#verValue").textContent = APP_VERSION;
+
+      /* ===== 啟動 ===== */
+      $("#hdrLang").outerHTML = LangPicker.buttonHTML("light", { iconOnly: true });
+      renderLangValue();
+      renderNav();
+    </script>
+  </body>
+</html>

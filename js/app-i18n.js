@@ -1,5 +1,5 @@
 /* =========================================================
- * iPad 端多語系：kiosk.html、kiosk-consent.html、home.html、result.html、result-gait.html 整頁翻譯；assess.html 只翻譯測驗完成彈窗；其他有底部導覽的頁面只翻譯導覽列（js/nav.js）
+ * iPad 端多語系：kiosk.html、kiosk-consent.html、home.html、settings.html、result.html、result-gait.html 整頁翻譯；assess.html 只翻譯測驗完成彈窗；其他有底部導覽的頁面只翻譯導覽列（js/nav.js）
  * 語系：zh-TW、ja、en；來源 sessionStorage「kf.lang」（與詳細頁相同），預設 zh-TW
  *
  *   t(key, params)          目前語系的文字；params 代入 {name}；沒有這個 key 時回傳 key
@@ -70,13 +70,29 @@
       "kiosk.insert": "插入健保卡",
       "kiosk.insertSub": "插入螢幕下方讀卡機",
       "kiosk.insertAria": "請將健保卡插入螢幕下方讀卡機",
-      "kiosk.sbTitle": "進入待機",
-      "kiosk.sbBody": "畫面會關閉，影片暫停播放。",
-      "kiosk.sbHint": "要喚醒時，請在螢幕上連續點兩下",
-      "kiosk.sbCancel": "取消",
-      "kiosk.sbOk": "進入待機",
       "kiosk.standby": "待機中",
       "kiosk.standbySub": "點兩下螢幕喚醒",
+      /* 設定頁 */
+      "set.docTitle": "建豐健康科技 - 設定",
+      "set.title": "設定",
+      "set.device": "裝置",
+      "set.general": "一般",
+      "set.about": "關於",
+      "set.language": "語言",
+      "set.version": "版本",
+      /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
+      "dev.sleep": "待機",
+      "dev.shutdown": "關機",
+      "dev.sleepEyebrow": "裝置・待機",
+      "dev.shutdownEyebrow": "裝置・關機",
+      "dev.sleepTitle": "確定要進入待機嗎？",
+      "dev.sleepBody": "按「確定」後，畫面將暫停使用。",
+      "dev.shutdownTitle": "確定要關機嗎？",
+      "dev.shutdownBody": "按「確定」後，裝置將關機。",
+      "dev.wakeLabel": "喚醒方式",
+      "dev.wakeText": "在螢幕上連點 2 下",
+      "dev.cancel": "取消",
+      "dev.ok": "確定",
 
       /* 測驗完成彈窗（assess.html） */
       "finish.title": "完成檢測",
@@ -223,13 +239,29 @@
       "kiosk.insert": "健康保険証を挿入",
       "kiosk.insertSub": "画面下のカードリーダーへ",
       "kiosk.insertAria": "健康保険証を画面下のカードリーダーに挿入してください",
-      "kiosk.sbTitle": "待機モードにしますか？",
-      "kiosk.sbBody": "画面が消え、動画は一時停止します。",
-      "kiosk.sbHint": "再開するときは、画面を続けて2回タップしてください",
-      "kiosk.sbCancel": "キャンセル",
-      "kiosk.sbOk": "待機する",
       "kiosk.standby": "待機中",
       "kiosk.standbySub": "画面を2回タップすると再開します",
+      /* 設定頁 */
+      "set.docTitle": "建豐健康科技 - 設定",
+      "set.title": "設定",
+      "set.device": "デバイス",
+      "set.general": "一般",
+      "set.about": "情報",
+      "set.language": "言語",
+      "set.version": "バージョン",
+      /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
+      "dev.sleep": "スリープ",
+      "dev.shutdown": "電源オフ",
+      "dev.sleepEyebrow": "デバイス・スリープ",
+      "dev.shutdownEyebrow": "デバイス・電源オフ",
+      "dev.sleepTitle": "スリープしますか？",
+      "dev.sleepBody": "「OK」を押すと、画面は一時停止します。",
+      "dev.shutdownTitle": "電源を切りますか？",
+      "dev.shutdownBody": "「OK」を押すと、デバイスの電源が切れます。",
+      "dev.wakeLabel": "復帰方法",
+      "dev.wakeText": "画面をダブルタップ",
+      "dev.cancel": "キャンセル",
+      "dev.ok": "OK",
 
       /* 測驗完成彈窗（assess.html） */
       "finish.title": "検査完了",
@@ -376,13 +408,29 @@
       "kiosk.insert": "Insert NHI card",
       "kiosk.insertSub": "Card reader below the screen",
       "kiosk.insertAria": "Please insert your NHI card into the card reader below the screen",
-      "kiosk.sbTitle": "Enter standby?",
-      "kiosk.sbBody": "The screen will turn off and the video will pause.",
-      "kiosk.sbHint": "To wake it, double-tap the screen",
-      "kiosk.sbCancel": "Cancel",
-      "kiosk.sbOk": "Enter standby",
       "kiosk.standby": "Standby",
       "kiosk.standbySub": "Double-tap the screen to wake",
+      /* 設定頁 */
+      "set.docTitle": "建豐健康科技 - Settings",
+      "set.title": "Settings",
+      "set.device": "Device",
+      "set.general": "General",
+      "set.about": "About",
+      "set.language": "Language",
+      "set.version": "Version",
+      /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
+      "dev.sleep": "Sleep",
+      "dev.shutdown": "Shut Down",
+      "dev.sleepEyebrow": "Device · Sleep",
+      "dev.shutdownEyebrow": "Device · Shut down",
+      "dev.sleepTitle": "Put the device to sleep?",
+      "dev.sleepBody": "After you tap \"OK\", the screen will pause.",
+      "dev.shutdownTitle": "Shut down the device?",
+      "dev.shutdownBody": "After you tap \"OK\", the device will shut down.",
+      "dev.wakeLabel": "To wake",
+      "dev.wakeText": "Double-tap the screen",
+      "dev.cancel": "Cancel",
+      "dev.ok": "OK",
 
       /* 測驗完成彈窗（assess.html） */
       "finish.title": "Test Complete",

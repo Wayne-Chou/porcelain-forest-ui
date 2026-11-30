@@ -1,5 +1,5 @@
 /* =========================================================
- * 共用底部導覽（樣式在 css/nav.css，尺寸依導覽列寬度以容器查詢計算）：首頁、鑑測紀錄、受測者管理
+ * 共用底部導覽（樣式在 css/nav.css，尺寸依導覽列寬度以容器查詢計算）：首頁、鑑測紀錄、受測者管理、設定
  * 頁面放 <nav class="nav" id="nav"></nav>，載入本檔後呼叫 renderNav()
  *
  * 選中項目的圖示浮起成深綠大圓，導覽列在它的位置挖凹槽；平常是目前頁面的項目
@@ -16,7 +16,7 @@
     { id: "report", label: "紀錄", icon: "ti-history", href: "report.html", ready: true },
     { id: "upload", label: "上傳", icon: "ti-cloud-upload", action: "upload" },
     { id: "subjects", label: "受測者", icon: "ti-users", href: "subjects.html", ready: true },
-    { id: "settings", label: "設定", icon: "ti-settings", href: "settings.html", ready: false },
+    { id: "settings", label: "設定", icon: "ti-settings", href: "settings.html", ready: true },
   ];
   // 文字跟著語系（js/app-i18n.js，需在本檔之前載入）；沒有載入時用上面的中文
   const tr = (key, fallback, params) => (window.AppI18n ? AppI18n.t(key, params) : fallback);

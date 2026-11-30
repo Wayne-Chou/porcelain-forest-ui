@@ -162,7 +162,7 @@
         // 一體機健保卡流程（模擬插卡）：讀取中 → 成功；card=fail 時第一次讀取失敗（重新插卡後自動重新讀取並成功）
         { file: "pages/kiosk-card.html", name: "一體機健保卡流程", desc: "插入健保卡後：讀取中、讀取成功（請取回健保卡、開始測驗）", status: "done" },
         { file: "pages/kiosk-card.html?card=fail", name: "一體機健保卡流程（讀取失敗）", desc: "第一次讀取失敗：請重新插卡（自動重新讀取）、返回／改用訪客模式", status: "done" },
-        { file: "pages/settings.html", name: "系統設定",   desc: "設備與帳號設定", status: "todo" },
+        { file: "pages/settings.html", name: "設定", desc: "裝置（待機、關機確認視窗）、一般（語言）、關於（版本、公司）", status: "done" },
       ];
 
       const esc = (s) =>

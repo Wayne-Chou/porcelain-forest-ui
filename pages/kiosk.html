@@ -27,6 +27,9 @@
     <script src="../js/wheel.js"></script>
     <script src="../js/lang-picker.js"></script>
     <script src="../js/app-i18n.js"></script>
+    <!-- 長按 Logo 的待機確認視窗：與設定頁共用 -->
+    <link rel="stylesheet" href="../css/confirm-dialog.css" />
+    <script src="../js/confirm-dialog.js"></script>
     <style>
       /* =========================================================
        * 瓷白森林 Porcelain Forest — 一體機歡迎頁（直式平板專用，基準 1032 × 1376）
@@ -933,106 +936,6 @@
         }
       }
 
-      /* ===== 進入待機：確認視窗 ===== */
-      .mask {
-        position: fixed;
-        inset: 0;
-        z-index: 50;
-        display: grid;
-        place-items: center;
-        padding: var(--pad);
-        background: rgba(26, 36, 32, 0.45);
-        opacity: 0;
-        visibility: hidden;
-        transition:
-          opacity 0.25s,
-          visibility 0s 0.25s;
-      }
-      .mask.is-open {
-        opacity: 1;
-        visibility: visible;
-        transition: opacity 0.25s;
-      }
-      .dialog {
-        width: min(100%, calc(720 * var(--u)));
-        padding: calc(56 * var(--u)) calc(52 * var(--u)) calc(48 * var(--u));
-        border-radius: calc(40 * var(--u));
-        background: var(--card);
-        border: max(1px, calc(2 * var(--u))) solid var(--line);
-        box-shadow: 0 calc(30 * var(--u)) calc(80 * var(--u))
-          calc(-30 * var(--u)) rgba(0, 0, 0, 0.45);
-        transform: scale(0.94);
-        transition: transform 0.3s var(--ease-out);
-      }
-      .mask.is-open .dialog {
-        transform: none;
-      }
-      .dlg-icon {
-        width: calc(96 * var(--u));
-        height: calc(96 * var(--u));
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: var(--forest);
-        color: var(--brass-light);
-        font-size: calc(52 * var(--u));
-      }
-      .dlg-title {
-        margin: calc(28 * var(--u)) 0 0;
-        font-size: max(22px, calc(48 * var(--u)));
-        line-height: 1.25;
-        color: var(--forest);
-      }
-      .dlg-body {
-        margin: calc(16 * var(--u)) 0 0;
-        font-size: max(18px, calc(28 * var(--u)));
-        line-height: 1.55;
-        color: var(--muted);
-      }
-      .dlg-hint {
-        display: flex;
-        align-items: center;
-        gap: calc(14 * var(--u));
-        margin-top: calc(28 * var(--u));
-        padding: calc(20 * var(--u)) calc(24 * var(--u));
-        border-radius: calc(24 * var(--u));
-        background: rgba(176, 141, 87, 0.14);
-        border: max(1px, calc(2 * var(--u))) solid rgba(176, 141, 87, 0.35);
-        color: var(--brass-text);
-        font-size: max(18px, calc(28 * var(--u)));
-        font-weight: 700;
-        line-height: 1.45;
-      }
-      .dlg-hint .ti {
-        flex: none;
-        font-size: calc(44 * var(--u));
-      }
-      .dlg-actions {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: calc(20 * var(--u));
-        margin-top: calc(40 * var(--u));
-      }
-      .btn {
-        min-height: max(48px, calc(96 * var(--u)));
-        border-radius: 999px;
-        font-size: max(18px, calc(32 * var(--u)));
-        font-weight: 700;
-        transition: transform 0.2s var(--ease-out);
-      }
-      .btn:active {
-        transform: scale(0.97);
-      }
-      .btn-ghost {
-        border: max(1px, calc(2 * var(--u))) solid var(--line-soft);
-        color: var(--forest);
-        background: transparent;
-      }
-      .btn-primary {
-        background: var(--forest);
-        color: var(--on-forest);
-      }
-
       /* ===== 待機畫面 ===== */
       .standby {
         position: fixed;
@@ -1172,7 +1075,6 @@
         .rp-needle {
           transform: rotate(-54deg);
         }
-        .dialog,
         .logo {
           transition-duration: 0.01ms;
         }
@@ -1462,35 +1364,6 @@
       </div>
     </div>
 
-    <!-- 進入待機：確認視窗 -->
-    <div class="mask" id="sbMask" aria-hidden="true">
-      <div
-        class="dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="sbTitle"
-        aria-describedby="sbBody"
-      >
-        <div class="dlg-icon" aria-hidden="true">
-          <i class="ti ti-moon"></i>
-        </div>
-        <h2 class="dlg-title serif" id="sbTitle" data-i18n="kiosk.sbTitle">進入待機</h2>
-        <p class="dlg-body" id="sbBody" data-i18n="kiosk.sbBody">畫面會關閉，影片暫停播放。</p>
-        <div class="dlg-hint">
-          <i class="ti ti-hand-click" aria-hidden="true"></i
-          ><span data-i18n="kiosk.sbHint">要喚醒時，請在螢幕上連續點兩下</span>
-        </div>
-        <div class="dlg-actions">
-          <button class="btn btn-ghost" id="sbCancel" type="button" data-i18n="kiosk.sbCancel">
-            取消
-          </button>
-          <button class="btn btn-primary" id="sbOk" type="button" data-i18n="kiosk.sbOk">
-            進入待機
-          </button>
-        </div>
-      </div>
-    </div>
-
     <!-- 待機畫面 -->
     <div class="standby" id="standby" aria-hidden="true">
       <div class="standby-title serif" data-i18n="kiosk.standby">待機中</div>
@@ -1681,46 +1554,9 @@
         });
       }
 
-      /* ===== 進入待機：確認視窗 ===== */
-      const mask = $("#sbMask");
-      let lastFocus = null;
-      function setBackgroundInert(v) {
-        $("#app").inert = v;
-        document.querySelector(".dock").inert = v;
-      }
+      /* ===== 進入待機：確認視窗（js/confirm-dialog.js 共用的待機視窗），按「確定」後進入全黑待機 ===== */
       function openStandbyDialog() {
-        lastFocus = document.activeElement;
-        mask.classList.add("is-open");
-        mask.setAttribute("aria-hidden", "false");
-        setBackgroundInert(true);
-        setTimeout(() => $("#sbCancel").focus(), 50);
-      }
-      function closeStandbyDialog() {
-        mask.classList.remove("is-open");
-        mask.setAttribute("aria-hidden", "true");
-        setBackgroundInert(false);
-        lastFocus?.focus?.();
-      }
-      function initDialog() {
-        $("#sbCancel").addEventListener("click", closeStandbyDialog);
-        $("#sbOk").addEventListener("click", () => {
-          closeStandbyDialog();
-          enterStandby();
-        });
-        mask.addEventListener("click", (e) => {
-          if (e.target === mask) closeStandbyDialog();
-        });
-        // Tab 只在兩顆按鈕之間切換
-        mask.addEventListener("keydown", (e) => {
-          if (e.key === "Escape") closeStandbyDialog();
-          if (e.key === "Tab") {
-            e.preventDefault();
-            ($("#sbCancel") === document.activeElement
-              ? $("#sbOk")
-              : $("#sbCancel")
-            ).focus();
-          }
-        });
+        ConfirmDialog.open("sleep", { trigger: $("#logo"), onConfirm: enterStandby });
       }
 
       /* ===== 待機：全黑；400ms 內連點兩下喚醒 ===== */
@@ -1816,7 +1652,6 @@
       renderClock();
       setInterval(renderClock, 15000);
       initLogo();
-      initDialog();
       initStandby();
       initInsert();
       // 跑馬燈

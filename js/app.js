@@ -19,7 +19,7 @@ const CONFIG = {
     { id: "home",     label: "鑑測",   icon: "ti-scan",       href: "index.html",    ready: true },
     { id: "report",   label: "報告",   icon: "ti-chart-line", href: "report.html",   ready: false },
     { id: "subjects", label: "受測者", icon: "ti-users",      href: "subjects.html", ready: false },
-    { id: "settings", label: "設定",   icon: "ti-settings",   href: "settings.html", ready: false },
+    { id: "settings", label: "設定",   icon: "ti-settings",   href: "settings.html", ready: true },
   ],
 };
 
