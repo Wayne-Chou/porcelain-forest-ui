@@ -13,9 +13,6 @@
  *   });
  *   fieldSheet.open({ sub, selectedId });  fieldSheet.close();  fieldSheet.escape()（表單→回列表；列表→關閉）
  *
- *   FieldSheet.disclaimer({ paragraphs, app, onAgree, onDecline })   // 免責聲明對話框（首頁點測驗卡後、打開場域面板前）
- *     同意並開始 → 關閉後 onAgree；不同意／點遮罩／Esc → 關閉後 onDecline。關閉時焦點回到開啟前的元素
- *
  * 畫面：場域列表 ⇄ 新增／編輯表單（同一個面板內左右滑動切換，回列表時保留搜尋字）
  * 鍵盤彈出：--vh（可見高度）、--kb（被鍵盤蓋住的高度）由 visualViewport 更新，面板縮到鍵盤上方，輸入框與主按鈕不被遮住
  * ========================================================= */
@@ -224,7 +221,7 @@
       requestConfirm(field);
     }
 
-    // 確認場域（或新增場域成功）：免責聲明改在點測驗卡時詢問（FieldSheet.disclaimer），這裡直接確認
+    // 確認場域（或新增場域成功）
     function requestConfirm(field) {
       opts.onConfirm?.(field);
     }
@@ -463,79 +460,5 @@
     };
   }
 
-  /* ── 免責聲明：獨立對話框，每次呼叫都詢問（不記住上一次的同意） ── */
-  let D = null; // 對話框節點，第一次用到時建立
-  function buildDisclaimer() {
-    const box = document.createElement("div");
-    box.className = "fsd-mask";
-    box.lang = "zh-Hant"; // 尚未翻譯
-    box.setAttribute("aria-hidden", "true");
-    box.innerHTML = `
-      <div class="fsd" role="dialog" aria-modal="true" aria-labelledby="fsd-title">
-        <header class="fsd-head">
-          <h2 class="fsd-title" id="fsd-title"><i class="ti ti-file-info" aria-hidden="true"></i>免責聲明</h2>
-        </header>
-        <div class="fsd-body"></div>
-        <div class="fsd-btns">
-          <button class="fsd-btn fsd-no" type="button">不同意</button>
-          <button class="fsd-btn fsd-yes" type="button">同意並開始</button>
-        </div>
-      </div>`;
-    document.body.appendChild(box);
-    const q = (sel) => box.querySelector(sel);
-    D = { box, body: q(".fsd-body"), no: q(".fsd-no"), yes: q(".fsd-yes"), open: false, req: null, lastFocus: null };
-    D.no.addEventListener("click", () => closeDisclaimer(false));
-    D.yes.addEventListener("click", () => closeDisclaimer(true));
-    box.addEventListener("click", (e) => e.target === box && closeDisclaimer(false));
-    // Esc＝不同意；Tab 只在對話框內循環；內文需要捲動時也可聚焦，用方向鍵捲動
-    document.addEventListener(
-      "keydown",
-      (e) => {
-        if (!D.open) return;
-        if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          closeDisclaimer(false);
-          return;
-        }
-        if (e.key !== "Tab") return;
-        e.preventDefault();
-        const stops = [...(D.body.tabIndex === 0 ? [D.body] : []), D.no, D.yes];
-        const i = stops.indexOf(document.activeElement);
-        const next = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : (i + 1) % stops.length;
-        stops[next].focus({ preventScroll: true });
-      },
-      true
-    );
-  }
-  function closeDisclaimer(agree) {
-    if (!D?.open) return; // 避免連點
-    const req = D.req;
-    D.open = false;
-    D.req = null;
-    D.box.classList.remove("is-open");
-    D.box.setAttribute("aria-hidden", "true");
-    if (req.app) req.app.inert = false;
-    D.lastFocus?.focus?.({ preventScroll: true });
-    (agree ? req.onAgree : req.onDecline)?.();
-  }
-  function disclaimer(req) {
-    const paragraphs = req?.paragraphs;
-    if (!paragraphs?.length) return req?.onAgree?.(); // 沒有內文：不詢問
-    if (D?.open) return;
-    if (!D) buildDisclaimer();
-    D.req = req;
-    D.lastFocus = document.activeElement;
-    D.body.innerHTML = paragraphs.map((p) => `<p>${esc(p)}</p>`).join("");
-    void D.box.offsetWidth; // 剛建立時也要有進場動畫
-    D.open = true;
-    D.box.classList.add("is-open");
-    D.box.setAttribute("aria-hidden", "false");
-    if (req.app) req.app.inert = true;
-    D.body.scrollTop = 0;
-    D.body.tabIndex = D.body.scrollHeight > D.body.clientHeight + 1 ? 0 : -1;
-    D.yes.focus({ preventScroll: true });
-  }
-
-  window.FieldSheet = { create, disclaimer };
+  window.FieldSheet = { create };
 })();

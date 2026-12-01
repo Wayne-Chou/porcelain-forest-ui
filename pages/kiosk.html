@@ -30,6 +30,18 @@
     <!-- 長按 Logo 的待機確認視窗：與設定頁共用 -->
     <link rel="stylesheet" href="../css/confirm-dialog.css" />
     <script src="../js/confirm-dialog.js"></script>
+    <script>
+      // 回到一體機（首頁鍵、閒置自動返回、從結果頁回來）：清掉專家模式「聲明」的同意紀錄（js/expert-notice.js），下次進專家模式重新詢問
+      (function () {
+        const drop = () => {
+          try {
+            sessionStorage.removeItem("kf.expertNotice");
+          } catch (e) {}
+        };
+        drop();
+        addEventListener("pageshow", (e) => e.persisted && drop());
+      })();
+    </script>
     <style>
       /* =========================================================
        * 瓷白森林 Porcelain Forest — 一體機歡迎頁（直式平板專用，基準 1032 × 1376）

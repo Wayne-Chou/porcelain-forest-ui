@@ -1,20 +1,23 @@
 /* =========================================================
- * 共用確認視窗：設定頁的待機／關機、一體機歡迎頁長按 Logo 的待機（樣式在 css/confirm-dialog.css）
- * 文字跟著語系（js/app-i18n.js 的 dev.*，需在本檔之前載入；沒有載入時用中文）
+ * 共用確認視窗：設定頁的待機／關機、一體機歡迎頁長按 Logo 的待機、專家模式的「聲明」（樣式在 css/confirm-dialog.css）
+ * 文字跟著語系（js/app-i18n.js 的 dev.*、notice.*，需在本檔之前載入；沒有載入時用中文）
  *
- *   ConfirmDialog.open("sleep" | "shutdown", { trigger, onConfirm })
+ *   ConfirmDialog.open("sleep" | "shutdown" | "expertNotice", { trigger, onConfirm, onCancel })
  *     trigger：關閉後焦點回到這個元素（沒有傳就用打開時的焦點）
- *     onConfirm：按「確定」時，關閉視窗後呼叫
+ *     onConfirm：按確定（右邊按鈕）時，關閉視窗後呼叫
+ *     onCancel：按取消（左邊按鈕）、點遮罩、Esc 關閉時，關閉視窗後呼叫
  *   ConfirmDialog.close()   關閉（等同取消）
  *   ConfirmDialog.isOpen
  *
- * 取消、點遮罩、Esc：關閉，不執行任何動作；打開時焦點在「取消」，Tab 只在視窗內循環
- * 打開期間背後頁面設為 inert 且不能捲動
+ * 打開時焦點在左邊按鈕，Tab 只在視窗內循環；打開期間背後頁面設為 inert 且不能捲動
+ * dismissible: false 的視窗（聲明）：點遮罩、Esc 都不會關閉，一定要選一個按鈕
+ * 說明可以是一段或多段（body 為陣列）；內容超過畫面高度時說明區在視窗內捲動，按鈕固定在底部
  * ========================================================= */
 (function () {
   const tr = (key, fallback) => (window.AppI18n && AppI18n.has(key) ? AppI18n.t(key) : fallback);
+  const CO = "建豐健康科技股份有限公司"; // 公司名稱：三語都不翻譯（文字裡的 {co}）
 
-  // 兩種視窗：tone 決定顏色（css .cd--sleep／.cd--danger）；hint 選填
+  // tone 決定顏色（css .cd--sleep／.cd--danger／.cd--notice）；eyebrow、hint 選填
   const PRESETS = {
     sleep: {
       tone: "sleep",
@@ -32,16 +35,33 @@
       body: ["dev.shutdownBody", "按「確定」後，裝置將關機。"],
       hint: null,
     },
+    // 專家模式「聲明」（js/expert-notice.js）
+    expertNotice: {
+      tone: "notice",
+      icon: "ti-shield-check",
+      okIcon: "ti-check",
+      eyebrow: null,
+      title: ["notice.title", "聲明"],
+      body: [
+        ["notice.p1", "感謝您使用由{co}研發的 AI 動態骨架鑑測 APP。為了提供精準的鑑測服務，本 APP 會請您同意蒐集特定個人資料及錄影，僅作為分析判讀之用。"],
+        ["notice.p2", "除非獲得您的同意，本公司不會將您的個人資料提供給任何第三方。您有權要求查詢、更正或刪除您的個人資料。"],
+      ],
+      hint: null,
+      cancel: ["notice.decline", "不同意"],
+      ok: ["notice.agree", "同意"],
+      dismissible: false,
+    },
   };
 
   let root = null;
-  let cur = null; // { preset, trigger, onConfirm }
+  let cur = null; // { preset, trigger, onConfirm, onCancel }
   let inerted = [];
-  // 最近一次是觸控／滑鼠還是鍵盤：觸控打開時「取消」拿到焦點但不顯示焦點外框（長按 Logo 由計時器打開，瀏覽器會當成鍵盤）
-  let lastPointer = false;
-  addEventListener("pointerdown", () => (lastPointer = true), true);
-  addEventListener("keydown", () => (lastPointer = false), true);
+  // 最近一次是鍵盤還是觸控／滑鼠：只有鍵盤操作打開時才顯示焦點外框（長按 Logo 由計時器打開、頁面載入時打開都不顯示）
+  let lastKey = false;
+  addEventListener("pointerdown", () => (lastKey = false), true);
+  addEventListener("keydown", () => (lastKey = true), true);
   const $ = (s) => root.querySelector(s);
+  const curLang = () => (window.AppI18n ? AppI18n.lang : "zh-TW");
 
   function build() {
     root = document.createElement("div");
@@ -57,7 +77,7 @@
               <h2 class="cd-title" id="cdTitle"></h2>
             </div>
           </div>
-          <p class="cd-body" id="cdBody"></p>
+          <div class="cd-body" id="cdBody"></div>
           <div class="cd-hint" hidden>
             <span class="cd-hint-icon" aria-hidden="true"><i class="ti ti-hand-finger"></i></span>
             <div>
@@ -75,51 +95,85 @@
     $(".cd-cancel").addEventListener("click", () => close(false));
     $(".cd-ok").addEventListener("click", () => close(true));
     root.addEventListener("click", (e) => {
-      if (e.target === root) close(false);
+      if (e.target === root && cur?.preset.dismissible !== false) close(false);
     });
-    // 鍵盤：掛在 document（點了視窗內的文字時焦點可能不在按鈕上，Esc、Tab 仍然有效）
-    document.addEventListener("keydown", (e) => {
-      if (!cur) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        close(false);
-      } else if (e.key === "Tab") {
-        const f = [...root.querySelectorAll("button")];
-        const i = f.indexOf(document.activeElement);
-        e.preventDefault();
-        // 焦點不在按鈕上（例如在卡片本身）：Tab 到「取消」、Shift+Tab 到「確定」
-        if (i < 0) return f[e.shiftKey ? f.length - 1 : 0].focus();
-        f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
-      }
-    });
+    // 鍵盤：掛在 document 的捕獲階段（點了視窗內的文字時焦點可能不在按鈕上，Esc、Tab 仍然有效；頁面自己的 Esc 不會動作）
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (!cur) return;
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (cur.preset.dismissible !== false) close(false);
+        } else if (e.key === "Tab") {
+          // 說明區需要捲動時也可以聚焦（用方向鍵捲動）
+          const body = $(".cd-body");
+          const f = [...(body.tabIndex === 0 ? [body] : []), ...root.querySelectorAll("button")];
+          const i = f.indexOf(document.activeElement);
+          e.preventDefault();
+          // 焦點不在可聚焦的元素上（例如在卡片本身）：Tab 到第一個、Shift+Tab 到最後一個
+          if (i < 0) return f[e.shiftKey ? f.length - 1 : 0].focus();
+          f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+        }
+      },
+      true,
+    );
+  }
+
+  // 一段文字：{co} 換成公司名稱；非中文時公司名稱標 lang="zh-Hant"（維持繁中字型）
+  function para(text) {
+    const p = document.createElement("p");
+    String(text)
+      .split("{co}")
+      .forEach((part, i) => {
+        if (i > 0) {
+          const co = document.createElement("span");
+          co.className = "cd-co";
+          co.textContent = CO;
+          if (!/^zh/.test(curLang())) co.lang = "zh-Hant";
+          p.append(co);
+        }
+        p.append(part);
+      });
+    return p;
   }
 
   // 依目前的視窗類型與語系填入文字
   function render() {
     const p = cur.preset;
-    root.classList.remove("cd--sleep", "cd--danger");
+    root.lang = curLang(); // 沒有整頁翻譯的頁面（<html lang> 不變）也能套用語系字型與換行規則
+    root.classList.remove("cd--sleep", "cd--danger", "cd--notice");
     root.classList.add("cd--" + p.tone);
     $(".cd-seal .ti").className = "ti " + p.icon;
-    $(".cd-ok .ti").className = "ti " + p.icon;
-    $(".cd-eyebrow").textContent = tr(...p.eyebrow);
+    $(".cd-ok .ti").className = "ti " + (p.okIcon || p.icon);
+    const eyebrow = $(".cd-eyebrow");
+    eyebrow.hidden = !p.eyebrow;
+    eyebrow.textContent = p.eyebrow ? tr(...p.eyebrow) : "";
     $(".cd-title").textContent = tr(...p.title);
-    $(".cd-body").textContent = tr(...p.body);
+    const paras = Array.isArray(p.body[0]) ? p.body : [p.body];
+    $(".cd-body").replaceChildren(...paras.map((b) => para(tr(...b))));
     const hint = $(".cd-hint");
     hint.hidden = !p.hint;
     if (p.hint) {
       $(".cd-hint-label").textContent = tr(...p.hint.label);
       $(".cd-hint-text").textContent = tr(...p.hint.text);
     }
-    $(".cd-cancel").textContent = tr("dev.cancel", "取消");
-    $(".cd-ok span").textContent = tr("dev.ok", "確定");
+    $(".cd-cancel").textContent = tr(...(p.cancel || ["dev.cancel", "取消"]));
+    $(".cd-ok span").textContent = tr(...(p.ok || ["dev.ok", "確定"]));
+    updateScroll();
+  }
+  // 說明區需要捲動時才可以聚焦
+  function updateScroll() {
+    const body = $(".cd-body");
+    body.tabIndex = body.scrollHeight > body.clientHeight + 1 ? 0 : -1;
   }
 
-  function open(name, { trigger, onConfirm } = {}) {
+  function open(name, { trigger, onConfirm, onCancel } = {}) {
     const preset = PRESETS[name];
     if (!preset || cur) return;
     if (!root) build();
-    cur = { preset, trigger: trigger || document.activeElement, onConfirm };
-    render();
+    cur = { preset, trigger: trigger || document.activeElement, onConfirm, onCancel };
     // 背後頁面：不能點、不能聚焦、不能捲動
     inerted = [...document.body.children].filter((el) => el !== root && !el.inert && el.tagName !== "SCRIPT");
     inerted.forEach((el) => (el.inert = true));
@@ -127,12 +181,14 @@
     root.setAttribute("aria-hidden", "false");
     void root.offsetWidth; // 讓淡入／放大動畫從頭開始
     root.classList.add("is-open");
-    $(".cd-cancel").focus({ preventScroll: true, focusVisible: !lastPointer });
+    render();
+    $(".cd-body").scrollTop = 0;
+    $(".cd-cancel").focus({ preventScroll: true, focusVisible: lastKey });
   }
 
   function close(confirmed = false) {
     if (!cur) return;
-    const { trigger, onConfirm } = cur;
+    const { trigger, onConfirm, onCancel } = cur;
     cur = null;
     root.classList.remove("is-open");
     root.setAttribute("aria-hidden", "true");
@@ -140,11 +196,13 @@
     inerted = [];
     document.documentElement.classList.remove("cd-lock");
     if (trigger && trigger.isConnected && typeof trigger.focus === "function") trigger.focus({ preventScroll: true });
-    if (confirmed && typeof onConfirm === "function") onConfirm();
+    const cb = confirmed ? onConfirm : onCancel;
+    if (typeof cb === "function") cb();
   }
 
-  // 打開期間切換語系（例如 App 端改語系）：文字跟著更新
+  // 打開期間切換語系（例如 App 端改語系）：文字跟著更新；畫面大小改變時重新判斷說明區要不要捲動
   document.addEventListener("app:langchange", () => cur && render());
+  addEventListener("resize", () => cur && updateScroll());
 
   window.ConfirmDialog = {
     open,

@@ -27,6 +27,10 @@
     <!-- 多語系（導覽列文字也用它，要在 nav.js 之前） -->
     <link rel="stylesheet" href="../css/app-i18n.css" />
     <script src="../js/app-i18n.js"></script>
+    <!-- 專家模式「聲明」：這次還沒同意就跳出（js/expert-notice.js，用共用確認視窗） -->
+    <link rel="stylesheet" href="../css/confirm-dialog.css" />
+    <script src="../js/confirm-dialog.js"></script>
+    <script src="../js/expert-notice.js"></script>
     <script src="../js/nav.js"></script>
     <!-- 共用語系選擇（Language 按鈕＋滾輪彈窗）：與詳細頁共用 -->
     <link rel="stylesheet" href="../css/wheel.css" />
@@ -980,7 +984,7 @@
           { date: isoDaysAgo(6), failOnce: false },
         ],
 
-        // 測驗項目：新增測驗只要在這裡加一筆（翻譯在 js/app-i18n.js 的 test.<id>.*；場域面板、免責聲明用這裡的中文）
+        // 測驗項目：新增測驗只要在這裡加一筆（翻譯在 js/app-i18n.js 的 test.<id>.*；場域面板用這裡的中文）
         tests: [
           {
             id: "sppb",
@@ -1130,13 +1134,9 @@
         document.fonts?.ready.then(fitCards); // 問候語字型載入後高度可能改變
       }
 
-      // 點測驗卡：先詢問該測驗的免責聲明（每次都問）；同意 → 打開場域面板，不同意 → 留在首頁
+      // 點測驗卡：打開場域面板，選好場域後進入受測名單
       function onTestSelected(test) {
-        FieldSheet.disclaimer({
-          paragraphs: DISCLAIMERS[test.id],
-          app: $("#app"),
-          onAgree: () => openFieldSheet(test),
-        });
+        openFieldSheet(test);
       }
 
       // 導覽列「上傳」徽章：待上傳日期數（0 時不顯示）；同時記在 sessionStorage 給其他頁的導覽列顯示
@@ -1146,19 +1146,8 @@
 
       /* =========================================================
        * 選擇場域：共用面板（js/field-sheet.js；場域資料 js/fields.js）
-       * 點測驗卡 → 免責聲明（onTestSelected）→ 同意並開始 → 開啟；確認場域（或新增場域成功）→ 設為目前場域、加入最近使用、進入該測驗的受測名單
+       * 點測驗卡後開啟；確認場域（或新增場域成功）→ 設為目前場域、加入最近使用、進入該測驗的受測名單
        * ========================================================= */
-      // 免責聲明內文：key 為測驗 id，每個字串一段；沒有設定的測驗不顯示
-      const DISCLAIMERS = {
-        sppb: [
-          "簡易身體功能評估（SPPB）包含平衡、五次起坐與步行速度三項測驗，用來了解長者的下肢肌力、平衡與行動能力，並推估跌倒風險。測驗過程會進行錄影，影像僅用於 AI 動作分析。",
-          "測驗結果僅供健康參考，不能取代醫師的診斷。測驗中如感到頭暈、疼痛或任何不適，請立即停止並告知現場人員；如有健康上的疑慮，請諮詢專業醫療人員。",
-        ],
-        gait: [
-          "行走測驗請受測者以平常的速度行走一段距離，系統透過 AI 分析步行速度與身體晃動程度，了解行走能力並推估跌倒風險。測驗過程會進行錄影，影像僅用於 AI 動作分析。",
-          "測驗結果僅供健康參考，不能取代醫師的診斷。行走時請注意安全，必要時請使用輔具或由他人陪同；如有健康上的疑慮，請諮詢專業醫療人員。",
-        ],
-      };
       let pickTest = null;
       const fieldSheet = FieldSheet.create({
         sheet: $("#sheet"),
