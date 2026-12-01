@@ -1130,9 +1130,13 @@
         document.fonts?.ready.then(fitCards); // 問候語字型載入後高度可能改變
       }
 
-      // 選好測驗後：打開場域面板，選好場域後進入受測名單
+      // 點測驗卡：先詢問該測驗的免責聲明（每次都問）；同意 → 打開場域面板，不同意 → 留在首頁
       function onTestSelected(test) {
-        openFieldSheet(test);
+        FieldSheet.disclaimer({
+          paragraphs: DISCLAIMERS[test.id],
+          app: $("#app"),
+          onAgree: () => openFieldSheet(test),
+        });
       }
 
       // 導覽列「上傳」徽章：待上傳日期數（0 時不顯示）；同時記在 sessionStorage 給其他頁的導覽列顯示
@@ -1142,7 +1146,7 @@
 
       /* =========================================================
        * 選擇場域：共用面板（js/field-sheet.js；場域資料 js/fields.js）
-       * 選好測驗後開啟；確認場域（或新增場域成功）→ 免責聲明 → 同意並開始 → 設為目前場域、加入最近使用、進入該測驗的受測名單
+       * 點測驗卡 → 免責聲明（onTestSelected）→ 同意並開始 → 開啟；確認場域（或新增場域成功）→ 設為目前場域、加入最近使用、進入該測驗的受測名單
        * ========================================================= */
       // 免責聲明內文：key 為測驗 id，每個字串一段；沒有設定的測驗不顯示
       const DISCLAIMERS = {
@@ -1165,7 +1169,6 @@
         confirmLabel: "開始測驗",
         confirmIcon: "ti-arrow-right",
         toast: showToast,
-        disclaimer: () => DISCLAIMERS[pickTest.id],
         onConfirm(field) {
           KFFields.setCurrent(field.id);
           fieldSheet.close();

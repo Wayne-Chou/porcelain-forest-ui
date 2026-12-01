@@ -170,6 +170,16 @@
       html:lang(en) .items li::before {
         content: counter(n) ".";
       }
+      /* 訪客版只有三項：條列上下間距加大，把少掉一項的高度分給條列，信紙下方不空一大塊 */
+      .items.is-short {
+        margin-bottom: calc(10 * var(--u));
+      }
+      .items.is-short li {
+        padding: calc(28 * var(--u)) 0;
+      }
+      .intro:has(+ .items.is-short) {
+        margin-bottom: calc(18 * var(--u));
+      }
 
       /* ⑥ 免責提醒 */
       .note {
@@ -526,6 +536,9 @@
       html:lang(en) .items li {
         padding: calc(12 * var(--u)) 0;
       }
+      html:lang(en) .items.is-short li {
+        padding: calc(22 * var(--u)) 0;
+      }
       html:lang(en) .note {
         margin-top: calc(18 * var(--u));
         font-size: calc(28 * var(--u));
@@ -561,11 +574,12 @@
         <div class="ornament" aria-hidden="true"><i></i></div>
 
         <p class="intro" data-i18n="consent.intro">檢測前，請您先了解以下事項：</p>
-        <ol class="items">
-          <li><span data-i18n="consent.item1">蒐集您的基本資料</span></li>
-          <li><span data-i18n="consent.item2">錄製行走畫面</span></li>
-          <li><span data-i18n="consent.item3">使用 AI 分析步態與平衡</span></li>
-          <li><span data-i18n="consent.item4">產出跌倒風險評估</span></li>
+        <!-- 條列依 next 顯示（ITEMS）：沒用到的項目在啟動時移除；編號由 CSS counter 依剩下的項目自動產生 -->
+        <ol class="items" id="items">
+          <li data-item="collect"><span data-i18n="consent.item1">蒐集您的基本資料</span></li>
+          <li data-item="record"><span data-i18n="consent.item2">錄製行走畫面</span></li>
+          <li data-item="analyze"><span data-i18n="consent.item3">使用 AI 分析步態與平衡</span></li>
+          <li data-item="assess"><span data-i18n="consent.item4">產出跌倒風險評估</span></li>
         </ol>
         <p class="note" data-i18n="consent.note">＊本結果僅供健康評估參考，不等同醫療診斷。</p>
 
@@ -638,6 +652,11 @@
       const PRESS_MS = 200; // 印章按下後多久跳頁
       const HOME_URL = "kiosk.html"; // 一體機歡迎頁
       const NEXT_URL = { guest: "kiosk-guest.html", card: "kiosk-card.html" };
+      // 各流程顯示的條列（data-item）：訪客不讀取個人資料，不列「蒐集您的基本資料」
+      const ITEMS = {
+        card: ["collect", "record", "analyze", "assess"],
+        guest: ["record", "analyze", "assess"],
+      };
 
       const $ = (s) => document.querySelector(s);
       const next = new URLSearchParams(location.search).get("next");
@@ -664,7 +683,8 @@
         if (going) return;
         going = true;
         try {
-          sessionStorage.setItem("kf.consent", JSON.stringify({ version: CONSENT_VERSION, agreedAt: new Date().toISOString(), next }));
+          // variant：同意的是哪一版條列（'guest' 三項／'card' 四項）
+          sessionStorage.setItem("kf.consent", JSON.stringify({ version: CONSENT_VERSION, agreedAt: new Date().toISOString(), next, variant: next }));
         } catch {}
         $("#agree").classList.add("is-pressed");
         setTimeout(() => location.replace(NEXT_URL[next]), PRESS_MS);
@@ -711,6 +731,10 @@
         location.replace(HOME_URL);
       } else {
         drop("kf.consent"); // 每個人都要重新同意，不沿用前一位的紀錄
+        // 條列：只留這個流程的項目（照 ITEMS 的順序）
+        const items = $("#items");
+        items.querySelectorAll("li[data-item]").forEach((li) => !ITEMS[next].includes(li.dataset.item) && li.remove());
+        items.classList.toggle("is-short", ITEMS[next].length < 4);
         $("#decline").addEventListener("click", leave);
         $("#agree").addEventListener("click", agree);
         initPolicy();

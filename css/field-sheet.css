@@ -532,7 +532,7 @@
   cursor: not-allowed;
 }
 
-/* ===== 免責聲明：選好場域後的確認對話框（create() 有給 disclaimer 時才會出現；高於面板 210、低於 toast 300） ===== */
+/* ===== 免責聲明：點測驗卡後、打開場域面板前的確認對話框（FieldSheet.disclaimer；高於面板 210、低於 toast 300） ===== */
 .fsd-mask {
   position: fixed;
   inset: 0;

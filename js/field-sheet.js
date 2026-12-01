@@ -10,10 +10,11 @@
  *     toast: showToast,
  *     onConfirm(field),              // 按確認按鈕，或新增場域成功（＝點選該場域後確認）
  *     onRename(field),               // 自訂場域改名後：頁面更新顯示的名稱
- *     disclaimer(field),             // 選填：回傳內文段落（字串陣列）時先顯示「免責聲明」，按「同意並開始」才執行 onConfirm；
- *                                    //       不同意／點遮罩／Esc 回到列表（保留搜尋字、捲動位置、選取）。沒給就直接 onConfirm
  *   });
  *   fieldSheet.open({ sub, selectedId });  fieldSheet.close();  fieldSheet.escape()（表單→回列表；列表→關閉）
+ *
+ *   FieldSheet.disclaimer({ paragraphs, app, onAgree, onDecline })   // 免責聲明對話框（首頁點測驗卡後、打開場域面板前）
+ *     同意並開始 → 關閉後 onAgree；不同意／點遮罩／Esc → 關閉後 onDecline。關閉時焦點回到開啟前的元素
  *
  * 畫面：場域列表 ⇄ 新增／編輯表單（同一個面板內左右滑動切換，回列表時保留搜尋字）
  * 鍵盤彈出：--vh（可見高度）、--kb（被鍵盤蓋住的高度）由 visualViewport 更新，面板縮到鍵盤上方，輸入框與主按鈕不被遮住
@@ -223,80 +224,9 @@
       requestConfirm(field);
     }
 
-    /* ── 免責聲明（選填） ── */
-    let D = null; // 對話框節點，第一次用到時建立
-    let dOpen = false;
-    function buildDisclaimer() {
-      const box = document.createElement("div");
-      box.className = "fsd-mask";
-      box.lang = "zh-Hant"; // 尚未翻譯
-      box.setAttribute("aria-hidden", "true");
-      box.innerHTML = `
-        <div class="fsd" role="dialog" aria-modal="true" aria-labelledby="${id}-dis-title">
-          <header class="fsd-head">
-            <h2 class="fsd-title" id="${id}-dis-title"><i class="ti ti-file-info" aria-hidden="true"></i>免責聲明</h2>
-          </header>
-          <div class="fsd-body"></div>
-          <div class="fsd-btns">
-            <button class="fsd-btn fsd-no" type="button">不同意</button>
-            <button class="fsd-btn fsd-yes" type="button">同意並開始</button>
-          </div>
-        </div>`;
-      document.body.appendChild(box);
-      const q = (sel) => box.querySelector(sel);
-      D = { box, body: q(".fsd-body"), no: q(".fsd-no"), yes: q(".fsd-yes"), field: null };
-      D.no.addEventListener("click", declineDisclaimer);
-      D.yes.addEventListener("click", () => {
-        if (!dOpen) return; // 避免連點
-        toggleDisclaimer(false);
-        opts.onConfirm?.(D.field);
-      });
-      box.addEventListener("click", (e) => e.target === box && declineDisclaimer());
-      // Tab 只在對話框內循環；內文需要捲動時也可聚焦，用方向鍵捲動
-      document.addEventListener("keydown", (e) => {
-        if (!dOpen || e.key !== "Tab") return;
-        e.preventDefault();
-        const stops = [...(D.body.tabIndex === 0 ? [D.body] : []), D.no, D.yes];
-        const i = stops.indexOf(document.activeElement);
-        const next = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : (i + 1) % stops.length;
-        stops[next].focus({ preventScroll: true });
-      });
-    }
-    function toggleDisclaimer(v) {
-      dOpen = v;
-      D.box.classList.toggle("is-open", v);
-      D.box.setAttribute("aria-hidden", String(!v));
-      sheet.inert = v;
-    }
-    function declineDisclaimer() {
-      if (!dOpen) return;
-      toggleDisclaimer(false);
-      // 焦點回到剛才選的場域列；不在目前的搜尋結果裡就回搜尋框
-      const sel = `.fsh-row[data-id="${CSS.escape(S.selectedId ?? "")}"] .fsh-pick`;
-      const row = S.rowFrom?.isConnected && S.rowFrom.matches(sel) ? S.rowFrom : list.querySelector(sel);
-      (row || search).focus({ preventScroll: true });
-    }
-    function requestConfirm(field, fromForm = false) {
-      const paragraphs = opts.disclaimer?.(field);
-      if (!paragraphs) return opts.onConfirm?.(field);
-      if (dOpen) return;
-      // 剛新增的場域：先把後面的面板切回列表（保留搜尋字與捲動位置），不同意時就停在那裡
-      if (fromForm) {
-        const top = list.scrollTop;
-        S.mode = "list";
-        S.rowFrom = null;
-        renderList();
-        showView("list");
-        list.scrollTop = top;
-      }
-      if (!D) buildDisclaimer();
-      D.field = field;
-      D.body.innerHTML = paragraphs.map((p) => `<p>${esc(p)}</p>`).join("");
-      D.body.scrollTop = 0;
-      D.body.tabIndex = D.body.scrollHeight > D.body.clientHeight + 1 ? 0 : -1;
-      void D.box.offsetWidth; // 剛建立時也要有進場動畫
-      toggleDisclaimer(true);
-      D.yes.focus({ preventScroll: true });
+    // 確認場域（或新增場域成功）：免責聲明改在點測驗卡時詢問（FieldSheet.disclaimer），這裡直接確認
+    function requestConfirm(field) {
+      opts.onConfirm?.(field);
     }
 
     /* ── 畫面切換 ── */
@@ -379,7 +309,7 @@
       }
       input.blur();
       S.selectedId = r.field.id;
-      requestConfirm(r.field, true); // 和「點選該場域後確認」完全相同的流程
+      requestConfirm(r.field); // 和「點選該場域後確認」完全相同的流程
     }
 
     /* ── 開關 ── */
@@ -417,11 +347,10 @@
       // 面板收合後回到列表畫面
       setTimeout(() => !S.open && showView("list", true), 500);
     }
-    // Esc：免責聲明 → 不同意；表單 → 回列表；列表 → 關閉；回傳是否有處理
+    // Esc：表單 → 回列表；列表 → 關閉；回傳是否有處理
     function escape() {
       if (!S.open) return false;
-      if (dOpen) declineDisclaimer();
-      else if (S.mode !== "list") backToList();
+      if (S.mode !== "list") backToList();
       else close();
       return true;
     }
@@ -534,5 +463,79 @@
     };
   }
 
-  window.FieldSheet = { create };
+  /* ── 免責聲明：獨立對話框，每次呼叫都詢問（不記住上一次的同意） ── */
+  let D = null; // 對話框節點，第一次用到時建立
+  function buildDisclaimer() {
+    const box = document.createElement("div");
+    box.className = "fsd-mask";
+    box.lang = "zh-Hant"; // 尚未翻譯
+    box.setAttribute("aria-hidden", "true");
+    box.innerHTML = `
+      <div class="fsd" role="dialog" aria-modal="true" aria-labelledby="fsd-title">
+        <header class="fsd-head">
+          <h2 class="fsd-title" id="fsd-title"><i class="ti ti-file-info" aria-hidden="true"></i>免責聲明</h2>
+        </header>
+        <div class="fsd-body"></div>
+        <div class="fsd-btns">
+          <button class="fsd-btn fsd-no" type="button">不同意</button>
+          <button class="fsd-btn fsd-yes" type="button">同意並開始</button>
+        </div>
+      </div>`;
+    document.body.appendChild(box);
+    const q = (sel) => box.querySelector(sel);
+    D = { box, body: q(".fsd-body"), no: q(".fsd-no"), yes: q(".fsd-yes"), open: false, req: null, lastFocus: null };
+    D.no.addEventListener("click", () => closeDisclaimer(false));
+    D.yes.addEventListener("click", () => closeDisclaimer(true));
+    box.addEventListener("click", (e) => e.target === box && closeDisclaimer(false));
+    // Esc＝不同意；Tab 只在對話框內循環；內文需要捲動時也可聚焦，用方向鍵捲動
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (!D.open) return;
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          closeDisclaimer(false);
+          return;
+        }
+        if (e.key !== "Tab") return;
+        e.preventDefault();
+        const stops = [...(D.body.tabIndex === 0 ? [D.body] : []), D.no, D.yes];
+        const i = stops.indexOf(document.activeElement);
+        const next = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : (i + 1) % stops.length;
+        stops[next].focus({ preventScroll: true });
+      },
+      true
+    );
+  }
+  function closeDisclaimer(agree) {
+    if (!D?.open) return; // 避免連點
+    const req = D.req;
+    D.open = false;
+    D.req = null;
+    D.box.classList.remove("is-open");
+    D.box.setAttribute("aria-hidden", "true");
+    if (req.app) req.app.inert = false;
+    D.lastFocus?.focus?.({ preventScroll: true });
+    (agree ? req.onAgree : req.onDecline)?.();
+  }
+  function disclaimer(req) {
+    const paragraphs = req?.paragraphs;
+    if (!paragraphs?.length) return req?.onAgree?.(); // 沒有內文：不詢問
+    if (D?.open) return;
+    if (!D) buildDisclaimer();
+    D.req = req;
+    D.lastFocus = document.activeElement;
+    D.body.innerHTML = paragraphs.map((p) => `<p>${esc(p)}</p>`).join("");
+    void D.box.offsetWidth; // 剛建立時也要有進場動畫
+    D.open = true;
+    D.box.classList.add("is-open");
+    D.box.setAttribute("aria-hidden", "false");
+    if (req.app) req.app.inert = true;
+    D.body.scrollTop = 0;
+    D.body.tabIndex = D.body.scrollHeight > D.body.clientHeight + 1 ? 0 : -1;
+    D.yes.focus({ preventScroll: true });
+  }
+
+  window.FieldSheet = { create, disclaimer };
 })();
