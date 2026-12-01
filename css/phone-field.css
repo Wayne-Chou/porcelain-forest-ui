@@ -1,0 +1,16 @@
+/* 手機號碼欄位（選填）：受測名單、受測者頁的新增／編輯人員面板共用（js/phone-field.js）
+ * 欄位本身沿用頁面的 .f-field／.f-label／.f-input-wrap／.f-input／.f-error；這裡只有「選填」小標籤 */
+.f-label:has(.f-opt) {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+.f-opt {
+  padding: calc(2 * var(--u)) calc(14 * var(--u));
+  border-radius: 999px;
+  background: #f1ebe0;
+  color: var(--brass-text);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  line-height: 1.4;
+}

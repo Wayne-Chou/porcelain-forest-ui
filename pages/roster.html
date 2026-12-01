@@ -26,6 +26,9 @@
     <!-- 健保卡自動帶入（新增人員面板）：受測名單、受測者頁共用 -->
     <link rel="stylesheet" href="../css/card-fill.css" />
     <script src="../js/card-fill.js"></script>
+    <!-- 手機欄位（選填）：受測名單、受測者頁共用 -->
+    <link rel="stylesheet" href="../css/phone-field.css" />
+    <script src="../js/phone-field.js"></script>
     <style>
       /* =========================================================
        * 瓷白森林 Porcelain Forest — 專為 iPad 13 吋直式（1032 × 1376）設計
@@ -1394,6 +1397,24 @@
             <i class="ti ti-alert-circle"></i>請選擇出生日期
           </div>
         </div>
+        <!-- 手機（選填）：規則與一體機讀卡頁相同（js/phone-field.js）；健保卡沒有手機資料，帶入時不動這一欄 -->
+        <div class="f-field" id="fPhone">
+          <label class="f-label" for="inPhone">手機<span class="f-opt">選填</span></label>
+          <div class="f-input-wrap">
+            <input
+              class="f-input"
+              id="inPhone"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="09xxxxxxxx"
+              enterkeyhint="done"
+            />
+          </div>
+          <div class="f-error">
+            <i class="ti ti-alert-circle"></i>請輸入 09 開頭的 10 碼手機號碼
+          </div>
+        </div>
       </form>
 
       <footer class="sheet-foot">
@@ -1641,7 +1662,8 @@
       /* =========================================================
        * sessionStorage（關閉分頁即清除）：kf.subjects.<fieldId>
        * { added: [現場新增的人員], done: { 人員 id: { 測驗 id: "HH:MM" } },
-       *   edits: { 人員 id: { name, gender, birth, updatedAt } } }
+       *   edits: { 人員 id: { name, gender, birth, phone, updatedAt } } }
+       * 人員的 phone：手機（純數字字串，沒填為空字串；舊資料可能沒有這個欄位）
        * edits：受測者管理頁（subjects.html）對後台匯入人員的修改
        * ========================================================= */
       const LOCAL_KEY = field ? `kf.subjects.${field.id}` : "";
@@ -1673,6 +1695,7 @@
           name: e.name ?? s.name,
           gender: e.gender ?? s.gender,
           birth: e.birth ?? s.birth,
+          phone: e.phone ?? s.phone ?? "",
         };
       }
 
@@ -1929,14 +1952,15 @@
       const sheet = $("#sheet");
       const form = $("#addForm");
       const inName = $("#inName");
+      const inPhone = $("#inPhone");
       const genderSeg = $("#genderSeg");
       // birth：已選擇的出生日期（西元 "YYYY-MM-DD"），未選擇為 null
       // gender：預設「男」，每次打開面板重設
       const DEFAULT_GENDER = "男";
       const A = { open: false, gender: DEFAULT_GENDER, birth: null, lastFocus: null };
 
-      // 是否已輸入資料：只看姓名和出生年月日（性別有預設值，不算）
-      const isDirty = () => Boolean(inName.value.trim() || A.birth);
+      // 是否已輸入資料：只看姓名、出生年月日、手機（性別有預設值，不算）
+      const isDirty = () => Boolean(inName.value.trim() || A.birth || inPhone.value);
 
       // 性別直接定位到預設值：暫時關掉滑塊與文字顏色的過場，避免看到滑動動畫
       function resetGender() {
@@ -2007,9 +2031,11 @@
       function submitAdd(e) {
         e.preventDefault();
         const name = inName.value.trim();
+        const phone = KFPhone.digits(inPhone.value);
         const errors = {
           fName: !name,
           fBirth: !A.birth,
+          fPhone: !KFPhone.ok(phone),
         };
         let first = null;
         Object.entries(errors).forEach(([id, bad]) => {
@@ -2018,6 +2044,7 @@
         });
         if (first) {
           if (first === "fName") inName.focus({ preventScroll: true });
+          if (first === "fPhone") inPhone.focus({ preventScroll: true });
           $(`#${first}`).scrollIntoView({
             block: "nearest",
             behavior: "smooth",
@@ -2031,6 +2058,7 @@
           name,
           birth: A.birth,
           gender: A.gender,
+          phone, // 純數字；沒填時為空字串
           source: "onsite",
           done: {},
         };
@@ -2116,6 +2144,9 @@
         $("#sheetClose").addEventListener("click", requestCloseSheet);
         $("#sheetMask").addEventListener("click", requestCloseSheet);
         form.addEventListener("submit", submitAdd);
+
+        // 手機：只能輸入數字、最多 10 碼；重新輸入時錯誤立即消失
+        KFPhone.bind(inPhone, $("#fPhone"));
 
         // 姓名：重新輸入時錯誤立即消失；Enter 收起鍵盤
         inName.addEventListener("input", () =>
