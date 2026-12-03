@@ -20,6 +20,9 @@
     />
     <!-- 共用場域資料（預設場域＋使用者新增的自訂場域，用 id 對應名稱） -->
     <script src="../js/fields.js"></script>
+    <!-- 平衡三種站姿：名稱讀 js/risk.js 的 sppbTerm（與結果頁、詳細頁共用）；腳位圖示 js/foot-icons.js -->
+    <script src="../js/risk.js"></script>
+    <script src="../js/foot-icons.js"></script>
     <!-- 多語系：測驗完成彈窗 -->
     <link rel="stylesheet" href="../css/app-i18n.css" />
     <script src="../js/app-i18n.js"></script>
@@ -242,6 +245,207 @@
         font-weight: 700;
         line-height: 1.3;
         color: #d9c39b;
+      }
+
+      /* =========================================================
+       * 鏡頭畫面上的遮罩（起坐計數、平衡關卡共用同一個 .cam-ov，只換內容）：只蓋中間鏡頭區
+       * 遮罩出現時隱藏中央大圖示；起坐另外隱藏定位框和定位文字，平衡則保留（在遮罩上方）
+       * ========================================================= */
+      .cam-ov {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 calc(40 * var(--u));
+        text-align: center;
+        color: var(--on-forest);
+        background: rgba(8, 18, 15, 0.62);
+      }
+      .cam-ov--balance {
+        background: rgba(8, 18, 15, 0.55);
+      }
+      .cam-ov[hidden],
+      .cam-ov [hidden] {
+        display: none;
+      }
+      .cam-ov > div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .camera.has-ov .cam-icon {
+        visibility: hidden;
+      }
+      .camera.has-ov-full .target,
+      .camera.has-ov-full .target-label {
+        visibility: hidden;
+      }
+      /* 小標：字距會在最後一個字後面多一格，用左內距抵銷，看起來置中 */
+      .ov-eyebrow {
+        margin: 0;
+        font-size: calc(28 * var(--u));
+        font-weight: 700;
+        line-height: 1.3;
+        letter-spacing: calc(6 * var(--u));
+        padding-left: calc(6 * var(--u));
+        color: #e6cd9c;
+      }
+      .ov-eyebrow--chair {
+        font-size: calc(30 * var(--u));
+        letter-spacing: calc(8 * var(--u));
+        padding-left: calc(8 * var(--u));
+      }
+      /* 起坐：大數字區固定高度，準備／數字／完成切換時版面不跳動 */
+      .ov-big {
+        height: calc(340 * var(--u));
+        margin-top: calc(10 * var(--u));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ov-num {
+        font-family: var(--font-serif);
+        font-weight: 600;
+        font-size: calc(340 * var(--u));
+        line-height: 1;
+        color: var(--on-forest);
+      }
+      .ov-ready {
+        font-family: var(--font-serif);
+        font-weight: 600;
+        font-size: calc(140 * var(--u));
+        line-height: 1;
+        color: var(--on-forest);
+      }
+      .ov-check {
+        font-size: calc(200 * var(--u));
+        line-height: 1;
+        color: #e6cd9c;
+      }
+      .ov-big.is-pop > * {
+        animation: ovPop 0.25s var(--ease-out);
+      }
+      @keyframes ovPop {
+        from {
+          transform: scale(1.15);
+        }
+      }
+      .ov-line {
+        margin: 0;
+        font-family: var(--font-serif);
+        font-weight: 600;
+        font-size: calc(52 * var(--u));
+        line-height: 1.3;
+        color: var(--on-forest);
+      }
+      .ov-line.is-small {
+        font-size: calc(30 * var(--u));
+      }
+      .ov-dots {
+        display: flex;
+        gap: calc(22 * var(--u));
+        margin-top: calc(44 * var(--u));
+      }
+      .ov-dot {
+        width: calc(44 * var(--u));
+        height: calc(44 * var(--u));
+        border-radius: 50%;
+        border: calc(3 * var(--u)) solid rgba(246, 241, 232, 0.4);
+        background: transparent;
+      }
+      .ov-dot.is-done {
+        border-color: var(--brass);
+        background: var(--brass);
+      }
+      .ov-dot.is-current {
+        border-color: var(--on-forest);
+        background: var(--on-forest);
+        box-shadow: 0 0 0 calc(8 * var(--u)) rgba(246, 241, 232, 0.25); /* 光圈 */
+      }
+      .ov-total {
+        margin: calc(26 * var(--u)) 0 0;
+        font-size: calc(26 * var(--u));
+        line-height: 1.3;
+        color: rgba(246, 241, 232, 0.65);
+      }
+      /* 平衡：目前這關 */
+      .ov-stage-name {
+        margin: calc(8 * var(--u)) 0 0;
+        font-family: var(--font-serif);
+        font-weight: 600;
+        font-size: calc(60 * var(--u));
+        line-height: 1.25;
+        color: var(--on-forest);
+      }
+      .ov-feet {
+        margin: calc(26 * var(--u)) 0;
+        line-height: 0;
+      }
+      .ov-feet svg {
+        width: calc(170 * var(--u));
+        height: auto;
+      }
+      .ov-feet .ov-check {
+        font-size: calc(200 * var(--u));
+      }
+      /* 倒數：固定高度，切換成「完成」時版面不跳動 */
+      .ov-count {
+        height: calc(120 * var(--u));
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: calc(8 * var(--u));
+      }
+      .ov-count-num {
+        font-family: var(--font-serif);
+        font-weight: 600;
+        font-size: calc(120 * var(--u));
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .ov-count-unit {
+        font-size: calc(30 * var(--u));
+        font-weight: 700;
+        color: #e6cd9c;
+      }
+      .ov-count.is-flash {
+        align-items: center;
+        gap: calc(16 * var(--u));
+        color: #e6cd9c;
+      }
+      .ov-count.is-flash .ti {
+        font-size: calc(96 * var(--u));
+        line-height: 1;
+      }
+      .ov-count.is-flash span {
+        font-family: var(--font-serif);
+        font-weight: 600;
+        font-size: calc(60 * var(--u));
+      }
+      .ov-hint {
+        max-width: calc(500 * var(--u));
+        margin: calc(10 * var(--u)) 0 0;
+        font-size: calc(24 * var(--u));
+        line-height: 1.5;
+        color: rgba(246, 241, 232, 0.65);
+        text-wrap: balance;
+      }
+      .ov-hint--start {
+        margin-top: calc(4 * var(--u));
+        color: #e6cd9c;
+        font-weight: 700;
+      }
+      /* 只給讀屏軟體：起坐「第 N 下」、平衡每關開始／完成 */
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
       }
 
       /* =========================================================
@@ -500,6 +704,70 @@
         margin-top: calc(16 * var(--u));
         border-radius: 2px;
         background: var(--brass);
+      }
+      /* 右側欄：平衡三關小卡（只有平衡項目顯示；放在項目標題下方） */
+      .bal-stages {
+        flex: 0 0 auto;
+        width: 100%;
+        margin: calc(40 * var(--u)) 0 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: calc(14 * var(--u));
+      }
+      .bal-stages[hidden] {
+        display: none;
+      }
+      .bal-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: calc(6 * var(--u));
+        padding: calc(16 * var(--u)) calc(8 * var(--u)) calc(14 * var(--u));
+        border-radius: calc(26 * var(--u));
+        border: 2px dashed var(--line-soft);
+        background: transparent;
+        color: var(--muted);
+        text-align: center;
+      }
+      .bal-card svg {
+        display: block;
+        width: calc(64 * var(--u));
+        height: auto;
+      }
+      .bal-name {
+        font-size: calc(22 * var(--u));
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .bal-sec {
+        font-size: calc(18 * var(--u));
+        font-weight: 700;
+        line-height: 1.3;
+        color: #e6cd9c;
+      }
+      .bal-card.is-done {
+        border: 2px solid #e4dccd;
+        background: #fffdf9;
+        color: var(--forest);
+      }
+      /* 目前：無框（框線與底色同色，卡片大小不變） */
+      .bal-card.is-current {
+        border: 2px solid var(--forest);
+        background: var(--forest);
+        color: var(--on-forest);
+      }
+      /* 右側欄高度不夠（「下一項」會被擠到）時：腳位圖縮小、內距縮小 */
+      .bal-stages.is-compact {
+        gap: calc(10 * var(--u));
+      }
+      .bal-stages.is-compact .bal-card {
+        gap: calc(4 * var(--u));
+        padding: calc(10 * var(--u)) calc(6 * var(--u));
+      }
+      .bal-stages.is-compact .bal-card svg {
+        width: calc(48 * var(--u));
       }
       /* 上一項：第 1 項（以及只有一項的測驗）時隱藏但保留空間，切換時只淡入淡出，位置不變 */
       .prev-act {
@@ -863,6 +1131,10 @@
         .fin-discs.is-shake {
           animation: none;
         }
+        /* 起坐大數字：不做縮放動畫（平衡倒數照常） */
+        .ov-big.is-pop > * {
+          animation: none;
+        }
         *,
         *::before,
         *::after {
@@ -881,8 +1153,32 @@
         <span class="corner bl"></span><span class="corner br"></span>
         <div class="cam-label"><i class="ti ti-video"></i>鏡頭畫面</div>
         <i class="ti cam-icon" id="camIcon" aria-hidden="true"></i>
+        <!-- 遮罩（起坐計數、平衡關卡共用）：放在定位框之前，平衡時定位框和定位文字顯示在遮罩上方 -->
+        <div class="cam-ov" id="camOv" hidden>
+          <!-- 起坐：C1 中央大數字 -->
+          <div id="ovChair" hidden>
+            <p class="ov-eyebrow ov-eyebrow--chair">五次起坐</p>
+            <div class="ov-big" id="chairBig"></div>
+            <p class="ov-line" id="chairLine"></p>
+            <div class="ov-dots" id="chairDots" aria-hidden="true">
+              <span class="ov-dot"></span><span class="ov-dot"></span><span class="ov-dot"></span><span class="ov-dot"></span><span class="ov-dot"></span>
+            </div>
+            <p class="ov-total">共 5 下</p>
+          </div>
+          <!-- 平衡：目前這關 -->
+          <div id="ovBal" hidden>
+            <p class="ov-eyebrow" id="balEyebrow"></p>
+            <p class="ov-stage-name" id="balName"></p>
+            <div class="ov-feet" id="balFeet"></div>
+            <div class="ov-count" id="balCount"></div>
+            <p class="ov-hint" id="balHint"></p>
+            <p class="ov-hint ov-hint--start" id="balStartHint">按「開始測試」開始</p>
+          </div>
+        </div>
         <div class="target-label" id="targetLabel"></div>
         <div class="target" aria-hidden="true"></div>
+        <!-- 讀屏：起坐「第 N 下」；平衡只在每關開始和完成時（不每秒唸） -->
+        <p class="sr-only" id="ovLive" aria-live="polite"></p>
       </section>
 
       <!-- 左側欄：返回、受測者、進度、重新開始／開始測試 -->
@@ -932,6 +1228,8 @@
           <h1 class="item-name serif" id="itemName"></h1>
           <span class="item-rule"></span>
         </div>
+        <!-- 平衡三關小卡：只有平衡項目顯示（renderBalance()） -->
+        <ol class="bal-stages" id="balStages" aria-label="平衡三關" hidden></ol>
 
         <div class="act next">
           <button class="round next-btn" id="nextBtn" type="button" aria-labelledby="nextLabel nextName">
@@ -1047,11 +1345,24 @@
       };
 
       /* 測驗項目（新增測驗項目只要改這裡）：依陣列順序進行
-       * iconOffsetX（可選，px）：只套用在鏡頭中央的大圖示，修正圖形本身不對稱造成的偏移（正數往右） */
+       * iconOffsetX（可選，px）：只套用在鏡頭中央的大圖示，修正圖形本身不對稱造成的偏移（正數往右）
+       * stages（平衡）：三個小關卡依序進行；名稱讀 js/risk.js 的站姿名稱（sppbTerm），hold：每關維持秒數 */
+      const stance = (id, hint) => ({ id, name: sppbTerm("stand." + id, "zh-TW"), hint, hold: 10 });
       const ITEMS = {
         sppb: [
           { id: "chair", name: "起坐", icon: "ti-armchair", guide: "腳踝位置" },
-          { id: "balance", name: "平衡", icon: "ti-stretching", guide: "站立位置", iconOffsetX: -4 },
+          {
+            id: "balance",
+            name: "平衡",
+            icon: "ti-stretching",
+            guide: "站立位置",
+            iconOffsetX: -4,
+            stages: [
+              stance("side", "雙腳併攏站立，維持 10 秒"),
+              stance("semi", "一腳的腳跟靠在另一腳的大拇趾旁，維持 10 秒"),
+              stance("tandem", "一腳的腳跟緊貼另一腳的腳尖，站成一直線，維持 10 秒"),
+            ],
+          },
           { id: "walk", name: "步行", icon: "ti-walk", guide: "起點位置", iconOffsetX: 2 },
         ],
         gait: [{ id: "walk", name: "行走", icon: "ti-walk", guide: "起點位置", iconOffsetX: 2 }],
@@ -1230,6 +1541,7 @@
         // 沒有名稱時放全形空白並隱藏，保留一行高度，按鈕和文字位置不變
         setName($("#nextName"), last ? "" : T.items[T.index + 1].name);
         setName($("#prevName"), T.index > 0 ? T.items[T.index - 1].name : "");
+        applyItemView(it); // 起坐、平衡的遮罩與小卡
       }
       function setName(el, name) {
         el.textContent = name || "　";
@@ -1270,11 +1582,12 @@
           });
         });
       }
-      const swapTargets = () => [$("#itemHead"), $("#camIcon"), $("#targetLabel")];
+      const swapTargets = () => [$("#itemHead"), $("#camIcon"), $("#targetLabel"), $("#camOv"), $("#balStages")];
 
       // 上一項：上一個項目改回「目前」，原本的目前項目改回「未開始」
       function prev() {
         if (finishing || T.index === 0) return;
+        stopItemTimers(); // 切換時立刻停止計數／倒數；遮罩隨切換動畫淡出
         T.index -= 1;
         renderSteps(); // 圓點狀態以 0.4s 過場切換
         updatePrev();
@@ -1282,13 +1595,250 @@
       }
 
       function startItem() {
-        showToast(`測試開始：${T.items[T.index].name}`);
-        // TODO：之後接鏡頭偵測與計時流程
+        const it = T.items[T.index];
+        showToast(`測試開始：${it.name}`);
+        if (it.id === "chair") startChair();
+        else if (it.id === "balance" && Bal.phase === "idle") startBalanceStage();
+        // TODO：之後接鏡頭偵測與計時流程（步行）
       }
       function restartItem() {
-        showToast(`已重新開始：${T.items[T.index].name}`);
+        const it = T.items[T.index];
+        showToast(`已重新開始：${it.name}`);
+        if (it.id === "chair") resetChair();
+        else if (it.id === "balance") resetBalance(); // 回到第 1 關、倒數 10、停住
         // TODO：之後清除目前項目的偵測結果並重新計時
       }
+
+      /* =========================================================
+       * 鏡頭畫面上的遮罩（起坐計數、平衡關卡共用 #camOv）
+       * ========================================================= */
+      const camera = document.querySelector(".camera");
+      // kind：null（不顯示）／"chair"／"balance"
+      function showOverlay(kind) {
+        $("#camOv").hidden = !kind;
+        $("#camOv").classList.toggle("cam-ov--balance", kind === "balance");
+        $("#ovChair").hidden = kind !== "chair";
+        $("#ovBal").hidden = kind !== "balance";
+        camera.classList.toggle("has-ov", !!kind); // 隱藏中央大圖示
+        camera.classList.toggle("has-ov-full", kind === "chair"); // 起坐另外隱藏定位框和定位文字
+      }
+      // 讀屏：先清空再寫入，同樣的文字也會再唸一次
+      function announce(msg) {
+        const el = $("#ovLive");
+        el.textContent = "";
+        requestAnimationFrame(() => (el.textContent = msg));
+      }
+      // 數字變化：從 1.15 倍縮回原大小（減少動態效果時不做）
+      function pop(el) {
+        if (REDUCED) return;
+        el.classList.remove("is-pop");
+        void el.offsetWidth;
+        el.classList.add("is-pop");
+      }
+
+      /* =========================================================
+       * 起坐：計數遮罩（C1 中央大數字）
+       * 按「開始測試」後出現；遮罩畫面只依 setRepCount(n) 更新
+       * 目前沒有鏡頭偵測：示範計時器每 2.5 秒加 1，到 5 停止（DEMO_AUTO_COUNT）
+       * TODO：之後由姿態偵測呼叫 setRepCount()，並把 DEMO_AUTO_COUNT 改成 false
+       * ========================================================= */
+      const DEMO_AUTO_COUNT = true;
+      const DEMO_COUNT_MS = 2500;
+      const CHAIR_REPS = 5;
+      const Chair = { shown: false, count: 0, timer: null };
+
+      function renderChair(animate) {
+        const n = Chair.count;
+        const big = $("#chairBig");
+        const line = $("#chairLine");
+        if (n === 0) {
+          big.innerHTML = '<span class="ov-ready">準備</span>';
+          line.textContent = `請坐好，開始後起立坐下 ${CHAIR_REPS} 次`;
+        } else if (n >= CHAIR_REPS) {
+          big.innerHTML = '<i class="ti ti-circle-check ov-check" aria-hidden="true"></i>';
+          line.textContent = `完成 ${CHAIR_REPS} 下`;
+        } else {
+          big.innerHTML = `<span class="ov-num">${n}</span>`;
+          line.textContent = `第 ${n} 下`;
+        }
+        line.classList.toggle("is-small", n === 0);
+        // 圓點：已完成（第 1～n-1 下；完成時全部）／目前這一下（第 n 下）／還沒做
+        [...$("#chairDots").children].forEach((dot, i) => {
+          const k = i + 1;
+          dot.className = "ov-dot" + (n >= CHAIR_REPS || k < n ? " is-done" : k === n ? " is-current" : "");
+        });
+        if (animate) pop(big);
+      }
+      // 目前完成的下數（0～5）：之後由姿態偵測呼叫；示範計時器也透過它更新
+      function setRepCount(n) {
+        n = Math.max(0, Math.min(CHAIR_REPS, Math.round(Number(n) || 0)));
+        if (n === Chair.count) return;
+        Chair.count = n;
+        renderChair(true);
+        if (n > 0) announce(n >= CHAIR_REPS ? `第 ${n} 下，完成` : `第 ${n} 下`);
+        if (n >= CHAIR_REPS) stopChairDemo();
+      }
+      function stopChairDemo() {
+        clearInterval(Chair.timer);
+        Chair.timer = null;
+      }
+      function startChair() {
+        if (!Chair.shown) {
+          Chair.shown = true;
+          renderChair(false);
+          showOverlay("chair");
+        }
+        if (Chair.timer || Chair.count >= CHAIR_REPS) return; // 計數中、已完成：不重複開始（完成後按「重新開始」）
+        if (DEMO_AUTO_COUNT) Chair.timer = setInterval(() => setRepCount(Chair.count + 1), DEMO_COUNT_MS);
+      }
+      // 重新開始：計數歸零，遮罩回到準備狀態（要再按「開始測試」）
+      function resetChair() {
+        stopChairDemo();
+        Chair.count = 0;
+        if (Chair.shown) renderChair(true);
+      }
+
+      /* =========================================================
+       * 平衡：三關（並排站立 → 半前後站立 → 前後站立），每關維持 hold 秒
+       * 進入平衡：第 1 關、倒數停在 hold；按「開始測試」開始倒數
+       * 倒數到 00 → balanceStageResult() → 該關完成，顯示 1 秒「完成」→ 自動進入下一關並開始倒數
+       * 目前沒有偵測：倒數照實際秒數跑（DEMO_BALANCE_SPEED 改成 5 就是 5 倍速，方便測試）
+       * ========================================================= */
+      const DEMO_BALANCE_SPEED = 1;
+      const BAL_FLASH_MS = 1000; // 「完成」顯示時間
+      // phase：idle 未開始／run 倒數中／flash 該關完成（顯示「完成」）／done 三關完成
+      const Bal = { stage: 0, left: 0, phase: "idle", results: [], timer: null, flashTimer: null, endAt: 0 };
+      const balStagesOf = () => ITEMS.sppb.find((it) => it.id === "balance").stages;
+
+      function stopBalance() {
+        clearInterval(Bal.timer);
+        clearTimeout(Bal.flashTimer);
+        Bal.timer = Bal.flashTimer = null;
+      }
+      function resetBalance() {
+        stopBalance();
+        Bal.stage = 0;
+        Bal.phase = "idle";
+        Bal.results = [];
+        Bal.left = balStagesOf()[0].hold;
+        renderBalance();
+      }
+      function startBalanceStage() {
+        const st = balStagesOf()[Bal.stage];
+        Bal.phase = "run";
+        Bal.left = st.hold;
+        Bal.endAt = performance.now() + (st.hold * 1000) / DEMO_BALANCE_SPEED;
+        renderBalance();
+        announce(`平衡第 ${Bal.stage + 1} 關，${st.name}，開始`);
+        clearInterval(Bal.timer);
+        Bal.timer = setInterval(balanceTick, 100);
+      }
+      function balanceTick() {
+        const st = balStagesOf()[Bal.stage];
+        const left = Math.max(0, ((Bal.endAt - performance.now()) * DEMO_BALANCE_SPEED) / 1000);
+        const shown = Math.ceil(Bal.left);
+        Bal.left = left;
+        if (Math.ceil(left) !== shown) renderBalanceCount();
+        if (left > 0) return;
+        clearInterval(Bal.timer);
+        Bal.timer = null;
+        // 示範：倒數到 00 就當作通過
+        // TODO：之後由姿態偵測呼叫 balanceStageResult()（站不穩、提早移動腳步時 held < hold、passed: false）
+        balanceStageResult(Bal.stage, { held: st.hold, passed: true });
+      }
+      /* 一關的結果：之後給偵測呼叫
+       * TODO：依 SPPB 規則，並排站立未滿 10 秒時不進行後兩關；半前後站立未滿 10 秒時不進行前後站立
+       *       這次先不實作失敗流程（目前一律視為完成、進入下一關） */
+      function balanceStageResult(index, { held, passed }) {
+        if (index !== Bal.stage || Bal.phase !== "run") return;
+        const stages = balStagesOf();
+        clearInterval(Bal.timer);
+        Bal.timer = null;
+        Bal.results[index] = { held, passed };
+        Bal.phase = "flash";
+        renderBalance();
+        announce(`${stages[index].name}完成`);
+        Bal.flashTimer = setTimeout(() => {
+          Bal.flashTimer = null;
+          if (index < stages.length - 1) {
+            Bal.stage = index + 1;
+            startBalanceStage();
+          } else {
+            Bal.phase = "done";
+            renderBalance();
+            announce("平衡三關完成");
+          }
+        }, BAL_FLASH_MS);
+      }
+
+      // 右側三關小卡＋鏡頭畫面
+      function renderBalance() {
+        const stages = balStagesOf();
+        const allDone = Bal.phase === "done";
+        // 小卡：已完成（前面的關卡、正在顯示「完成」的這關、三關完成）／目前／還沒做
+        $("#balStages").innerHTML = stages
+          .map((st, i) => {
+            const done = allDone || i < Bal.stage || (i === Bal.stage && Bal.phase === "flash");
+            const cur = !done && i === Bal.stage;
+            const feet = done
+              ? footIcon(st.id, "var(--brass)", "var(--brass)", 64)
+              : cur
+                ? footIcon(st.id, "var(--on-forest)", "#e6cd9c", 64)
+                : footIcon(st.id, "#b5ab98", "#b5ab98", 64);
+            return `<li class="bal-card${done ? " is-done" : cur ? " is-current" : ""}"${cur ? ' aria-current="step"' : ""}>
+              ${feet}<span class="bal-name">${done ? "✓ " : ""}${st.name}</span>${cur ? `<span class="bal-sec">${st.hold} 秒</span>` : ""}</li>`;
+          })
+          .join("");
+        // 鏡頭畫面
+        const st = stages[Bal.stage];
+        $("#balEyebrow").hidden = allDone;
+        $("#balEyebrow").textContent = `平衡　第 ${Bal.stage + 1} 關`;
+        $("#balName").textContent = allDone ? "平衡三關完成" : st.name;
+        $("#balFeet").innerHTML = allDone
+          ? '<i class="ti ti-circle-check ov-check" aria-hidden="true"></i>'
+          : footIcon(st.id, "var(--on-forest)", "#e6cd9c", 170);
+        $("#balCount").hidden = allDone;
+        $("#balHint").hidden = allDone;
+        $("#balHint").textContent = st.hint;
+        $("#balStartHint").hidden = Bal.phase !== "idle";
+        renderBalanceCount();
+        fitStages();
+      }
+      // 倒數（兩位數：10、09…00）；該關完成時改成「完成」
+      function renderBalanceCount() {
+        const box = $("#balCount");
+        const flash = Bal.phase === "flash";
+        box.classList.toggle("is-flash", flash);
+        box.innerHTML = flash
+          ? '<i class="ti ti-circle-check" aria-hidden="true"></i><span>完成</span>'
+          : `<span class="ov-count-num">${pad2(Math.ceil(Bal.left))}</span><span class="ov-count-unit">秒</span>`;
+      }
+      // 右側欄高度不夠時（「下一項」會被擠到）：小卡縮小；用 offsetTop 量，不受切換動畫的位移影響
+      function fitStages() {
+        const box = $("#balStages");
+        if (box.hidden) return;
+        box.classList.remove("is-compact");
+        const next = document.querySelector(".side.right .next");
+        if (box.offsetTop + box.offsetHeight + 24 * unitPx() > next.offsetTop) box.classList.add("is-compact");
+      }
+
+      /* ===== 項目切換：停止計時、依項目顯示遮罩與小卡 ===== */
+      function stopItemTimers() {
+        stopChairDemo();
+        stopBalance();
+      }
+      // renderItem() 時呼叫：起坐回到未開始（遮罩按「開始測試」才出現）；平衡從第 1 關重新開始；步行不顯示遮罩
+      function applyItemView(it) {
+        stopItemTimers();
+        Chair.shown = false;
+        Chair.count = 0;
+        $("#balStages").hidden = it.id !== "balance";
+        if (it.id === "balance") {
+          showOverlay("balance");
+          resetBalance();
+        } else showOverlay(null);
+      }
+
 
       function pad2(n) {
         return String(n).padStart(2, "0");
@@ -1343,12 +1893,14 @@
           renderSteps();
           updatePrev();
           swap(swapTargets(), renderItem, -1);
-        }
+        } else applyItemView(T.items[0]);
         $("#startBtn").focus({ preventScroll: true });
       }
       // 清掉這次檢測的資料（所有項目）
-      // TODO：之後接鏡頭偵測時，在這裡清除各項目的偵測結果與計時；目前只有送出時才會存資料，沒有要清的內容
-      function clearTestData() {}
+      // TODO：之後接鏡頭偵測時，在這裡清除各項目的偵測結果；目前只停止起坐計數、平衡倒數（只有送出時才會存資料）
+      function clearTestData() {
+        stopItemTimers();
+      }
 
       function initFinish() {
         $("#finMask").lang = AppI18n.lang === "zh-TW" ? "zh-Hant" : AppI18n.lang;
@@ -1388,6 +1940,7 @@
       function next() {
         if (finishing || Fin.open) return;
         if (T.index < T.items.length - 1) {
+          stopItemTimers(); // 切換時立刻停止計數／倒數；遮罩隨切換動畫淡出
           T.index += 1;
           renderSteps(); // 圓點狀態以 0.4s 過場切換
           updatePrev();
@@ -1549,6 +2102,7 @@
         $("#restartBtn").addEventListener("click", restartItem);
         $("#nextBtn").addEventListener("click", next);
         $("#prevBtn").addEventListener("click", prev);
+        addEventListener("resize", fitStages); // 平衡小卡：右側欄高度不夠時縮小
         initFinish();
         document.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && dialogResolve) closeDialog(false);
