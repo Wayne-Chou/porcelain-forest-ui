@@ -1,0 +1,235 @@
+{
+  "sourceLanguage" : "zh-Hant",
+  "strings" : {
+    "密碼" : {
+      "comment" : "密碼欄的標籤。待補：js/app-i18n.js 沒有這個字串，日文、英文先用中文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "密碼"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "密碼"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密碼"
+          }
+        }
+      }
+    },
+    "帳號" : {
+      "comment" : "帳號欄的標籤。待補：js/app-i18n.js 沒有這個字串，日文、英文先用中文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "帳號"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "帳號"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帳號"
+          }
+        }
+      }
+    },
+    "建豐健康科技" : {
+      "comment" : "Logo 的讀屏文字（網頁 alt）。公司名稱，不翻譯",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建豐健康科技"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "登入" : {
+      "comment" : "頁面標題（網頁 h1）、登入按鈕文字。待補：js/app-i18n.js 沒有這個字串，日文、英文先用中文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "登入"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "登入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入"
+          }
+        }
+      }
+    },
+    "登入中" : {
+      "comment" : "登入按鈕：送出中。待補：js/app-i18n.js 沒有這個字串，日文、英文先用中文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "登入中"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "登入中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入中"
+          }
+        }
+      }
+    },
+    "請輸入密碼" : {
+      "comment" : "錯誤訊息：密碼是空的。待補：js/app-i18n.js 沒有這個字串，日文、英文先用中文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "請輸入密碼"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "請輸入密碼"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入密碼"
+          }
+        }
+      }
+    },
+    "請輸入帳號" : {
+      "comment" : "錯誤訊息：帳號是空的。待補：js/app-i18n.js 沒有這個字串，日文、英文先用中文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "請輸入帳號"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "請輸入帳號"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入帳號"
+          }
+        }
+      }
+    },
+    "隱藏密碼" : {
+      "comment" : "密碼欄按鈕的讀屏文字：密碼顯示中，按下會隱藏。待補：js/app-i18n.js 沒有這個字串，日文、英文先用中文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "隱藏密碼"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "隱藏密碼"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏密碼"
+          }
+        }
+      }
+    },
+    "顯示密碼" : {
+      "comment" : "密碼欄按鈕的讀屏文字：密碼隱藏中，按下會顯示。待補：js/app-i18n.js 沒有這個字串，日文、英文先用中文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "顯示密碼"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "顯示密碼"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示密碼"
+          }
+        }
+      }
+    },
+    "首頁（尚未轉換）" : {
+      "comment" : "首頁占位畫面（之後換成真正的首頁）。待補：js/app-i18n.js 沒有這個字串，日文、英文先用中文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "首頁（尚未轉換）"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "首頁（尚未轉換）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首頁（尚未轉換）"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

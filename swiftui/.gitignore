@@ -1,0 +1,13 @@
+# 字型檔不放進 repo（安裝方式見 Resources/Fonts/README.md）
+*.ttf
+*.otf
+*.ttc
+*.woff
+*.woff2
+
+# Xcode 產生的檔案（這個資料夾不放 Xcode 專案）
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+.DS_Store
