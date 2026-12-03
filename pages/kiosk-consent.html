@@ -16,6 +16,12 @@
     <!-- 金色菱形飾線（與設定頁共用） -->
     <link rel="stylesheet" href="../css/ornament.css" />
     <script src="../js/app-i18n.js"></script>
+    <!-- 隱私權政策全文（法務文件，js/privacy-policy.js）：網址加上 ?v=APP_VERSION，更新內容後不會用到舊快取；
+         用 document.write 同步載入，本頁程式執行時資料已經就緒 -->
+    <script src="../js/version.js"></script>
+    <script>
+      document.write('<script src="../js/privacy-policy.js?v=' + encodeURIComponent(APP_VERSION) + '"><\/script>');
+    </script>
     <style>
       /* =========================================================
        * 瓷白森林 Porcelain Forest — 一體機「個人資料蒐集與檢測同意」頁（信箋版；直式平板專用，基準 1032 × 1376）
@@ -503,6 +509,55 @@
         color: var(--muted);
       }
 
+      /* ----- 政策全文（由 js/privacy-policy.js 產生，renderPolicy()）----- */
+      /* 段落之間的間距 */
+      .pp-doc > * + * {
+        margin-top: 0.6em;
+      }
+      .pp-doc > h4 + * {
+        margin-top: 0;
+      }
+      /* sub：段落小標，和下一段黏在一起 */
+      .pp-sub {
+        font-weight: 700;
+        color: var(--forest);
+      }
+      .pp-doc > .pp-sub + * {
+        margin-top: calc(4 * var(--u));
+      }
+      /* item：文字已帶「（一）」編號，不再加自動編號；懸掛縮排，第二行對齊編號後面的文字（全形括號編號 3 個字寬） */
+      .pp-item {
+        padding-left: 3em;
+        text-indent: -3em;
+      }
+      /* list：接在 item 後面時（item 的子項目），整個再往內縮一階，對齊 item 的文字 */
+      .pp-list--sub {
+        margin-left: 3em;
+      }
+      .pp-doc > .pp-warn {
+        margin-top: calc(24 * var(--u));
+      }
+      /* contact：聯絡資訊（第一行公司名稱粗體；電子信箱為 mailto 連結） */
+      .pp-contact {
+        padding: calc(24 * var(--u)) calc(28 * var(--u));
+        border: 2px solid var(--line-pale);
+        border-radius: calc(22 * var(--u));
+        background: #f7f4ee;
+      }
+      .pp-contact-name {
+        font-weight: 700;
+        color: var(--forest);
+      }
+      .pp-contact a {
+        color: var(--forest);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        overflow-wrap: anywhere;
+      }
+      .pp-doc > .pp-ver {
+        margin-top: calc(48 * var(--u));
+      }
+
       /* ===== 日文、英文：較長的文字縮小字級（不換行），英文標題與免責提醒可換兩行 ===== */
       html:lang(ja) .title {
         font-size: calc(48 * var(--u));
@@ -589,7 +644,8 @@
           <span class="attach-icon" aria-hidden="true"><i class="ti ti-file-text"></i></span>
           <span class="attach-text">
             <span class="attach-title" data-i18n="consent.policy">完整隱私權政策</span>
-            <span class="attach-sub" data-i18n="consent.policySub">共十三條，點此查看全文</span>
+            <!-- 「共 N 條」：renderPolicy() 依政策的條數產生 -->
+            <span class="attach-sub" id="attachSub"></span>
           </span>
           <span class="attach-view"><span data-i18n="consent.view">查看</span><i class="ti ti-chevron-right" aria-hidden="true"></i></span>
         </button>
@@ -618,27 +674,10 @@
           <button class="pp-close" id="ppClose" type="button" data-i18n="policy.close">關閉</button>
         </header>
         <div class="pp-body" id="ppBody" tabindex="0" role="region" aria-labelledby="ppTitle">
-          <!-- 日文、英文：內容尚未翻譯的提示（中文為空、不顯示） -->
-          <p class="pp-lang" data-i18n="policy.langNote"></p>
-          <!-- TODO: 正式全文待法務確認後替換 -->
-          <div lang="zh-Hant">
-            <p>建豐健康科技股份有限公司（以下簡稱「本公司」）重視您的個人資料及隱私權保護。為提供「行動力檢測」服務，本公司將依《個人資料保護法》及相關法令，於必要範圍內蒐集、處理及利用您的個人資料。</p>
-
-            <h4>一、適用範圍</h4>
-            <p>本隱私權政策適用於您使用行動力檢測設備、檢測系統及相關後台服務時，所涉及之個人資料蒐集、處理及利用。</p>
-
-            <h4>二、個人資料蒐集單位</h4>
-            <ol class="pp-list">
-              <li><span>建豐健康科技股份有限公司：負責行動力檢測系統之建置、操作、資料儲存、影像分析、檢測結果產出及系統維護。</span></li>
-              <li><span>新北市政府衛生局及執行本案之衛生所：於本計畫執行及服務管理之必要範圍內使用相關資料。</span></li>
-            </ol>
-
-            <h4>五、檢測錄影及人工智慧分析</h4>
-            <p>本服務於檢測過程中會錄製受測者之行走畫面，並透過人工智慧技術分析人體骨架、步態、行走速度、身體搖擺及其他行動功能特徵。</p>
-            <p class="pp-warn">若您不同意錄影，本系統將無法進行影像分析，也無法完成本次行動力檢測。本檢測結果屬健康風險評估及衛教參考，不等同醫療診斷、疾病診斷或醫療處方。</p>
-
-            <p class="pp-ver">政策版本：V1.0（草稿）</p>
-          </div>
+          <!-- 這個語系還沒有翻譯、顯示中文時的提示（renderPolicy() 填入；中文時為空、不顯示） -->
+          <p class="pp-lang" id="ppLang"></p>
+          <!-- 政策全文：renderPolicy() 依 js/privacy-policy.js 產生；退回中文時標 lang="zh-Hant"（繁中字型） -->
+          <div class="pp-doc" id="ppDoc"></div>
         </div>
       </section>
     </div>
@@ -690,6 +729,100 @@
         setTimeout(() => location.replace(NEXT_URL[next]), PRESS_MS);
       }
 
+      /* =========================================================
+       * 隱私權政策全文：window.KF_PRIVACY_POLICY（js/privacy-policy.js，法務文件）
+       * 文字一律照檔案顯示（用 textContent，不改寫、不刪減、不調整標點）
+       * 目前只有 zh-TW：ja、en 退回中文，內容標 lang="zh-Hant"，上方顯示「準備中」提示
+       * ========================================================= */
+      const POLICY = window.KF_PRIVACY_POLICY || {};
+      const POLICY_BASE = "zh-TW";
+      // 1–99 的中文數字（「共十三條」）
+      function zhNum(n) {
+        const d = "零一二三四五六七八九";
+        if (n < 10) return d[n];
+        const tens = Math.floor(n / 10);
+        return (tens > 1 ? d[tens] : "") + "十" + (n % 10 ? d[n % 10] : "");
+      }
+      function node(tag, cls, text) {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (text != null) el.textContent = text;
+        return el;
+      }
+      // 一行聯絡資訊：電子信箱做成 mailto 連結，其他文字照原樣
+      function contactLine(text, cls) {
+        const p = node("p", cls);
+        String(text)
+          .split(/([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/)
+          .forEach((part, i) => {
+            if (!part) return;
+            if (i % 2) {
+              const a = node("a", null, part);
+              a.href = "mailto:" + part;
+              p.append(a);
+            } else p.append(part);
+          });
+        return p;
+      }
+      function blockNodes(b, prev) {
+        switch (b.type) {
+          case "sub":
+            return node("p", "pp-sub", b.text);
+          case "item":
+            return node("p", "pp-item", b.text);
+          case "list": {
+            const ol = node("ol", "pp-list" + (prev?.type === "item" ? " pp-list--sub" : ""));
+            (b.items || []).forEach((t) => {
+              const li = node("li");
+              li.append(node("span", null, t));
+              ol.append(li);
+            });
+            return ol;
+          }
+          case "note":
+            return node("p", "pp-warn", b.text);
+          case "contact": {
+            const box = node("div", "pp-contact");
+            (b.lines || []).forEach((t, i) => box.append(contactLine(t, i === 0 ? "pp-contact-name" : null)));
+            return box;
+          }
+          default: // p（以及未知類型：當一般段落顯示）
+            return node("p", "pp-p", b.text);
+        }
+      }
+      let policyShown = null; // 目前畫面上是哪個語系的全文
+      function renderPolicy() {
+        const lang = POLICY[AppI18n.lang] ? AppI18n.lang : POLICY_BASE;
+        const data = POLICY[lang];
+        const fallback = lang !== AppI18n.lang;
+        const doc = $("#ppDoc");
+        if (fallback) doc.lang = "zh-Hant";
+        else doc.removeAttribute("lang");
+        $("#ppLang").textContent = fallback ? t("policy.langNote") : "";
+        const n = data?.sections?.length || 0;
+        $("#attachSub").textContent = t("consent.policySub", { n: /^zh/.test(AppI18n.lang) ? zhNum(n) : n });
+        if (!data || policyShown === lang) return;
+        policyShown = lang;
+        const out = [];
+        (data.intro || []).forEach((t) => out.push(node("p", "pp-p", t)));
+        (data.sections || []).forEach((s) => {
+          out.push(node("h4", null, s.heading));
+          let prev = null;
+          (s.blocks || []).forEach((b) => {
+            out.push(blockNodes(b, prev));
+            prev = b;
+          });
+        });
+        // 版本；公告日期、生效日期有值時才顯示
+        const ver = node("div", "pp-ver");
+        ver.append(node("p", null, "政策版本：" + data.version));
+        if (data.announcedAt) ver.append(node("p", null, "公告日期：" + data.announcedAt));
+        if (data.effectiveAt) ver.append(node("p", null, "生效日期：" + data.effectiveAt));
+        out.push(ver);
+        doc.replaceChildren(...out);
+      }
+      document.addEventListener("app:langchange", renderPolicy);
+
       /* ===== 隱私權政策彈窗：點遮罩、Esc、「關閉」都會關閉 ===== */
       const ppMask = $("#ppMask");
       let ppOpen = false;
@@ -737,6 +870,7 @@
         items.classList.toggle("is-short", ITEMS[next].length < 4);
         $("#decline").addEventListener("click", leave);
         $("#agree").addEventListener("click", agree);
+        renderPolicy();
         initPolicy();
         ["pointerdown", "keydown", "wheel", "touchstart"].forEach((t) => document.addEventListener(t, resetIdle, { passive: true }));
         document.addEventListener("scroll", resetIdle, { capture: true, passive: true }); // 彈窗內捲動不會冒泡，用 capture
