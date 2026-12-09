@@ -14,6 +14,9 @@
     <!-- 共用滾輪（出生年月日） -->
     <link rel="stylesheet" href="../css/wheel.css" />
     <script src="../js/wheel.js"></script>
+    <!-- 一體機閒置倒數（共用：閒置 90 秒出現倒數面板，到 0 回歡迎頁） -->
+    <link rel="stylesheet" href="../css/kiosk-idle.css" />
+    <script src="../js/kiosk-idle.js"></script>
     <style>
       /* =========================================================
        * 瓷白森林 Porcelain Forest — 一體機訪客頁（直式平板專用，基準 1032 × 1376）
@@ -154,6 +157,16 @@
       }
 
       /* ===== 2. 表單卡片 ===== */
+      /* 「模擬閒置」展示按鈕（js/kiosk-idle.js；KioskIdle.DEMO）：表單卡片下方靠右（頁首右上角是訪客編號） */
+      .demo-row {
+        flex: none;
+        display: flex;
+        justify-content: flex-end;
+        margin-top: calc(20 * var(--u));
+      }
+      .demo-row[hidden] {
+        display: none;
+      }
       .form {
         flex: none;
         margin-top: calc(28 * var(--u));
@@ -385,13 +398,13 @@
           </div>
         </div>
       </section>
+      <div class="demo-row" id="demoRow" hidden></div>
     </main>
 
     <script>
       /* =========================================================
        * 設定
        * ========================================================= */
-      const IDLE_MS = 90000; // 閒置（沒有點擊、滾動、按鍵）多久自動回到一體機歡迎頁
       const DEFAULT_BIRTH = { y: 50, m: 1, d: 1 }; // 滾輪預設：民國 50 年 1 月 1 日
       const HOME_URL = "kiosk.html";
       const TEST_URL = "assess.html?test=gait&kiosk=1";
@@ -532,15 +545,17 @@
       $("#startBtn").addEventListener("click", start);
       document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => (location.href = HOME_URL)));
 
-      /* ===== 閒置 90 秒自動回到一體機歡迎頁（不消耗編號） ===== */
-      let idleTimer;
-      function resetIdle() {
-        clearTimeout(idleTimer);
-        idleTimer = setTimeout(() => (location.href = HOME_URL), IDLE_MS);
+      /* ===== 閒置：共用的 js/kiosk-idle.js（90 秒沒有操作 → 畫面正中央倒數 10 秒 → 到 0 才回歡迎頁；不消耗編號、和原本一樣不清資料）
+       * 倒數時輕觸任何地方就關閉並重新計時（那一下不會按到底下的按鈕）；測試：網址加 ?idle=秒數 ===== */
+      KioskIdle.start({ onLeave: () => (location.href = HOME_URL) });
+      // 展示用「模擬閒置」（KioskIdle.DEMO 關掉時不顯示）
+      {
+        const demo = KioskIdle.demoButton();
+        if (demo) {
+          $("#demoRow").append(demo);
+          $("#demoRow").hidden = false;
+        }
       }
-      ["pointerdown", "keydown", "wheel", "touchstart"].forEach((t) => document.addEventListener(t, resetIdle, { passive: true }));
-      document.addEventListener("scroll", resetIdle, { capture: true, passive: true }); // 滾輪捲動不會冒泡，用 capture
-      resetIdle();
 
       /* =========================================================
        * 插入健保卡：與 kiosk.html 的 onCardInserted(data) 相同的位置

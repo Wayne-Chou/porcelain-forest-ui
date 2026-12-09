@@ -1,0 +1,172 @@
+/* =========================================================
+ * 一體機閒置倒數（共用；js/kiosk-idle.js）：鑑測結果頁（from=kiosk）、同意頁、訪客頁、健保卡頁
+ * 由 css/result.css 搬過來，數值不變；顏色、字型、尺寸單位用頁面的變數（沒有時用括號內的瓷白森林預設值）
+ * 全螢幕遮罩（接住第一下觸碰，不往下傳）＋畫面正中央的提示面板：
+ *   倒數圓環（直徑 300：進度環＋中間的數字）｜「秒後回到首頁」｜「輕觸畫面任一處，繼續…」，三塊間距 32
+ * 進度環：每秒少一格，10 秒剛好走完一圈（stroke-dashoffset 由 JS 依剩餘秒數設定，pathLength = 100）
+ * 出現：面板從 0.92 倍放大淡入；消失：淡出。減少動態時不縮放、進度環沒有動畫，直接顯示
+ * 窄螢幕依 --u 等比例縮小，最小字級：數字 64px、「秒後回到首頁」20px、提示 16px
+ * ========================================================= */
+.ki-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 700; /* 蓋過頁首、卡片、底部列、彈窗與 toast */
+  display: grid;
+  place-items: center;
+  padding: calc(40 * var(--u));
+  background: rgba(26, 36, 32, 0.45);
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  touch-action: none;
+  cursor: pointer;
+}
+.ki-mask[hidden] {
+  display: none;
+}
+.ki-mask.is-on {
+  opacity: 1;
+}
+.ki-panel {
+  box-sizing: border-box;
+  max-width: calc(100vw - 80 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: max(12px, calc(32 * var(--u)));
+  padding: max(24px, calc(64 * var(--u)));
+  border-radius: max(20px, calc(48 * var(--u)));
+  background: #fffdf9;
+  border: 2px solid var(--line, #d9cfbe);
+  box-shadow: 0 calc(24 * var(--u)) calc(64 * var(--u)) rgba(26, 36, 32, 0.28);
+  color: var(--ink, #1a2420);
+  font-family: var(--font-sans, "Noto Sans TC", "PingFang TC", -apple-system, sans-serif);
+  text-align: center;
+  transform: scale(0.92);
+  transition: transform 0.3s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.ki-mask.is-on .ki-panel {
+  transform: none;
+}
+/* 倒數圓環：直徑 300（最小 120px，數字 64px 放得下） */
+.ki-ring {
+  position: relative;
+  flex: none;
+  width: max(120px, calc(300 * var(--u)));
+  height: max(120px, calc(300 * var(--u)));
+  display: grid;
+  place-items: center;
+}
+.ki-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg); /* 從正上方開始 */
+  overflow: visible;
+}
+/* 線寬 14：viewBox 300，跟著圓環等比例縮放 */
+.ki-ring circle {
+  fill: none;
+  stroke-width: 14;
+}
+.ki-ring-bg {
+  stroke: var(--line, #d9cfbe);
+}
+.ki-ring-fg {
+  stroke: var(--forest, #1f3b33);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 0.4s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.ki-num {
+  position: relative;
+  font-family: var(--font-serif, "Noto Serif TC", "Songti TC", serif);
+  font-size: max(64px, calc(160 * var(--u)));
+  font-weight: 600;
+  line-height: 1;
+  color: var(--forest, #1f3b33);
+  font-variant-numeric: tabular-nums;
+}
+.ki-body {
+  font-size: max(20px, calc(48 * var(--u)));
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+/* 提示：圖示接在文字前面；放不下時平均換行（日文依詞組斷行） */
+.ki-hint {
+  font-size: max(16px, calc(32 * var(--u)));
+  line-height: 1.45;
+  color: var(--muted, #6f6656);
+  text-wrap: balance;
+}
+.ki-hint .ti {
+  margin-right: 0.3em;
+  font-size: 1.2em;
+  vertical-align: -0.15em;
+}
+.ki-mask:lang(ja) .ki-body,
+.ki-mask:lang(ja) .ki-hint {
+  word-break: auto-phrase;
+}
+/* 只給讀螢幕：出現時朗讀一次整句 */
+.ki-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ki-mask,
+  .ki-panel,
+  .ki-ring-fg {
+    transition: none;
+  }
+  .ki-panel {
+    transform: none;
+  }
+}
+
+/* =========================================================
+ * 「模擬閒置」展示按鈕（KioskIdle.DEMO）：同意頁、訪客頁用（健保卡頁放在自己的展示按鈕列）
+ * 外觀比照健保卡頁右上角的「模擬成功／模擬失敗」：虛線框、淡黃銅底，刻意和正式按鈕不同
+ * 窄螢幕（599px 以下）只顯示圖示（aria-label 保留完整文字）
+ * ========================================================= */
+.kidle-demo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6 * var(--u));
+  min-height: 44px;
+  height: calc(60 * var(--u));
+  padding: 0 calc(22 * var(--u));
+  border-radius: 999px;
+  border: max(1.5px, calc(2 * var(--u))) dashed var(--brass, #b08d57);
+  background: #faf6ee;
+  color: var(--brass-text, #8f6e3c);
+  font-family: var(--font-sans, "Noto Sans TC", "PingFang TC", -apple-system, sans-serif);
+  font-size: max(18px, calc(22 * var(--u)));
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kidle-demo .ti {
+  font-size: max(20px, calc(26 * var(--u)));
+}
+.kidle-demo:focus-visible {
+  outline: 3px solid var(--forest, #1f3b33);
+  outline-offset: 3px;
+}
+@media (max-width: 599px) {
+  .kidle-demo {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .kidle-demo span {
+    display: none;
+  }
+}

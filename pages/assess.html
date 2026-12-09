@@ -52,6 +52,14 @@
         --muted: #6f6656; /* 次要文字 */
         --on-forest: #f6f1e8; /* 森林綠上的文字 */
         --danger: #b5473a; /* 重新開始、錯誤 */
+        /* 行走起點框的偵測狀態：還沒偵測到人用 --goal（和 GOAL 帶同一個磚紅，見下方）
+         *   --detect-ok #34d8b8：偵測到人、已就位（薄荷綠；和 #198754 差 25.3、和 #4ffa00 差 25.4）
+         *   --detect-wait（#e85d9a）不再使用：起點框未偵測改用 --goal */
+        --detect-ok: #34d8b8;
+        /* 行走終點的 GOAL 帶（磚紅）：#9a4128
+         *   也是起點框「還沒偵測到人」的顏色；和 VIVIFRAIL #DC3545 差 15.4、風險 #ff5757 差 23.8
+         *   （指令範例 #c9483f 和 VIVIFRAIL #DC3545 只差 5.2，太接近，改用較深的磚紅） */
+        --goal: #9a4128;
 
         --font-sans: "Noto Sans TC", "PingFang TC", -apple-system, sans-serif;
         --font-serif: "Noto Serif TC", "Songti TC", serif;
@@ -252,6 +260,186 @@
       }
 
       /* =========================================================
+       * 行走（SPPB 步行、行走測驗，id 都是 walk）：.camera.is-walk
+       *   起點：畫面上方「鏡頭畫面」下方約 120 的定位框（大小同原本的框），只有框本身；按開始測試前紅色、偵測到人（目前＝按開始測試）綠色
+       *   終點：鏡頭畫面底部的紅色漸層 GOAL 帶（取代原本畫面下方的定位框和定位文字）
+       *   起點在上（遠）、終點在下（近）：受測者從遠處走向鏡頭
+       *   按開始測試：起點框變綠 → 鏡頭畫面蓋上遮罩倒數 3、2、1 → 遮罩淡出、起點框下方出現「請走到終點 ↓」
+       * ========================================================= */
+      .camera.is-walk .target,
+      .camera.is-walk .target-label {
+        display: none;
+      }
+      /* 四個角的金框：行走時在 GOAL 帶與倒數遮罩上面 */
+      .camera.is-walk .corner {
+        z-index: 7;
+      }
+      /* 終點 GOAL 帶：高約 150，由上方透明漸變到下方紅色；底部置中「GOAL 終點位置」
+       * 離鏡頭畫面底部 100：下方金角框（底部 28、高 56，上緣在 84）和帶子保持 16 的間距；帶子下方維持原本的鏡頭畫面 */
+      .goal-band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: calc(100 * var(--u));
+        height: calc(150 * var(--u));
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: calc(40 * var(--u));
+        background: linear-gradient(to bottom, color-mix(in srgb, var(--goal) 0%, transparent), var(--goal));
+        color: #fff;
+        font-size: max(16px, calc(40 * var(--u)));
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 0.08em;
+        pointer-events: none;
+      }
+      .camera.is-walk .goal-band {
+        display: flex;
+      }
+      .walk-start {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(80 * var(--u) + max(16px, var(--fs-small)) * 1.3 + 120 * var(--u)); /* 「鏡頭畫面」下方約 120 */
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: calc(28 * var(--u));
+      }
+      .camera.is-walk .walk-start {
+        display: flex;
+      }
+      /* 起點框：還沒偵測到人 → 磚紅（--goal）實線約 8 單位＋同色呼吸光暈；偵測到人 → 綠色實線（同粗細）、停止呼吸；顏色 0.3 秒淡入 */
+      .start-box {
+        --detect: var(--goal);
+        width: calc(440 * var(--u));
+        height: calc(100 * var(--u));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(10 * var(--u));
+        border-radius: calc(24 * var(--u));
+        border: calc(8 * var(--u)) solid var(--detect);
+        background: color-mix(in srgb, var(--detect) 12%, transparent);
+        color: var(--detect);
+        font-size: max(16px, var(--fs-body));
+        font-weight: 700;
+        line-height: 1.3;
+        box-shadow:
+          0 0 0 calc(10 * var(--u)) color-mix(in srgb, var(--detect) 8%, transparent),
+          0 0 calc(50 * var(--u)) color-mix(in srgb, var(--detect) 25%, transparent);
+        animation: breatheDetect 3s ease-in-out infinite alternate;
+        transition:
+          border-color 0.3s ease,
+          background-color 0.3s ease,
+          color 0.3s ease,
+          box-shadow 0.3s ease;
+      }
+      @keyframes breatheDetect {
+        to {
+          box-shadow:
+            0 0 0 calc(10 * var(--u)) color-mix(in srgb, var(--detect) 8%, transparent),
+            0 0 calc(80 * var(--u)) color-mix(in srgb, var(--detect) 45%, transparent);
+        }
+      }
+      .start-box.is-ok {
+        --detect: var(--detect-ok);
+        animation: none;
+      }
+      /* 倒數結束後：起點框下方的提示膠囊「請往前走 ↓」，約 2 秒後淡出（0.4 秒） */
+      .walk-go {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(10 * var(--u));
+        padding: calc(14 * var(--u)) calc(36 * var(--u));
+        border-radius: 999px;
+        background: #fff;
+        color: var(--ink);
+        font-size: max(16px, calc(40 * var(--u)));
+        font-weight: 700;
+        line-height: 1.2;
+        box-shadow: 0 calc(12 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.3);
+        animation: walkGoIn 0.3s var(--ease-out);
+        transition: opacity 0.4s ease;
+      }
+      .walk-go.is-out {
+        opacity: 0;
+      }
+      .walk-go[hidden] {
+        display: none;
+      }
+      @keyframes walkGoIn {
+        from {
+          opacity: 0;
+          transform: translateY(calc(-10 * var(--u)));
+        }
+      }
+      /* 倒數遮罩：只蓋鏡頭畫面；正中央大數字 3 → 2 → 1、下方「準備開始」 */
+      .walk-cd {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: calc(12 * var(--u));
+        background: rgba(10, 20, 16, 0.6);
+        color: #fff;
+        opacity: 1;
+        transition: opacity 0.3s ease;
+      }
+      .walk-cd[hidden] {
+        display: none;
+      }
+      .walk-cd.is-out {
+        opacity: 0;
+      }
+      .walk-cd-num {
+        font-family: var(--font-serif);
+        font-size: calc(300 * var(--u));
+        font-weight: 600;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      /* 每個數字出現時從稍大縮到正常並淡入（約 0.3 秒） */
+      .walk-cd-num.is-pop {
+        animation: walkCdPop 0.3s var(--ease-out);
+      }
+      @keyframes walkCdPop {
+        from {
+          opacity: 0;
+          transform: scale(1.25);
+        }
+      }
+      .walk-cd-sub {
+        font-size: max(16px, calc(40 * var(--u)));
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      /* 倒數中：「開始測試」停用 */
+      .start-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        animation: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .start-box,
+        .walk-cd {
+          transition: none;
+          animation: none;
+        }
+        .walk-go,
+        .walk-cd-num.is-pop {
+          animation: none;
+        }
+        .walk-go {
+          transition: none;
+        }
+      }
+
+      /* =========================================================
        * 鏡頭畫面上的遮罩（起坐計數、平衡關卡共用同一個 .cam-ov，只換內容）：只蓋中間鏡頭區
        * 遮罩出現時隱藏中央大圖示；起坐另外隱藏定位框和定位文字，平衡則保留（在遮罩上方）
        * ========================================================= */
@@ -336,17 +524,6 @@
           transform: scale(1.15);
         }
       }
-      .ov-line {
-        margin: 0;
-        font-family: var(--font-serif);
-        font-weight: 600;
-        font-size: calc(52 * var(--u));
-        line-height: 1.3;
-        color: var(--on-forest);
-      }
-      .ov-line.is-small {
-        font-size: calc(30 * var(--u));
-      }
       .ov-dots {
         display: flex;
         gap: calc(22 * var(--u));
@@ -368,35 +545,117 @@
         background: var(--on-forest);
         box-shadow: 0 0 0 calc(8 * var(--u)) rgba(246, 241, 232, 0.25); /* 光圈 */
       }
-      .ov-total {
-        margin: calc(26 * var(--u)) 0 0;
-        font-size: calc(26 * var(--u));
-        line-height: 1.3;
-        color: rgba(246, 241, 232, 0.65);
+      /* 大數字後面的單位「下」：約數字的 1/4、靠數字的基線對齊（比照平衡秒數後面的「秒」） */
+      .ov-num-wrap {
+        display: inline-flex;
+        align-items: baseline;
+        gap: calc(12 * var(--u));
       }
-      /* 平衡：目前這關 */
+      .ov-num-unit {
+        font-family: var(--font-serif);
+        font-size: calc(85 * var(--u));
+        font-weight: 700;
+        line-height: 1;
+        color: #e6cd9c;
+      }
+      /* 「完成」：起坐做完第 5 下、平衡三關完成共用（字級一致）
+       * 字級：大數字（340）的 1.2 倍，但不超出鏡頭畫面、不換行（鏡頭畫面寬扣掉左右內距 ÷ 2.15）；出現時稍微放大淡入 */
+      .ov-done-word {
+        font-family: var(--font-serif);
+        font-weight: 600;
+        font-size: min(calc(408 * var(--u)), calc((100vw - 2 * (var(--gutter) + var(--side)) - 80 * var(--u)) / 2.15));
+        line-height: 1;
+        white-space: nowrap;
+        color: #fff;
+      }
+      .ov-done-in {
+        animation: ovDoneIn 0.4s var(--ease-out);
+      }
+      @keyframes ovDoneIn {
+        from {
+          opacity: 0;
+          transform: scale(1.15);
+        }
+      }
+
+      /* =========================================================
+       * 平衡：每一關的遮罩，由上到下：小標「第 N 關／共 3 關」→ 姿勢名稱 → 怎麼站的說明 → 腳位圖 → 倒數秒數 → 開始前的提示
+       * 內容都在「站立位置」定位框與定位文字上方，三組（文字｜腳位圖｜秒數）垂直均勻分配
+       * 空間不夠時依序縮小腳位圖（--feet-k）、秒數（--cnt-k），說明文字不縮（fitBalance）
+       * ========================================================= */
+      .cam-ov--balance {
+        justify-content: stretch;
+        /* 上：「鏡頭畫面」文字下方；下：定位框（底部 140、高 100）＋定位文字（間距 20、約 1.3 行）＋間距 */
+        padding-top: calc(80 * var(--u) + max(16px, var(--fs-small)) * 1.3 + 24 * var(--u));
+        padding-bottom: calc(260 * var(--u) + max(16px, var(--fs-body)) * 1.3 + 28 * var(--u));
+      }
+      .cam-ov--balance > #ovBal {
+        --feet-k: 1;
+        --cnt-k: 1;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        justify-content: space-evenly;
+      }
+      .bal-top,
+      .bal-cnt,
+      .bal-done {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      /* 小標：「第 1 關」＋淡一點的「／共 3 關」 */
+      .ov-eyebrow--bal {
+        font-size: calc(26 * var(--u));
+        letter-spacing: calc(2 * var(--u));
+        padding-left: calc(2 * var(--u));
+      }
+      .ov-of {
+        opacity: 0.55;
+      }
       .ov-stage-name {
         margin: calc(8 * var(--u)) 0 0;
         font-family: var(--font-serif);
         font-weight: 600;
-        font-size: calc(60 * var(--u));
+        font-size: calc(76 * var(--u));
         line-height: 1.25;
-        color: var(--on-forest);
+        color: #fff;
+      }
+      /* 怎麼站的說明：姿勢名稱正下方，最多兩行（斷行位置寫在 stance() 的說明裡） */
+      .ov-how {
+        max-width: calc(470 * var(--u));
+        margin: calc(18 * var(--u)) 0 0;
+        font-size: calc(30 * var(--u));
+        font-weight: 700;
+        line-height: 1.5;
+        color: #fff;
+        white-space: pre-line;
+        text-wrap: balance;
       }
       .ov-feet {
-        margin: calc(26 * var(--u)) 0;
         line-height: 0;
       }
       .ov-feet svg {
-        width: calc(170 * var(--u));
+        width: calc(136 * var(--u) * var(--feet-k, 1)); /* 原本 170 的約 80%，當作輔助 */
         height: auto;
       }
-      .ov-feet .ov-check {
+      .ov-check {
         font-size: calc(200 * var(--u));
+      }
+      /* 平衡三關完成：打勾（原本 200 的 1.5 倍）＋「完成」 */
+      .bal-done {
+        gap: calc(24 * var(--u));
+        color: #e6cd9c;
+      }
+      .bal-done[hidden] {
+        display: none;
+      }
+      .bal-done .ov-check {
+        font-size: calc(300 * var(--u));
       }
       /* 倒數：固定高度，切換成「完成」時版面不跳動 */
       .ov-count {
-        height: calc(120 * var(--u));
+        height: calc(210 * var(--u) * var(--cnt-k, 1));
         display: flex;
         align-items: baseline;
         justify-content: center;
@@ -405,12 +664,13 @@
       .ov-count-num {
         font-family: var(--font-serif);
         font-weight: 600;
-        font-size: calc(120 * var(--u));
+        font-size: calc(210 * var(--u) * var(--cnt-k, 1));
         line-height: 1;
         font-variant-numeric: tabular-nums;
       }
       .ov-count-unit {
-        font-size: calc(30 * var(--u));
+        font-family: var(--font-serif);
+        font-size: calc(44 * var(--u) * var(--cnt-k, 1));
         font-weight: 700;
         color: #e6cd9c;
       }
@@ -436,8 +696,10 @@
         color: rgba(246, 241, 232, 0.65);
         text-wrap: balance;
       }
+      /* 開始前的提示「按「開始測試」開始」：秒數下方；開始倒數後隱藏 */
       .ov-hint--start {
-        margin-top: calc(4 * var(--u));
+        margin-top: calc(10 * var(--u));
+        font-size: calc(26 * var(--u));
         color: #e6cd9c;
         font-weight: 700;
       }
@@ -542,66 +804,41 @@
         text-overflow: ellipsis;
       }
 
-      /* 測驗進度：直式步驟 */
-      .steps {
-        flex: 0 0 auto;
+      /* 語音（只有行走測驗）：受測者卡片下方，小標「🔈 語音」＋「中文｜台語」（外觀比照「側面｜正面」，高度至少 56） */
+      .voice {
+        flex: none;
         width: 100%;
         margin-top: calc(24 * var(--u));
-        padding-left: calc(8 * var(--u));
       }
-      .steps[hidden] {
+      .voice[hidden] {
         display: none;
       }
-      .step {
+      .voice-head {
         display: flex;
         align-items: center;
-        gap: calc(12 * var(--u));
-      }
-      .step-dot {
-        flex: 0 0 auto;
-        width: calc(42 * var(--u));
-        height: calc(42 * var(--u));
-        border-radius: 50%;
-        border: 2px solid var(--line-soft);
-        display: grid;
-        place-items: center;
-        font-size: max(18px, calc(var(--fs-body) - 2px));
+        justify-content: center;
+        gap: calc(6 * var(--u));
+        margin-bottom: calc(8 * var(--u));
+        font-size: max(16px, calc(22 * var(--u)));
         font-weight: 700;
-        color: #8a8170;
-        transition:
-          background 0.4s var(--ease-out),
-          border-color 0.4s var(--ease-out),
-          color 0.4s var(--ease-out);
-      }
-      .step-name {
-        font-size: max(16px, calc(var(--fs-body) - 2px));
-        font-weight: 700;
-        line-height: 1.3;
-        color: #8a8170;
-        transition: color 0.4s var(--ease-out);
-      }
-      /* 步驟之間的連接線：2px 寬、calc(28 * var(--u)) 高，對齊圓點中心 */
-      .step-line {
-        width: 2px;
-        height: calc(28 * var(--u));
-        margin-left: calc(20 * var(--u));
-        background: var(--line-soft);
-      }
-      .step.is-current .step-dot {
-        background: var(--brass);
-        border-color: var(--brass);
-        color: var(--forest);
-      }
-      .step.is-current .step-name {
-        color: var(--ink);
-      }
-      .step.is-done .step-dot {
-        background: var(--forest);
-        border-color: var(--forest);
-        color: var(--brass);
-      }
-      .step.is-done .step-name {
         color: var(--muted);
+      }
+      .voice-head .ti {
+        font-size: 1.2em;
+      }
+      .sf-toggle.voice-toggle button {
+        min-height: 56px; /* 比「側面｜正面」高：一體機的長者也好按 */
+        font-size: max(16px, calc(26 * var(--u)));
+      }
+      /* 窄螢幕：左側欄很窄，兩段改成上下排 */
+      @media (max-width: 599px) {
+        .voice-toggle {
+          flex-direction: column;
+          border-radius: 24px;
+        }
+        .sf-toggle.voice-toggle button {
+          border-radius: 20px;
+        }
       }
 
       /* 底部按鈕群 */
@@ -1002,16 +1239,6 @@
         font-size: max(16px, calc(var(--fs-button) - calc(4 * var(--u))));
         color: var(--brass-text);
       }
-      .next-name {
-        font-size: max(16px, calc(var(--fs-lead) + 2px));
-        font-weight: 600;
-        line-height: 1.3;
-        color: var(--ink);
-      }
-      /* 第二行沒有文字時（完成測驗、第 1 項的上一項）仍保留一行的高度，按鈕位置不變 */
-      .next-name.is-empty {
-        visibility: hidden;
-      }
 
       /* =========================================================
        * 確認對話框（與 roster.html 相同）
@@ -1210,17 +1437,6 @@
         white-space: pre-line;
         text-wrap: balance;
       }
-      /* 提示：放在問題與圓盤之間的空隙裡（絕對定位），出現時版面不動；左邊對齊問題文字 */
-      .fin-hint {
-        position: absolute;
-        top: calc(100% + 2px);
-        left: calc(var(--bar) + var(--bar-gap));
-        margin: 0;
-        font-size: max(16px, calc(22 * var(--u)));
-        line-height: 1.4;
-        color: var(--brass-text);
-        white-space: nowrap;
-      }
       .fin-discs {
         display: flex;
         justify-content: center;
@@ -1256,19 +1472,6 @@
           inset 0 0 0 calc(14 * var(--u)) var(--brass);
         color: var(--on-forest);
       }
-      .fin-discs.is-shake {
-        animation: finShake 0.3s ease-in-out;
-      }
-      @keyframes finShake {
-        20%,
-        60% {
-          transform: translateX(calc(-8 * var(--u)));
-        }
-        40%,
-        80% {
-          transform: translateX(calc(8 * var(--u)));
-        }
-      }
       .fin-btn {
         display: block;
         width: 100%;
@@ -1289,16 +1492,66 @@
         background: var(--forest);
         color: var(--on-forest);
       }
+      /* 還沒回答輔具問題：停用（灰底、游標 not-allowed），下方顯示提示小字 */
       .fin-submit[aria-disabled="true"] {
         background: #d9d2c4;
         color: #8a8070;
+        cursor: not-allowed;
       }
-      .fin-retake {
-        height: max(44px, calc(80 * var(--u)));
-        margin-top: calc(14 * var(--u));
-        border: 2px solid #e4dccd;
-        background: transparent;
+      .fin-submit[aria-disabled="true"]:active {
+        transform: none;
+      }
+      /* 提示條「請先回答是否使用輔具」：「是／否」和「送出結果」之間；淡黃銅底、黃銅框
+       * 選了之後淡出，但保留空間（版面不跳動） */
+      .fin-need {
+        margin: calc(28 * var(--u)) 0 0;
+        padding: calc(10 * var(--u)) 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(10 * var(--u));
+        border-radius: 12px;
+        border: 1px solid var(--brass);
+        background: #f3ead8;
+        font-size: max(16px, var(--fs-body));
+        font-weight: 700;
+        line-height: 1.4;
         color: var(--brass-text);
+        text-align: center;
+        transition: opacity 0.3s ease;
+      }
+      .fin-need .ti {
+        flex: none;
+        font-size: 1.2em;
+      }
+      .fin-need.is-hidden {
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.3s ease,
+          visibility 0s 0.3s;
+      }
+      .fin-need + .fin-submit {
+        margin-top: calc(20 * var(--u));
+      }
+      /* 重測：明確的次要按鈕（白底、深綠框與字、粗體），大小和「送出結果」相同；按下時淡綠底 */
+      .fin-retake {
+        height: max(48px, calc(92 * var(--u)));
+        margin-top: calc(14 * var(--u));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(10 * var(--u));
+        border: 2px solid var(--forest);
+        background: #fffdf9;
+        color: var(--forest);
+        font-weight: 700;
+      }
+      .fin-retake .ti {
+        font-size: 1.15em;
+      }
+      .fin-retake:active {
+        background: #eef1ec;
       }
       .fin-disc:focus-visible,
       .fin-btn:focus-visible {
@@ -1315,11 +1568,9 @@
         .fin {
           transform: none;
         }
-        .fin-discs.is-shake {
-          animation: none;
-        }
-        /* 起坐大數字：不做縮放動畫（平衡倒數照常） */
-        .ov-big.is-pop > * {
+        /* 起坐大數字：不做縮放動畫（平衡倒數照常）；「完成」直接顯示 */
+        .ov-big.is-pop > *,
+        .ov-done-in {
           animation: none;
         }
         *,
@@ -1346,24 +1597,45 @@
           <div id="ovChair" hidden>
             <p class="ov-eyebrow ov-eyebrow--chair">五次起坐</p>
             <div class="ov-big" id="chairBig"></div>
-            <p class="ov-line" id="chairLine"></p>
             <div class="ov-dots" id="chairDots" aria-hidden="true">
               <span class="ov-dot"></span><span class="ov-dot"></span><span class="ov-dot"></span><span class="ov-dot"></span><span class="ov-dot"></span>
             </div>
-            <p class="ov-total">共 5 下</p>
           </div>
           <!-- 平衡：目前這關 -->
           <div id="ovBal" hidden>
-            <p class="ov-eyebrow" id="balEyebrow"></p>
-            <p class="ov-stage-name" id="balName"></p>
+            <!-- 文字：第 N 關／共 3 關 → 姿勢名稱 → 怎麼站的說明 -->
+            <div class="bal-top" id="balTop">
+              <p class="ov-eyebrow ov-eyebrow--bal" id="balEyebrow"></p>
+              <p class="ov-stage-name" id="balName"></p>
+              <p class="ov-how" id="balHint"></p>
+            </div>
             <div class="ov-feet" id="balFeet"></div>
-            <div class="ov-count" id="balCount"></div>
-            <p class="ov-hint" id="balHint"></p>
-            <p class="ov-hint ov-hint--start" id="balStartHint">按「開始測試」開始</p>
+            <!-- 倒數秒數＋開始前的提示 -->
+            <div class="bal-cnt" id="balCnt">
+              <div class="ov-count" id="balCount"></div>
+              <p class="ov-hint ov-hint--start" id="balStartHint">按「開始測試」開始</p>
+            </div>
+            <!-- 三關完成：打勾＋「完成」 -->
+            <div class="bal-done" id="balDone" hidden>
+              <i class="ti ti-circle-check ov-check" aria-hidden="true"></i>
+              <span class="ov-done-word">完成</span>
+            </div>
           </div>
         </div>
         <div class="target-label" id="targetLabel"></div>
         <div class="target" aria-hidden="true"></div>
+        <!-- 行走：起點框（只有框，紅＝還沒偵測到人、綠＝偵測到人）＋倒數結束後的「請往前走 ↓」（約 2 秒後淡出） -->
+        <div class="walk-start" id="walkStart">
+          <div class="start-box" id="startBox" aria-hidden="true"></div>
+          <div class="walk-go" id="walkGo" hidden>請往前走<i class="ti ti-arrow-down" aria-hidden="true"></i></div>
+        </div>
+        <!-- 行走：終點 GOAL 帶（鏡頭畫面底部的紅色漸層） -->
+        <div class="goal-band" aria-hidden="true" lang="en">GOAL&nbsp;<span lang="zh-Hant">終點位置</span></div>
+        <!-- 行走：按開始測試後的倒數遮罩（3 → 2 → 1） -->
+        <div class="walk-cd" id="walkCd" hidden>
+          <div class="walk-cd-num" id="walkCdNum" aria-hidden="true"></div>
+          <div class="walk-cd-sub">準備開始</div>
+        </div>
         <!-- 讀屏：起坐「第 N 下」；平衡只在每關開始和完成時（不每秒唸） -->
         <p class="sr-only" id="ovLive" aria-live="polite"></p>
       </section>
@@ -1380,7 +1652,15 @@
           <div class="who-meta" id="whoMeta"></div>
         </div>
 
-        <div class="steps" id="steps" aria-label="測驗進度"></div>
+        <!-- 語音（只有行走測驗 test=gait）：只影響語音，畫面文字一律中文；選擇存在 sessionStorage「kf.voiceLang」 -->
+        <div class="voice" id="voice" hidden>
+          <div class="voice-head"><i class="ti ti-volume" aria-hidden="true"></i><span id="voiceTitle">語音</span></div>
+          <div class="sf-toggle voice-toggle" id="voiceToggle" role="radiogroup" aria-labelledby="voiceTitle">
+            <button type="button" role="radio" data-voice="zh" aria-checked="true">中文</button>
+            <button type="button" role="radio" data-voice="nan" aria-checked="false" tabindex="-1">台語</button>
+          </div>
+        </div>
+
 
         <div class="actions">
           <div class="act">
@@ -1397,12 +1677,11 @@
           </div>
           <!-- 上一項：與右側「下一項」左右對稱；第 1 項時隱藏但保留空間 -->
           <div class="act prev-act" id="prevAct" aria-hidden="true">
-            <button class="round prev-btn" id="prevBtn" type="button" tabindex="-1" aria-labelledby="prevLabel prevName">
-              <i class="ti ti-arrow-left"></i>
+            <button class="round prev-btn" id="prevBtn" type="button" tabindex="-1" aria-label="上一關">
+              <i class="ti ti-arrow-left" aria-hidden="true"></i>
             </button>
             <div class="next-text">
-              <span class="act-label next-label" id="prevLabel">上一項</span>
-              <span class="next-name serif is-empty" id="prevName">　</span>
+              <span class="act-label next-label" id="prevLabel" aria-hidden="true">上一關</span>
             </div>
           </div>
         </div>
@@ -1437,12 +1716,11 @@
         </div>
 
         <div class="act next">
-          <button class="round next-btn" id="nextBtn" type="button" aria-labelledby="nextLabel nextName">
-            <i class="ti ti-arrow-right" id="nextIcon"></i>
+          <button class="round next-btn" id="nextBtn" type="button" aria-label="下一關">
+            <i class="ti ti-arrow-right" id="nextIcon" aria-hidden="true"></i>
           </button>
           <div class="next-text">
-            <span class="act-label next-label" id="nextLabel">下一項</span>
-            <span class="next-name serif" id="nextName"></span>
+            <span class="act-label next-label" id="nextLabel" aria-hidden="true">下一關</span>
           </div>
         </div>
       </aside>
@@ -1474,15 +1752,17 @@
         <div class="fin-in">
           <h2 class="fin-title" id="finTitle" data-i18n="finish.title">完成檢測</h2>
           <div class="fin-ask">
-            <p class="fin-q" id="finQ" data-i18n="finish.question">步行時是否使用輔具？</p>
-            <p class="fin-hint" id="finHint" role="alert"></p>
+            <p class="fin-q" id="finQ" data-i18n="finish.question">行走時是否使用輔具？</p>
           </div>
           <div class="fin-discs" id="finDiscs" role="radiogroup" aria-labelledby="finQ">
-            <button class="fin-disc" type="button" role="radio" aria-checked="false" data-aid="false" data-i18n="finish.no">沒有</button>
-            <button class="fin-disc" type="button" role="radio" aria-checked="false" data-aid="true" data-i18n="finish.yes">有</button>
+            <!-- 是在前、否在後；data-aid：是 = true、否 = false（存進紀錄的 assistiveDevice） -->
+            <button class="fin-disc" type="button" role="radio" aria-checked="false" data-aid="true" data-i18n="finish.yes">是</button>
+            <button class="fin-disc" type="button" role="radio" aria-checked="false" data-aid="false" data-i18n="finish.no">否</button>
           </div>
-          <button class="fin-btn fin-submit" id="finSubmit" type="button" aria-disabled="true" data-i18n="finish.submit">送出結果</button>
-          <button class="fin-btn fin-retake" id="finRetake" type="button" data-i18n="finish.retake">重測</button>
+          <!-- 提示條：還沒回答時顯示；選了「是／否」之後淡出（保留空間）；視窗打開時讀屏念出（role="status"） -->
+          <p class="fin-need" id="finNeed" role="status"><i class="ti ti-info-circle" aria-hidden="true"></i><span data-i18n="finish.hint">請先回答是否使用輔具</span></p>
+          <button class="fin-btn fin-submit" id="finSubmit" type="button" aria-disabled="true" aria-describedby="finNeed" data-i18n="finish.submit">送出結果</button>
+          <button class="fin-btn fin-retake" id="finRetake" type="button"><i class="ti ti-refresh" aria-hidden="true"></i><span data-i18n="finish.retake">重測</span></button>
         </div>
       </section>
     </div>
@@ -1563,14 +1843,15 @@
             guide: "站立位置",
             iconOffsetX: -4,
             stages: [
-              stance("side", "雙腳併攏站立，維持 10 秒"),
-              stance("semi", "一腳的腳跟靠在另一腳的大拇趾旁，維持 10 秒"),
-              stance("tandem", "一腳的腳跟緊貼另一腳的腳尖，站成一直線，維持 10 秒"),
+              // 怎麼站的說明（鏡頭畫面上，最多兩行；\n 是斷行位置）：秒數另外顯示，不寫「維持 10 秒」
+              stance("side", "雙腳併攏站立"),
+              stance("semi", "一腳腳跟靠在\n另一腳的大拇趾旁"),
+              stance("tandem", "一腳腳跟緊貼另一腳腳尖，\n站成一直線"),
             ],
           },
-          { id: "walk", name: "步行", icon: "ti-walk", guide: "起點位置", iconOffsetX: 2 },
+          { id: "walk", name: "步行", icon: "ti-walk", guide: "終點", iconOffsetX: 2 }, // 行走：畫面下方是終點線，起點框在上方
         ],
-        gait: [{ id: "walk", name: "行走", icon: "ti-walk", guide: "起點位置", iconOffsetX: 2 }],
+        gait: [{ id: "walk", name: "行走", icon: "ti-walk", guide: "終點", iconOffsetX: 2 }],
       };
 
       /* =========================================================
@@ -1697,7 +1978,7 @@
       /* =========================================================
        * 測驗流程
        * ========================================================= */
-      const T = { items: [], index: 0, subject: null };
+      const T = { items: [], index: 0, subject: null, enterStage: null }; // enterStage：換項目進入平衡時直接到第幾關（goLap）
 
       // 一體機訪客（kiosk=1）：測驗頁不顯示受測者卡片（資料仍會存進紀錄、帶到結果頁）
       function renderSubject() {
@@ -1709,29 +1990,6 @@
         $("#whoMeta").textContent = s.code ? s.code : `${subjectAge(s)} 歲 · ${s.gender}`;
       }
 
-      // 左側進度：目前／已完成／未開始；只有一項的測驗不顯示
-      function renderSteps() {
-        const box = $("#steps");
-        box.hidden = T.items.length < 2;
-        if (box.hidden) return;
-        if (!box.children.length) {
-          box.innerHTML = T.items
-            .map(
-              (it, i) =>
-                `${i ? '<div class="step-line"></div>' : ""}<div class="step" data-i="${i}"><span class="step-dot"></span><span class="step-name">${it.name}</span></div>`,
-            )
-            .join("");
-        }
-        box.querySelectorAll(".step").forEach((el) => {
-          const i = Number(el.dataset.i);
-          const done = i < T.index;
-          el.classList.toggle("is-done", done);
-          el.classList.toggle("is-current", i === T.index);
-          el.setAttribute("aria-current", i === T.index ? "step" : "false");
-          el.querySelector(".step-dot").innerHTML = done ? '<i class="ti ti-check"></i>' : i + 1;
-        });
-      }
-
       // 目前項目：右側標題、鏡頭中央圖示、定位框文字、上一項／下一項的名稱
       function renderItem() {
         const it = T.items[T.index];
@@ -1740,28 +1998,72 @@
         $("#camIcon").className = `ti cam-icon ${it.icon}`;
         $("#camIcon").style.setProperty("--icon-dx", `${it.iconOffsetX || 0}px`); // 只調整鏡頭中央的大圖示
         $("#targetLabel").textContent = it.guide;
-        const last = T.index === T.items.length - 1;
-        $("#nextIcon").className = `ti ${last ? "ti-check" : "ti-arrow-right"}`;
-        $("#nextLabel").textContent = last ? "完成測驗" : "下一項";
-        // 沒有名稱時放全形空白並隱藏，保留一行高度，按鈕和文字位置不變
-        setName($("#nextName"), last ? "" : T.items[T.index + 1].name);
-        setName($("#prevName"), T.index > 0 ? T.items[T.index - 1].name : "");
-        applyItemView(it); // 起坐、平衡的遮罩與小卡
-      }
-      function setName(el, name) {
-        el.textContent = name || "　";
-        el.classList.toggle("is-empty", !name);
-        el.setAttribute("aria-hidden", !name);
+        applyItemView(it); // 起坐、平衡的遮罩與小卡（會一併更新上一關／下一關）
+        updateNav();
       }
 
-      // 「上一項」：第 1 項時隱藏且不佔空間；出現／消失時淡入淡出 0.3s
-      // 「上一項」：第 1 項時隱藏但保留空間（visibility＋opacity），出現／消失只淡入淡出 0.3s
-      function updatePrev() {
+      /* =========================================================
+       * 「關」：起坐 1 關、平衡 3 個姿勢各 1 關、步行 1 關（SPPB 共 5 關；行走測驗只有 1 關）
+       * 「上一關／下一關」一次走一關；畫面上只顯示「上一關」「下一關」，讀屏念「上一關：並排站立」
+       * 第一關：「上一關」隱藏（保留空間）；最後一關：「下一關」改成「完成測驗」（和原本最後一項相同）
+       * ========================================================= */
+      function laps() {
+        const out = [];
+        T.items.forEach((it, i) => {
+          if (it.id === "balance") balStagesOf(it).forEach((st, k) => out.push({ item: i, stage: k, name: st.name }));
+          else out.push({ item: i, stage: 0, name: it.name });
+        });
+        return out;
+      }
+      function curLap() {
+        return laps().findIndex((l) => l.item === T.index && (T.items[T.index].id !== "balance" || l.stage === Bal.stage));
+      }
+      // 上一關（第一關時隱藏但保留空間，出現／消失只淡入淡出 0.3s）、下一關的標籤與讀屏文字
+      function updateNav() {
+        const L = laps();
+        const i = curLap();
+        const last = i === L.length - 1;
         const act = $("#prevAct");
-        const show = T.index > 0;
+        const show = i > 0;
         act.classList.toggle("is-shown", show);
         act.setAttribute("aria-hidden", !show);
         $("#prevBtn").tabIndex = show ? 0 : -1;
+        $("#prevBtn").setAttribute("aria-label", show ? `上一關：${L[i - 1].name}` : "上一關");
+        $("#nextIcon").className = `ti ${last ? "ti-check" : "ti-arrow-right"}`;
+        $("#nextLabel").textContent = last ? "完成測驗" : "下一關";
+        $("#nextBtn").setAttribute("aria-label", last ? "完成測驗" : `下一關：${L[i + 1].name}`);
+      }
+      // 換關：dir = -1 上一關、1 下一關；正在倒數或計數時先停止
+      // 平衡內換關：只換平衡的關卡（遮罩、小卡淡出淡入）；跨項目：換項目，進入平衡時直接到那一關
+      // 進入某一關：那一關和之後的結果清掉（往前跳過的關卡沒有結果，小卡維持未完成）
+      function goLap(dir) {
+        if (finishing || Fin.open) return;
+        const L = laps();
+        const i = curLap();
+        const j = i + dir;
+        if (j < 0) return;
+        if (j >= L.length) return openFinish();
+        const to = L[j];
+        stopItemTimers();
+        if (to.item === T.index) {
+          enterBalanceStage(to.stage);
+          updateNav();
+          swap([$("#camOv"), $("#balStages")], renderBalance, dir);
+          announce(`平衡第 ${to.stage + 1} 關，${to.name}`);
+          return;
+        }
+        T.index = to.item;
+        T.enterStage = T.items[to.item].id === "balance" ? to.stage : null;
+        updateNav();
+        swap(swapTargets(), renderItem, dir);
+      }
+      // 平衡的某一關：從 10 秒重新停住，等按「開始測試」；那一關和之後的結果清掉
+      function enterBalanceStage(stage) {
+        stopBalance();
+        Bal.stage = stage;
+        Bal.phase = "idle";
+        Bal.results.length = Math.min(Bal.results.length, stage);
+        Bal.left = balStagesOf()[stage].hold;
       }
 
       /* 切換動畫：淡出 → 更新內容 → 淡入
@@ -1785,23 +2087,26 @@
               fill: "forwards",
             });
           });
+        }, () => {
+          // 連按兩次（上一次的淡出還沒結束就又切換）：上一次的淡出被取消（AbortError），交給新的這一次更新畫面
         });
       }
-      const swapTargets = () => [$("#itemHead"), $("#camIcon"), $("#targetLabel"), $("#camOv"), $("#balStages"), $("#sitDemo"), $("#walkDemo")];
+      const swapTargets = () => [$("#itemHead"), $("#camIcon"), $("#targetLabel"), $("#walkStart"), $("#camOv"), $("#balStages"), $("#sitDemo"), $("#walkDemo")];
 
-      // 上一項：上一個項目改回「目前」，原本的目前項目改回「未開始」
+      // 上一關
       function prev() {
-        if (finishing || T.index === 0) return;
-        stopItemTimers(); // 切換時立刻停止計數／倒數；遮罩隨切換動畫淡出
-        T.index -= 1;
-        renderSteps(); // 圓點狀態以 0.4s 過場切換
-        updatePrev();
-        swap(swapTargets(), renderItem, -1);
+        goLap(-1);
       }
 
       function startItem() {
         const it = T.items[T.index];
-        showToast(`測試開始：${it.name}`);
+        // 行走：先倒數 3、2、1，倒數結束才進入測試中（beginItem）
+        if (it.id === "walk") return startWalkCountdown(it);
+        beginItem(it);
+      }
+      // 原本按「開始測試」就做的事（行走改成倒數結束後才做）
+      function beginItem(it) {
+        if (it.id !== "walk") showToast(`測試開始：${it.name}`); // 行走：倒數結束只顯示「請往前走」，不跳「測試開始」
         if (it.id === "chair") startChair();
         else if (it.id === "balance" && Bal.phase === "idle") startBalanceStage();
         // TODO：之後接鏡頭偵測與計時流程（步行）
@@ -1811,6 +2116,7 @@
         showToast(`已重新開始：${it.name}`);
         if (it.id === "chair") resetChair();
         else if (it.id === "balance") resetBalance(); // 回到第 1 關、倒數 10、停住
+        else if (it.id === "walk") resetWalk(); // 行走：取消倒數、起點框回到紅色
         // TODO：之後清除目前項目的偵測結果並重新計時
       }
 
@@ -1908,18 +2214,15 @@
       function renderChair(animate) {
         const n = Chair.count;
         const big = $("#chairBig");
-        const line = $("#chairLine");
+        // 計數時只有大數字＋五個圓點（不顯示「第 N 下」）；做完第 5 下：大數字的位置改成「完成」（放大淡入）
         if (n === 0) {
           big.innerHTML = '<span class="ov-ready">準備</span>';
-          line.textContent = `請坐好，開始後起立坐下 ${CHAIR_REPS} 次`;
         } else if (n >= CHAIR_REPS) {
-          big.innerHTML = '<i class="ti ti-circle-check ov-check" aria-hidden="true"></i>';
-          line.textContent = `完成 ${CHAIR_REPS} 下`;
+          big.innerHTML = '<span class="ov-done-word ov-done-in">完成</span>';
+          animate = false; // 「完成」有自己的放大淡入
         } else {
-          big.innerHTML = `<span class="ov-num">${n}</span>`;
-          line.textContent = `第 ${n} 下`;
+          big.innerHTML = `<span class="ov-num-wrap"><span class="ov-num">${n}</span><span class="ov-num-unit">下</span></span>`;
         }
-        line.classList.toggle("is-small", n === 0);
         // 圓點：已完成（第 1～n-1 下；完成時全部）／目前這一下（第 n 下）／還沒做
         [...$("#chairDots").children].forEach((dot, i) => {
           const k = i + 1;
@@ -2036,7 +2339,7 @@
         // 小卡：已完成（前面的關卡、正在顯示「完成」的這關、三關完成）／目前／還沒做
         $("#balStages").innerHTML = stages
           .map((st, i) => {
-            const done = allDone || i < Bal.stage || (i === Bal.stage && Bal.phase === "flash");
+            const done = allDone || Boolean(Bal.results[i]) || (i === Bal.stage && Bal.phase === "flash"); // 往前跳過的關卡沒有結果：維持未完成
             const cur = !done && i === Bal.stage;
             const feet = done
               ? footIcon(st.id, "var(--brass)", "var(--brass)", 64)
@@ -2049,18 +2352,27 @@
           .join("");
         // 鏡頭畫面
         const st = stages[Bal.stage];
-        $("#balEyebrow").hidden = allDone;
-        $("#balEyebrow").textContent = `平衡　第 ${Bal.stage + 1} 關`;
-        $("#balName").textContent = allDone ? "平衡三關完成" : st.name;
-        $("#balFeet").innerHTML = allDone
-          ? '<i class="ti ti-circle-check ov-check" aria-hidden="true"></i>'
-          : footIcon(st.id, "var(--on-forest)", "#e6cd9c", 170);
-        $("#balCount").hidden = allDone;
-        $("#balHint").hidden = allDone;
+        // 三關完成：只顯示打勾＋「完成」（放大淡入）
+        const wasDone = !$("#balDone").hidden;
+        $("#balTop").hidden = allDone;
+        $("#balFeet").hidden = allDone;
+        $("#balCnt").hidden = allDone;
+        $("#balDone").hidden = !allDone;
+        if (allDone && !wasDone) {
+          const d = $("#balDone");
+          d.classList.remove("ov-done-in");
+          void d.offsetWidth;
+          d.classList.add("ov-done-in");
+        }
+        $("#balEyebrow").innerHTML = `第 ${Bal.stage + 1} 關<span class="ov-of">／共 ${stages.length} 關</span>`;
+        $("#balName").textContent = st.name;
+        $("#balFeet").innerHTML = footIcon(st.id, "var(--on-forest)", "#e6cd9c", 136);
         $("#balHint").textContent = st.hint;
         $("#balStartHint").hidden = Bal.phase !== "idle";
         renderBalanceCount();
         fitStages();
+        fitBalance();
+        updateNav(); // 平衡自動進入下一關時，上一關／下一關的讀屏文字跟著更新
       }
       // 倒數（兩位數：10、09…00）；該關完成時改成「完成」
       function renderBalanceCount() {
@@ -2070,6 +2382,16 @@
         box.innerHTML = flash
           ? '<i class="ti ti-circle-check" aria-hidden="true"></i><span>完成</span>'
           : `<span class="ov-count-num">${pad2(Math.ceil(Bal.left))}</span><span class="ov-count-unit">秒</span>`;
+      }
+      // 平衡遮罩放不下時：先縮腳位圖（最小 50%），再縮秒數（最小 60%）；說明文字不縮
+      function fitBalance() {
+        const box = $("#ovBal");
+        if (box.hidden || $("#camOv").hidden) return;
+        box.style.setProperty("--feet-k", 1);
+        box.style.setProperty("--cnt-k", 1);
+        const over = () => box.scrollHeight > box.clientHeight + 1;
+        for (let k = 0.95; over() && k >= 0.5; k -= 0.05) box.style.setProperty("--feet-k", k.toFixed(2));
+        for (let k = 0.95; over() && k >= 0.6; k -= 0.05) box.style.setProperty("--cnt-k", k.toFixed(2));
       }
       // 右側欄高度不夠時（「下一項」會被擠到）：小卡縮小；用 offsetTop 量，不受切換動畫的位移影響
       function fitStages() {
@@ -2084,6 +2406,7 @@
       function stopItemTimers() {
         stopChairDemo();
         stopBalance();
+        cancelWalkCountdown();
       }
       // renderItem() 時呼叫：起坐回到未開始（遮罩按「開始測試」才出現）、示範動畫從頭播放；平衡從第 1 關重新開始；步行不顯示遮罩
       function applyItemView(it) {
@@ -2099,12 +2422,107 @@
         $("#walkDemo").hidden = it.id !== "walk";
         if (it.id === "walk") WalkFig.start();
         else WalkFig.stop();
+        // 行走：起點框（上）＋ GOAL 帶（下）；切換項目時取消倒數、回到初始狀態（紅色）
+        $(".camera").classList.toggle("is-walk", it.id === "walk");
+        resetWalk();
         if (it.id === "balance") {
           showOverlay("balance");
+          const keep = Bal.results.slice(0, T.enterStage || 0); // 進入第 N 關：保留前面各關的結果
           resetBalance();
+          if (T.enterStage) {
+            Bal.results = keep;
+            enterBalanceStage(T.enterStage);
+            renderBalance();
+          }
+          T.enterStage = null;
         } else showOverlay(null);
       }
 
+
+      /* =========================================================
+       * 行走起點的偵測狀態：false 紅色（呼吸光暈）；true 綠色（停止呼吸）
+       * TODO：之後由鏡頭偵測呼叫 setPersonDetected(true|false)：偵測到人才變綠、才開始倒數
+       *       目前先模擬成「按開始測試就當作偵測到人」（startWalkCountdown）
+       * 切換項目、按「重新開始」時回到 false
+       * ========================================================= */
+      function setPersonDetected(on) {
+        $("#startBox").classList.toggle("is-ok", on);
+      }
+      window.setPersonDetected = setPersonDetected;
+
+      /* ===== 行走倒數：起點框變綠 → 遮罩倒數 3、2、1（每秒一個）→ 遮罩淡出、「請往前走 ↓」（約 2 秒後淡出）→ beginItem（原本的測試中狀態）
+       * 倒數中「開始測試」停用；按「重新開始」或切換項目就取消倒數、回到初始狀態 ===== */
+      const WALK_CD_FROM = 3;
+      const WALK_GO_MS = 2000; // 「請往前走」顯示多久後淡出
+      const Walk = { timer: null, fade: null, goTimer: null };
+      function startWalkCountdown(it) {
+        if (Walk.timer) return;
+        setPersonDetected(true); // TODO：之後改成鏡頭偵測到人才變綠、才開始倒數
+        hideWalkGo();
+        $("#startBtn").disabled = true;
+        const cd = $("#walkCd");
+        clearTimeout(Walk.fade);
+        cd.classList.remove("is-out");
+        cd.hidden = false;
+        let n = WALK_CD_FROM;
+        const show = () => {
+          const num = $("#walkCdNum");
+          num.textContent = n;
+          num.classList.remove("is-pop");
+          void num.offsetWidth; // 每個數字重新播放縮放淡入
+          num.classList.add("is-pop");
+          announce(n === WALK_CD_FROM ? `準備開始，${n}` : `${n}`);
+          speak(`cd${n}`); // 語音：3、2、1
+        };
+        show();
+        Walk.timer = setInterval(() => {
+          n -= 1;
+          if (n > 0) return show();
+          clearInterval(Walk.timer);
+          Walk.timer = null;
+          // 倒數結束：遮罩淡出、提示膠囊出現，進入測試中
+          cd.classList.add("is-out");
+          Walk.fade = setTimeout(() => (cd.hidden = true), REDUCED ? 0 : 300);
+          showWalkGo();
+          $("#startBtn").disabled = false;
+          announce("請往前走");
+          speak("go"); // 語音：請往前走
+          beginItem(it);
+        }, 1000);
+      }
+      function cancelWalkCountdown() {
+        clearInterval(Walk.timer);
+        clearTimeout(Walk.fade);
+        Walk.timer = Walk.fade = null;
+        $("#walkCd").hidden = true;
+        $("#walkCd").classList.remove("is-out");
+        $("#startBtn").disabled = false;
+      }
+      // 「請往前走」：出現約 2 秒後淡出（0.4 秒）；減少動態時直接消失
+      function showWalkGo() {
+        const el = $("#walkGo");
+        clearTimeout(Walk.goTimer);
+        el.classList.remove("is-out");
+        el.hidden = false;
+        Walk.goTimer = setTimeout(() => {
+          if (REDUCED) return hideWalkGo();
+          el.classList.add("is-out");
+          Walk.goTimer = setTimeout(hideWalkGo, 400);
+        }, WALK_GO_MS);
+      }
+      // 立刻移除「請往前走」（重新開始、切換項目、重新倒數）
+      function hideWalkGo() {
+        clearTimeout(Walk.goTimer);
+        Walk.goTimer = null;
+        $("#walkGo").hidden = true;
+        $("#walkGo").classList.remove("is-out");
+      }
+      // 行走回到初始狀態：取消倒數、遮罩消失、起點框紅色、提示膠囊移除
+      function resetWalk() {
+        cancelWalkCountdown();
+        setPersonDetected(false);
+        hideWalkGo();
+      }
 
       function pad2(n) {
         return String(n).padStart(2, "0");
@@ -2115,7 +2533,8 @@
        * 送出結果 → finish()：輔具答案（assistiveDevice）存進紀錄，再進入結果頁
        * 重測 → 清掉這次的資料，回到第一項
        * ========================================================= */
-      const Fin = { open: false, aid: null }; // aid：null 未選／true 有／false 沒有
+      const Fin = { open: false, aid: null }; // aid：null 未選／true 是（有使用輔具）／false 否
+      // 沒有選擇就不能送出：「送出結果」停用（aria-disabled），下方顯示「請先回答是否使用輔具」；選了之後才能按、提示消失
       const finDiscs = [...document.querySelectorAll(".fin-disc")];
       function setAid(v) {
         Fin.aid = v;
@@ -2125,7 +2544,8 @@
           d.tabIndex = on || (v === null && i === 0) ? 0 : -1; // 群組只佔一個 Tab 停留點，方向鍵切換
         });
         $("#finSubmit").setAttribute("aria-disabled", String(v === null));
-        $("#finHint").textContent = "";
+        $("#finNeed").classList.toggle("is-hidden", v !== null);
+        $("#finNeed").setAttribute("aria-hidden", String(v !== null));
       }
       function toggleFinish(v) {
         Fin.open = v;
@@ -2133,21 +2553,70 @@
         $("#finMask").setAttribute("aria-hidden", String(!v));
         $("#stage").inert = v;
       }
+      /* =========================================================
+       * 語音（只有行走測驗）：「中文｜台語」切換；只影響語音，畫面文字一律中文
+       * sessionStorage「kf.voiceLang」：zh 中文（預設）／nan 台語；同一次使用中維持，一體機回到歡迎頁（kiosk.html）時清掉
+       * speak(key)：依 kf.voiceLang 播放 VOICE[語言][key]；倒數中切換，下一句就用新的語言
+       * TODO：之後接中文、台語的錄音檔或語音合成；目前只在 console 印出要播的內容
+       * ========================================================= */
+      const VOICE_KEY = "kf.voiceLang";
+      const VOICE_ON = test?.id === "gait"; // 只有行走測驗（專家模式、一體機 kiosk=1 都有）；SPPB 不加
+      const VOICE_NAME = { zh: "中文", nan: "台語" };
+      const VOICE = {
+        zh: { cd3: "3", cd2: "2", cd1: "1", go: "請往前走", done: "測驗完成" },
+        // TODO：待提供台語用詞或錄音（目前先填中文內容）
+        nan: { cd3: "3", cd2: "2", cd1: "1", go: "請往前走", done: "測驗完成" },
+      };
+      function voiceLang() {
+        try {
+          return sessionStorage.getItem(VOICE_KEY) === "nan" ? "nan" : "zh";
+        } catch (e) {
+          return "zh";
+        }
+      }
+      function speak(key) {
+        if (!VOICE_ON) return;
+        const lang = voiceLang();
+        const text = VOICE[lang][key];
+        if (!text) return;
+        // TODO：之後改成播放錄音檔或語音合成（中文／台語）
+        console.info(`（語音：${VOICE_NAME[lang]}）${text}`);
+      }
+      function setVoiceLang(lang, focus = false) {
+        try {
+          sessionStorage.setItem(VOICE_KEY, lang);
+        } catch (e) {}
+        $("#voiceToggle").querySelectorAll("[role=radio]").forEach((b) => {
+          const on = b.dataset.voice === lang;
+          b.setAttribute("aria-checked", String(on));
+          b.tabIndex = on ? 0 : -1;
+          if (on && focus) b.focus();
+        });
+      }
+      function initVoice() {
+        $("#voice").hidden = !VOICE_ON;
+        if (!VOICE_ON) return;
+        const group = $("#voiceToggle");
+        setVoiceLang(voiceLang());
+        group.addEventListener("click", (e) => {
+          const b = e.target.closest("[role=radio]");
+          if (b) setVoiceLang(b.dataset.voice);
+        });
+        group.addEventListener("keydown", (e) => {
+          if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+          e.preventDefault();
+          setVoiceLang(voiceLang() === "zh" ? "nan" : "zh", true);
+        });
+      }
+
       function openFinish() {
+        speak("done"); // 語音：測驗完成（只有行走測驗）
         setAid(null);
         toggleFinish(true);
         finDiscs[0].focus({ preventScroll: true });
       }
       function submitFinish() {
-        if (finishing) return;
-        if (Fin.aid === null) {
-          const box = $("#finDiscs");
-          box.classList.remove("is-shake");
-          void box.offsetWidth; // 重新觸發動畫
-          box.classList.add("is-shake");
-          $("#finHint").textContent = t("finish.hint");
-          return;
-        }
+        if (finishing || Fin.aid === null) return; // 還沒回答：按鈕停用，不做任何事（提示已經顯示在按鈕下方）
         finish(Fin.aid);
       }
       function retake() {
@@ -2156,8 +2625,8 @@
         clearTestData();
         if (T.index > 0) {
           T.index = 0;
-          renderSteps();
-          updatePrev();
+          T.enterStage = null;
+          updateNav();
           swap(swapTargets(), renderItem, -1);
         } else applyItemView(T.items[0]);
         $("#startBtn").focus({ preventScroll: true });
@@ -2173,7 +2642,6 @@
         finDiscs.forEach((d) => d.addEventListener("click", () => !finishing && setAid(d.dataset.aid === "true")));
         $("#finSubmit").addEventListener("click", submitFinish);
         $("#finRetake").addEventListener("click", retake);
-        $("#finDiscs").addEventListener("animationend", (e) => e.currentTarget.classList.remove("is-shake"));
         document.addEventListener("keydown", (e) => {
           if (!Fin.open) return;
           const i = finDiscs.indexOf(document.activeElement);
@@ -2201,23 +2669,13 @@
         });
       }
 
-      // 下一項／完成測驗
+      // 下一關／完成測驗（最後一關）
       let finishing = false;
       function next() {
-        if (finishing || Fin.open) return;
-        if (T.index < T.items.length - 1) {
-          stopItemTimers(); // 切換時立刻停止計數／倒數；遮罩隨切換動畫淡出
-          T.index += 1;
-          renderSteps(); // 圓點狀態以 0.4s 過場切換
-          updatePrev();
-          // 右側標題、鏡頭中央圖示、定位框文字一起淡出淡入
-          swap(swapTargets(), renderItem, 1);
-          return;
-        }
-        openFinish();
+        goLap(1);
       }
 
-      // 送出結果：存紀錄、進入結果頁；assistiveDevice：步行時是否使用輔具
+      // 送出結果：存紀錄、進入結果頁；assistiveDevice：行走時是否使用輔具（true 是／false 否）
       function finish(assistiveDevice) {
         finishing = true;
         const now = new Date();
@@ -2358,9 +2816,9 @@
         // 「SPPB 測驗」；名稱已含「測驗」的不再重複（行走測驗）
         document.title = `建豐健康科技 - ${test.name.endsWith("測驗") ? test.name : test.name + " 測驗"}`;
         $("#stage").classList.toggle("is-single", T.items.length < 2);
+        initVoice(); // 語音切換（只有行走測驗）
         $("#stage").hidden = false;
         renderSubject();
-        renderSteps();
         renderItem();
 
         $("#homeBtn").addEventListener("click", goHome);
@@ -2369,6 +2827,7 @@
         $("#nextBtn").addEventListener("click", next);
         $("#prevBtn").addEventListener("click", prev);
         addEventListener("resize", fitStages); // 平衡小卡：右側欄高度不夠時縮小
+        addEventListener("resize", fitBalance); // 平衡遮罩：放不下時縮小腳位圖、秒數
         initFinish();
         document.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && dialogResolve) closeDialog(false);

@@ -10,15 +10,15 @@
 
 /* =========================================================
  * 風險切換示範（展示用；兩個結果頁共用）：頁首下方一排「低｜稍低｜中｜高｜危險」，只切換畫面，不寫回紀錄
- * DEMO_RISK_SWITCH：正式上線改成 false（整排不顯示）
+ * DEMO_RISK_SWITCH：跟著 js/kiosk-idle.js 的展示開關 KioskIdle.DEMO（正式上線改成 false 時整排不顯示，各頁的「模擬閒置」也一起消失）
  * DEMO.gait[i]、DEMO.sppb[i]：i = 0–4 依序為 低、稍低、中、高、危險
  *   SPPB：平衡三個站姿（秒；null = 沒有做）、步行速度 speed（cm/s，整數＝ 400 ÷ 走 4 公尺的秒數，與詳細報告 API 相同）、
  *         五次起坐（秒；null = 無法完成），各項分數依 SPPB 標準計分，總分 = 平衡＋步行＋起坐
  *         步行分數：速度超過 83 → 4、65–83 → 3、46–64 → 2、低於 46 → 1（五組都已核對）
- * 行走頁另外有「模擬閒置」按鈕（initDemoRisk 的 idle 選項）：直接出現一體機閒置提示，方便展示
+ * 兩個結果頁都有「模擬閒置」按鈕（initDemoRisk 的 idle 選項）：直接出現一體機閒置提示（KioskIdle.simulate），方便展示
  *   VIVIFRAIL、風險等級由頁面原本的規則從總分算出（與下表一致：12 D 低｜9 C 稍低｜7 C 中｜5 B 高｜2 A 危險）
  * ========================================================= */
-const DEMO_RISK_SWITCH = true;
+const DEMO_RISK_SWITCH = KioskIdle.DEMO;
 const DEMO = {
   gait: [{ riskLevel: 0 }, { riskLevel: 1 }, { riskLevel: 2 }, { riskLevel: 3 }, { riskLevel: 4 }],
   // 秒數用字串，照表格的寫法顯示（15.0 秒顯示「15.0」）；speed 是 cm/s 整數（原本的步行秒數 4.2、5.5、7.5、8.0、10.5 換算）
@@ -31,7 +31,7 @@ const DEMO = {
   ],
 };
 // 示範鈕：current = 目前等級（0–4）；onPick(level) 由各頁重畫；按鈕文字跟著語系（renderDemoRisk）
-// options.idle：最後面加「模擬閒置」按鈕（只有行走頁；和示範鈕一起由 DEMO_RISK_SWITCH 控制）
+// options.idle：最後面加「模擬閒置」按鈕（和示範鈕一起由 DEMO_RISK_SWITCH 控制）
 const DEMO_STATE = { level: 0, idle: false };
 function initDemoRisk(current, onPick, { idle = false } = {}) {
   const bar = $("#demoRisk");
@@ -43,8 +43,8 @@ function initDemoRisk(current, onPick, { idle = false } = {}) {
   bar.hidden = false;
   bar.addEventListener("click", (e) => {
     if (e.target.closest(".demo-idle")) {
-      // 等這次按下（含放開、click）的事件都結束，下一輪才出現提示：這一下不會把提示立刻關掉
-      setTimeout(simulateKioskIdle, 0);
+      // KioskIdle.simulate 等這次按下（含放開、click）的事件都結束，下一輪才出現提示：這一下不會把提示立刻關掉
+      KioskIdle.simulate();
       return;
     }
     const b = e.target.closest(".demo-btn");
@@ -228,7 +228,7 @@ function renderWho(subject, date) {
  *   from=kiosk（一體機測驗進入）：ti-home「回首頁」（res.home）→ kiosk.html（一體機歡迎頁；先清掉這次訪客／讀卡的暫存資料，同閒置自動返回）
  *   其他（網站地圖、報告頁）：ti-home「回首頁」（res.home）→ home.html（專家首頁）
  * aria-label 跟著文字與語系（切換語系時 labelHeader 重設）；res.homeKiosk（回到一體機）不再使用
- * from=kiosk 另外啟用閒置倒數（initKioskIdle） */
+ * from=kiosk 另外啟用閒置倒數（js/kiosk-idle.js 的 KioskIdle.start） */
 const HEADER = { from: "other" }; // "assess"｜"kiosk"｜"other"
 const HEADER_KIND = {
   assess: { icon: "ti-chevron-left", key: "res.back" },
@@ -258,199 +258,29 @@ function initHeader(testId, record, params) {
       location.href = "home.html";
     }
   });
-  if (HEADER.from === "kiosk") initKioskIdle(params);
+  // 閒置倒數：from=kiosk 才計時；其他情況只設定（「模擬閒置」示範鈕仍可叫出面板）
+  if (HEADER.from === "kiosk") KioskIdle.start(KIOSK_IDLE_OPTS);
+  else KioskIdle.setup(KIOSK_IDLE_OPTS);
 }
 
 /* =========================================================
- * 一體機結果頁的閒置提示（只有 from=kiosk 啟用；from=assess、沒有 from 完全不啟用；樣式在 css/result.css .ki-*）
- * 閒置 KIOSK_IDLE_MS（90 秒，與 kiosk-consent／kiosk-guest／kiosk-card 相同）→ 畫面正中央出現提示面板
- *   倒數圓環（進度環＋中間的數字，從 KIOSK_COUNTDOWN_S = 10 開始，每秒少一格，10 秒走完一圈）｜「秒後回到首頁」｜「輕觸畫面任一處，繼續查看」
- *   背後一層半透明遮罩；沒有按鈕
- * 提示出現時：手碰到螢幕任何地方（pointerdown、touchstart、滾輪、按鍵）→ 提示消失、重新計時
- *   這一下只用來關閉提示：遮罩接住事件並阻止往下傳（不會翻卡、開影片、觸發左上角按鈕或 QR 連結）；
- *   遮罩等這次觸碰結束（放開）才移除，背後的 #page 在提示期間設 inert
- * 倒數到 0：清掉這次的暫存資料，location.replace 回 kiosk.html（leaveKiosk）
- * 平常的操作（點擊、觸控、按鍵、滾輪、捲動）都會重新計時；捲動用 capture（輪播卡片、彈窗裡的捲動不會冒泡）
- * 推薦影片播放視窗開著時（VM.open）暫停計時，關掉後重新計時
- * 測試：網址加 &idle=秒數 取代 90 秒（例：result.html?from=kiosk&idle=5），倒數一樣是 10 秒
+ * 一體機結果頁的閒置倒數：共用元件 js/kiosk-idle.js（樣式 css/kiosk-idle.css），外觀和行為與之前相同
+ *   from=kiosk：閒置 90 秒 → 畫面正中央的倒數面板（10 秒）→ 倒數到 0 回 kiosk.html（leaveKiosk）
+ *   from=assess、沒有 from：不計時；「模擬閒置」示範鈕仍可叫出面板
+ *   推薦影片播放中暫停計時（KioskIdle.pause／resume）
+ *   測試：網址加 &idle=秒數 取代 90 秒（例：result.html?from=kiosk&idle=5），倒數一樣是 10 秒
  * 回首頁：和一體機同意頁、讀卡頁的閒置返回一樣，清掉 kf.kioskVisitor（訪客資料）、kf.kioskCard（讀卡資料）、
  *        kf.cardPending（插卡暫存）、kf.consent（同意紀錄）；kf.records.kiosk 是還沒上傳的紀錄，不清
  * ========================================================= */
-const KIOSK_IDLE_MS = 90000;
-const KIOSK_COUNTDOWN_S = 10;
 const KIOSK_HOME_URL = "kiosk.html";
 const KIOSK_CLEAR_KEYS = ["kf.kioskVisitor", "kf.kioskCard", "kf.cardPending", "kf.consent"];
-const KIOSK_FADE_MS = 300; // 提示淡入淡出（減少動態時直接顯示／隱藏）
-// shown：提示顯示中；closing：已經關閉、等這次觸碰結束再移除遮罩
-const KIDLE = { enabled: false, ms: KIOSK_IDLE_MS, timer: null, tick: null, safety: null, endAt: 0, shown: false, closing: false, removing: false, leaving: false, el: null };
-
-function initKioskIdle(params) {
-  const sec = Number(params.get("idle"));
-  KIDLE.ms = sec > 0 ? sec * 1000 : KIOSK_IDLE_MS;
-  KIDLE.enabled = true;
-  ["pointerdown", "keydown", "wheel", "touchstart"].forEach((type) => document.addEventListener(type, kioskIdleReset, { passive: true }));
-  document.addEventListener("scroll", kioskIdleReset, { capture: true, passive: true });
-  kioskIdleReset();
-}
-// 有操作：重新計時（提示顯示中、正在離開時不處理；影片播放中只停止計時）
-function kioskIdleReset() {
-  if (!KIDLE.enabled || KIDLE.shown || KIDLE.closing || KIDLE.leaving) return;
-  clearTimeout(KIDLE.timer);
-  KIDLE.timer = null;
-  if (VM.open) return;
-  KIDLE.timer = setTimeout(showKioskIdle, KIDLE.ms);
-}
-// 行走頁的「模擬閒置」示範鈕：不用等，直接出現提示（外觀、輕觸關閉、倒數到 0 回 kiosk.html 都和真的閒置一樣）
-// 不論有沒有 from=kiosk 都可以用；關閉後：from=kiosk 照常重新計時，其他（KIDLE.enabled 為 false）不計時
-function simulateKioskIdle() {
-  if (KIDLE.shown || KIDLE.closing || KIDLE.leaving || VM.open) return;
-  clearTimeout(KIDLE.timer);
-  KIDLE.timer = null;
-  showKioskIdle();
-}
-// 影片播放視窗打開：暫停計時（關閉時 closeVideoModal 呼叫 kioskIdleReset 重新計時）
-function kioskIdlePause() {
-  clearTimeout(KIDLE.timer);
-  KIDLE.timer = null;
-}
-
-// 提示（第一次顯示時建立）：遮罩在 body 最後，蓋住整個畫面
-function buildKioskIdle() {
-  const mask = document.createElement("div");
-  mask.className = "ki-mask";
-  mask.hidden = true;
-  mask.setAttribute("data-html2canvas-ignore", "");
-  mask.innerHTML = `
-    <div class="ki-panel" role="alert">
-      <span class="ki-sr"></span>
-      <span class="ki-ring" aria-hidden="true">
-        <svg viewBox="0 0 300 300" focusable="false">
-          <circle class="ki-ring-bg" cx="150" cy="150" r="143" />
-          <circle class="ki-ring-fg" cx="150" cy="150" r="143" pathLength="100" />
-        </svg>
-        <span class="ki-num"></span>
-      </span>
-      <span class="ki-body" aria-hidden="true"></span>
-      <span class="ki-hint" aria-hidden="true"><i class="ti ti-hand-finger" aria-hidden="true"></i><span></span></span>
-    </div>`;
-  document.body.append(mask);
-  // 接住這一下觸碰：只用來關閉提示，不往下傳（遮罩在最上層，事件的目標本來就是遮罩；這裡再阻止預設動作與冒泡）
-  const swallow = (e) => {
-    if (!KIDLE.shown && !KIDLE.closing) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (KIDLE.shown) hideKioskIdle();
-    if (e.type === "wheel") finishKioskIdle(); // 滾輪沒有「放開」，之後也不會有 click：淡出後就移除遮罩
-  };
-  mask.addEventListener("pointerdown", swallow);
-  mask.addEventListener("touchstart", swallow, { passive: false }); // 阻止預設：觸控不會再產生 click
-  mask.addEventListener("click", swallow);
-  mask.addEventListener("wheel", swallow, { passive: false });
-  // 放開（或取消）後才移除遮罩，這一下不會落到底下的元素
-  ["pointerup", "pointercancel", "touchend", "touchcancel"].forEach((type) =>
-    mask.addEventListener(type, (e) => {
-      if (!KIDLE.closing) return;
-      e.preventDefault();
-      e.stopPropagation();
-      finishKioskIdle();
-    }),
-  );
-  // 按鍵：捕獲階段最先處理，不讓頁面收到（不換卡、不觸發焦點所在的按鈕）；放開按鍵時也吞掉（空白鍵在放開時觸發按鈕）
-  addEventListener(
-    "keydown",
-    (e) => {
-      if (!KIDLE.shown && !KIDLE.closing) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (KIDLE.shown) hideKioskIdle();
-    },
-    true,
-  );
-  addEventListener(
-    "keyup",
-    (e) => {
-      if (!KIDLE.closing) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      finishKioskIdle();
-    },
-    true,
-  );
-  KIDLE.el = mask;
-}
-// 文字依語系（顯示時填入）；數字在圓環裡，res.idle.body 在下方，接在數字後面讀
-function renderKioskIdleText() {
-  const m = KIDLE.el;
-  m.querySelector(".ki-body").textContent = t("res.idle.body");
-  m.querySelector(".ki-hint span").textContent = t("res.idle.hint");
-  m.lang = AppI18n.lang;
-}
-// 剩餘秒數：數字＋進度環（pathLength 100；剩 n 秒 → 環還剩 n/10，每秒少一格，10 秒走完一圈）
-function setKioskIdleNum(n) {
-  KIDLE.el.querySelector(".ki-num").textContent = n;
-  KIDLE.el.querySelector(".ki-ring-fg").style.strokeDashoffset = String(100 - (100 * n) / KIOSK_COUNTDOWN_S);
-}
-
-function showKioskIdle() {
-  KIDLE.timer = null;
-  if (KIDLE.shown || KIDLE.closing || KIDLE.leaving || VM.open) return;
-  if (!KIDLE.el) buildKioskIdle();
-  const mask = KIDLE.el;
-  KIDLE.shown = true;
-  renderKioskIdleText();
-  setKioskIdleNum(KIOSK_COUNTDOWN_S); // 遮罩還是隱藏狀態：進度環直接回到滿圈，不播動畫
-  mask.hidden = false;
-  $("#page").inert = true; // 提示期間背後不能操作、不能聚焦
-  void mask.offsetWidth; // 讓淡入從頭開始
-  mask.classList.add("is-on");
-  // 讀螢幕：出現時唸一次整句（畫面上的數字、文字不朗讀；之後每秒換數字也不再朗讀）
-  const stop = /^(zh|ja)/.test(AppI18n.lang) ? "。" : ". ";
-  mask.querySelector(".ki-sr").textContent = `${KIOSK_COUNTDOWN_S} ${t("res.idle.body")}${stop}${t("res.idle.hint")}`;
-  // 用結束時間計算剩餘秒數（計時器延遲時也不會變慢）
-  KIDLE.endAt = Date.now() + KIOSK_COUNTDOWN_S * 1000;
-  let shown = KIOSK_COUNTDOWN_S;
-  KIDLE.tick = setInterval(() => {
-    const left = Math.max(0, Math.ceil((KIDLE.endAt - Date.now()) / 1000));
-    if (left !== shown) {
-      shown = left;
-      setKioskIdleNum(left);
-    }
-    if (left <= 0) leaveKiosk();
-  }, 200);
-}
-// 關閉提示（觸碰、滾輪、按鍵）：停止倒數、淡出；遮罩等這次觸碰結束才移除
-function hideKioskIdle() {
-  KIDLE.shown = false;
-  KIDLE.closing = true;
-  clearInterval(KIDLE.tick);
-  KIDLE.tick = null;
-  KIDLE.el.classList.remove("is-on");
-  // 觸碰、按鍵等放開時移除（finishKioskIdle）；沒收到放開時最晚 1 秒後也移除（保險）
-  clearTimeout(KIDLE.safety);
-  KIDLE.safety = setTimeout(finishKioskIdle, Math.max(REDUCED ? 0 : KIOSK_FADE_MS, 1000));
-}
-function finishKioskIdle() {
-  if (!KIDLE.closing || KIDLE.removing) return;
-  KIDLE.removing = true;
-  clearTimeout(KIDLE.safety);
-  // 淡出還沒結束：遮罩繼續接住事件（已經不顯示），淡出後再移除
-  const remove = () => {
-    KIDLE.closing = false;
-    KIDLE.removing = false;
-    KIDLE.el.hidden = true;
-    KIDLE.el.querySelector(".ki-sr").textContent = "";
-    $("#page").inert = false;
-    kioskIdleReset(); // 重新計時 90 秒
-  };
-  if (REDUCED) remove();
-  else setTimeout(remove, KIOSK_FADE_MS);
-}
+// 結果頁的提示文字：「輕觸畫面任一處，繼續查看」（其他頁是「繼續操作」）
+const KIOSK_IDLE_OPTS = { onLeave: leaveKiosk, hint: ["res.idle.hint", "輕觸畫面任一處，繼續查看"] };
+let kioskLeaving = false;
 // 回到一體機歡迎頁：清掉這次訪客／讀卡的暫存資料
 function leaveKiosk() {
-  if (KIDLE.leaving) return;
-  KIDLE.leaving = true;
-  clearTimeout(KIDLE.timer);
-  clearInterval(KIDLE.tick);
+  if (kioskLeaving) return;
+  kioskLeaving = true;
   KIOSK_CLEAR_KEYS.forEach((key) => {
     try {
       sessionStorage.removeItem(key);
@@ -458,6 +288,7 @@ function leaveKiosk() {
   });
   location.replace(KIOSK_HOME_URL);
 }
+addEventListener("pageshow", (e) => e.persisted && (kioskLeaving = false));
 
 /* 報告 QR Code 小卡：只有「點一下」（按下到放開移動不超過 8px）才開啟詳細報告；拖曳時取消這次點擊 */
 function initQrLink(qrSrc, detailUrl) {
@@ -666,7 +497,7 @@ function renderVideoCard(card) {
  * 影片播放視窗：全螢幕遮罩｜標題列（「推薦影片」＋「關閉」）｜16:9 播放器（youtube-nocookie，自動播放）｜下方小字
  * 關閉：「關閉」按鈕、點遮罩的深色區域（播放器以外）、Esc → 移除 iframe（影片完全停止），焦點回到影片卡
  * 開啟期間：背後的 #page 設 inert（不能捲動、換卡、取得焦點），焦點只在視窗內（前後各一個哨兵把 Tab 繞回來）
- * 一體機結果頁的閒置倒數（from=kiosk）：開著時暫停計時（kioskIdlePause），關閉後重新計時（kioskIdleReset）
+ * 一體機結果頁的閒置倒數：開著時暫停計時（KioskIdle.pause），關閉後重新計時（KioskIdle.resume）
  * ========================================================= */
 const VM = { root: null, open: false };
 function buildVideoModal() {
@@ -720,7 +551,7 @@ function openVideoModal() {
   root.querySelector(".vm-player").replaceChildren(f);
   root.hidden = false;
   VM.open = true;
-  kioskIdlePause(); // 一體機閒置倒數：播放中暫停計時
+  KioskIdle.pause(); // 一體機閒置倒數：播放中暫停計時
   document.body.classList.add("vm-open");
   $("#page").inert = true;
   root.querySelector(".vm-close").focus();
@@ -731,7 +562,7 @@ function closeVideoModal() {
   root.querySelector(".vm-player").replaceChildren(); // 移除 iframe：影片完全停止
   root.hidden = true;
   VM.open = false;
-  kioskIdleReset(); // 一體機閒置倒數：關閉後重新計時
+  KioskIdle.resume(); // 一體機閒置倒數：關閉後重新計時
   document.body.classList.remove("vm-open");
   $("#page").inert = false;
   VIDEO_CARD.card?.querySelector(".vd-hit")?.focus({ preventScroll: true }); // 回到原本那張卡

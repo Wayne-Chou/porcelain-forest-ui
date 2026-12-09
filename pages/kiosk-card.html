@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="zh-Hant">
   <head>
+    <!-- 一體機閒置倒數（共用：成功、失敗畫面閒置 90 秒出現倒數面板，到 0 回歡迎頁；讀取中不計時） -->
+    <link rel="stylesheet" href="../css/kiosk-idle.css" />
+    <script src="../js/kiosk-idle.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -144,10 +147,28 @@
         white-space: nowrap;
       }
 
-      /* 展示用按鈕：虛線框、淡黃銅底，刻意和正式按鈕不同（正式上線 DEMO_TOOLS = false 時不顯示） */
+      /* 展示用按鈕：虛線框、淡黃銅底，刻意和正式按鈕不同（正式上線 KioskIdle.DEMO = false 時不顯示）
+       * 模擬成功｜模擬失敗｜模擬拔卡，分隔線後是模擬閒置；放不下時換行（靠右） */
       .demo {
         display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
         gap: calc(12 * var(--u));
+      }
+      .demo-group {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
+      }
+      .demo-sep {
+        flex: none;
+        width: 2px;
+        height: calc(40 * var(--u));
+        min-height: 24px;
+        margin: 0 calc(4 * var(--u));
+        background: var(--line);
       }
       .demo-btn {
         display: inline-flex;
@@ -170,6 +191,21 @@
       .demo-btn:disabled {
         opacity: 0.4;
         cursor: not-allowed;
+      }
+      /* 窄螢幕：展示按鈕只顯示圖示（aria-label 保留完整文字） */
+      @media (max-width: 599px) {
+        .demo,
+        .demo-group {
+          gap: 6px;
+        }
+        .demo-btn {
+          width: 44px;
+          padding: 0;
+          justify-content: center;
+        }
+        .demo-btn span {
+          display: none;
+        }
       }
 
       /* ===== 中央大卡片 ===== */
@@ -348,6 +384,23 @@
         flex: none;
         color: var(--brass-light);
         font-size: calc(72 * var(--u));
+      }
+      /* 卡片還在讀卡機：健保卡圖示輕微脈動（減少動態時不動） */
+      .take:not(.is-out) > .ti {
+        animation: take-pulse 1.6s ease-in-out infinite;
+      }
+      @keyframes take-pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.08);
+        }
+      }
+      /* 卡片已取出：圖示換成打勾、不再發光 */
+      .take.is-out {
+        animation: none;
       }
       .take-title {
         display: block;
@@ -621,13 +674,39 @@
       .btn-primary .ti {
         color: var(--brass-light);
       }
+      /* 開始測驗：健保卡還在讀卡機時停用（看得出不能按：變淡、游標 not-allowed、aria-disabled） */
+      .btn-primary[aria-disabled="true"] {
+        opacity: 0.45;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+      .btn-primary[aria-disabled="true"]:active {
+        transform: none;
+      }
+      /* 提示「請先取出健保卡」：開始測驗下方，拔卡後消失 */
+      .start-hint {
+        grid-column: 2;
+        margin: calc(-8 * var(--u)) 0 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(8 * var(--u));
+        font-size: max(18px, calc(26 * var(--u)));
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--brass-text);
+      }
+      .start-hint[hidden] {
+        display: none;
+      }
 
       /* ===== 減少動態：直接切換；發光、進度環、圓點都靜止 ===== */
       @media (prefers-reduced-motion: reduce) {
         .state.is-on,
         .reading-icon::after,
         .dots span,
-        .take {
+        .take,
+        .take > .ti {
           animation: none;
         }
         .dots span {
@@ -659,8 +738,12 @@
           <span class="brand-name serif">建豐健康科技</span>
         </div>
         <div class="demo" id="demo">
-          <button class="demo-btn" type="button" data-demo="ok"><i class="ti ti-circle-check" aria-hidden="true"></i>模擬成功</button>
-          <button class="demo-btn" type="button" data-demo="fail"><i class="ti ti-alert-circle" aria-hidden="true"></i>模擬失敗</button>
+          <button class="demo-btn" type="button" data-demo="ok" aria-label="模擬成功"><i class="ti ti-circle-check" aria-hidden="true"></i><span>模擬成功</span></button>
+          <button class="demo-btn" type="button" data-demo="fail" aria-label="模擬失敗"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>模擬失敗</span></button>
+          <!-- 模擬拔卡：只有讀取成功、卡片還在時可以按（觸發 onCardRemoved） -->
+          <button class="demo-btn" type="button" data-demo="remove" aria-label="模擬拔卡"><i class="ti ti-id-off" aria-hidden="true"></i><span>模擬拔卡</span></button>
+          <!-- 模擬閒置：成功、失敗畫面都可以按；讀取中停用。分隔線和按鈕是同一組，放不下時一起換到下一行 -->
+          <span class="demo-group"><span class="demo-sep" aria-hidden="true"></span><button class="demo-btn" type="button" data-demo="idle" aria-label="模擬閒置"><i class="ti ti-hourglass" aria-hidden="true"></i><span>模擬閒置</span></button></span>
         </div>
       </header>
 
@@ -679,14 +762,15 @@
             <div class="head-icon" aria-hidden="true"><i class="ti ti-circle-check-filled"></i></div>
             <div>
               <h1 class="state-title serif">讀取成功</h1>
-              <p class="state-sub">可以開始測驗了</p>
+              <p class="state-sub" id="okSub">請取出健保卡</p>
             </div>
           </div>
-          <div class="take">
-            <i class="ti ti-id" aria-hidden="true"></i>
+          <!-- 取卡區：卡片還在 →「請取回您的健保卡」；拔卡後（onCardRemoved）→「已取出健保卡」 -->
+          <div class="take" id="take">
+            <i class="ti ti-id" id="takeIcon" aria-hidden="true"></i>
             <div>
-              <span class="take-title serif">請取回您的健保卡</span>
-              <span class="take-sub">讀卡機在螢幕下方</span>
+              <span class="take-title serif" id="takeTitle">請取回您的健保卡</span>
+              <span class="take-sub" id="takeSub">讀卡機在螢幕下方</span>
             </div>
           </div>
           <!-- 手機號碼（選填）：不用 input，避免觸發系統鍵盤 -->
@@ -700,7 +784,8 @@
           </div>
           <div class="btns">
             <button class="btn btn-ghost" type="button" data-act="back"><i class="ti ti-arrow-left" aria-hidden="true"></i>返回</button>
-            <button class="btn btn-primary" type="button" data-act="start"><i class="ti ti-walk" aria-hidden="true"></i>開始測驗</button>
+            <button class="btn btn-primary" type="button" data-act="start" id="startBtn" aria-disabled="true" aria-describedby="startHint"><i class="ti ti-walk" aria-hidden="true"></i>開始測驗</button>
+            <p class="start-hint" id="startHint"><i class="ti ti-info-circle" aria-hidden="true"></i>請先取出健保卡</p>
           </div>
         </div>
 
@@ -733,13 +818,12 @@
       /* =========================================================
        * 設定
        * ========================================================= */
-      // 展示用按鈕「模擬成功／模擬失敗」（右上角）；正式上線改為 false，按鈕完全不顯示
-      const DEMO_TOOLS = true;
+      // 展示用按鈕「模擬成功／模擬失敗／模擬拔卡／模擬閒置」（右上角）：跟著 js/kiosk-idle.js 的展示開關（正式上線改為 false，按鈕完全不顯示）
+      const DEMO_TOOLS = KioskIdle.DEMO;
       // 模擬讀卡資料（之後改成讀卡機服務回傳的資料）
       const DEMO_CARD = { name: "王小明", gender: "男", birth: { rocYear: 50, month: 3, day: 15 }, id: "A123456789" };
       const SIM_READ_MS = 2500; // 模擬：讀取需要的時間
       const READ_TIMEOUT_MS = 15000; // 讀取逾時：15 秒都沒有結果就當作讀取失敗
-      const IDLE_MS = 90000; // 成功、失敗畫面閒置多久自動回到 kiosk.html（讀取中不計）
       const HOME_URL = "kiosk.html";
       const GUEST_URL = "kiosk-guest.html";
       const TEST_URL = "assess.html?test=gait&kiosk=1&src=card";
@@ -789,16 +873,48 @@
       /* ===== 狀態切換 ===== */
       let state = "";
       let card = null; // 讀到的卡片資料
+      let cardIn = false; // 讀取成功後，健保卡還在讀卡機裡（拔卡前不能開始測驗）
       function show(next) {
         state = next;
         const id = { reading: "#stReading", ok: "#stOk", fail: "#stFail" }[next];
         document.querySelectorAll(".state").forEach((el) => el.classList.toggle("is-on", el === $(id)));
-        // 展示用按鈕：讀取中停用，避免連點
-        document.querySelectorAll("[data-demo]").forEach((b) => (b.disabled = next === "reading"));
+        if (next === "ok") cardIn = true; // 剛讀取成功：卡片一定還在讀卡機裡
+        renderCardIn();
         document.title = `建豐健康科技 - ${{ reading: "讀取健保卡", ok: "讀取成功", fail: "讀取失敗" }[next]}`;
-        if (next === "reading") stopIdle();
-        else resetIdle();
+        // 閒置：讀取中不計時；成功（拔卡前後都一樣）、失敗畫面照常計時
+        if (next === "reading") KioskIdle.pause();
+        else KioskIdle.resume();
       }
+      // 展示用按鈕：讀取中全部停用（避免連點）；模擬拔卡只有讀取成功、卡片還在時可以按
+      function renderDemo() {
+        document.querySelectorAll("[data-demo]").forEach((b) => {
+          b.disabled = state === "reading" || (b.dataset.demo === "remove" && !(state === "ok" && cardIn));
+        });
+      }
+      // 讀取成功畫面依卡片是否還在讀卡機：取卡區、頁首副標、開始測驗（停用＋提示）
+      function renderCardIn() {
+        const out = !cardIn;
+        $("#take").classList.toggle("is-out", out);
+        $("#takeIcon").className = `ti ${out ? "ti-circle-check" : "ti-id"}`;
+        $("#takeTitle").textContent = out ? "已取出健保卡" : "請取回您的健保卡";
+        $("#takeSub").textContent = out ? "可以開始測驗了" : "讀卡機在螢幕下方";
+        $("#okSub").textContent = out ? "可以開始測驗了" : "請取出健保卡";
+        $("#startBtn").setAttribute("aria-disabled", String(!out));
+        $("#startHint").hidden = out;
+        renderDemo();
+      }
+
+      /* =========================================================
+       * 拔卡：讀卡機服務偵測到健保卡被取出時呼叫（讀取成功、卡片還在時才有作用）
+       * TODO：之後接讀卡機服務的拔卡事件（例如讀卡機服務呼叫 window.onCardRemoved()）
+       * 目前由展示按鈕「模擬拔卡」觸發
+       * ========================================================= */
+      function onCardRemoved() {
+        if (state !== "ok" || !cardIn) return;
+        cardIn = false;
+        renderCardIn();
+      }
+      window.onCardRemoved = onCardRemoved;
 
       /* =========================================================
        * 讀卡：目前為模擬（約 2.5 秒後回傳插卡暫存的資料，沒有才用 DEMO_CARD；?card=fail 時第一次失敗）
@@ -901,8 +1017,7 @@
         field.addEventListener("keydown", (e) => {
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
-          e.stopPropagation(); // 同一次按鍵不要再傳給鍵盤的「Enter＝完成」
-          resetIdle();
+          e.stopPropagation(); // 同一次按鍵不要再傳給鍵盤的「Enter＝完成」（閒置計時由 js/kiosk-idle.js 在 document 上重新開始，這裡不用處理）
           openPad();
         });
 
@@ -953,7 +1068,7 @@
         location.href = HOME_URL;
       }
       function startTest() {
-        if (!card) return;
+        if (!card || cardIn) return; // 健保卡還在讀卡機：按鈕停用（提示「請先取出健保卡」）
         if (!phoneOk(phone)) return setPhoneError(true);
         // 身分證只存遮罩後的值
         store.save({
@@ -971,8 +1086,11 @@
         if (act === "back") goHome();
         else if (act === "start") startTest();
         const demo = e.target.closest("[data-demo]")?.dataset.demo;
-        if (demo && DEMO_TOOLS) startRead(demo); // 任何狀態：立刻回到讀取中，2.5 秒後進入指定結果
-        else if (act === "guest") {
+        if (demo && DEMO_TOOLS) {
+          if (demo === "idle") KioskIdle.simulate(); // 模擬閒置：等這一下結束才出現倒數面板
+          else if (demo === "remove") onCardRemoved(); // 模擬拔卡
+          else startRead(demo); // 模擬成功／失敗：立刻回到讀取中，2.5 秒後進入指定結果
+        } else if (act === "guest") {
           store.clear();
           pending.clear();
           resetPhone();
@@ -998,17 +1116,10 @@
       }
       window.onCardInserted = onCardInserted;
 
-      /* ===== 閒置：成功、失敗畫面 90 秒沒有操作就回到 kiosk.html（清除讀卡資料）；讀取中不計 ===== */
-      let idleTimer;
-      function stopIdle() {
-        clearTimeout(idleTimer);
-      }
-      function resetIdle() {
-        clearTimeout(idleTimer);
-        if (state === "reading") return;
-        idleTimer = setTimeout(goHome, IDLE_MS);
-      }
-      ["pointerdown", "keydown", "wheel", "touchstart"].forEach((t) => document.addEventListener(t, resetIdle, { passive: true }));
+      /* ===== 閒置：共用的 js/kiosk-idle.js
+       * 成功、失敗畫面 90 秒沒有操作 → 畫面正中央倒數 10 秒 → 到 0 才 goHome()（清除讀卡資料、回 kiosk.html）
+       * 讀取中不計時（show() 裡 KioskIdle.pause／resume）；倒數時輕觸任何地方就關閉並重新計時；測試：網址加 ?idle=秒數 ===== */
+      KioskIdle.start({ onLeave: goHome });
 
       if (!DEMO_TOOLS) $("#demo").remove(); // 正式上線：展示用按鈕完全不顯示
       initPhone();

@@ -32,10 +32,12 @@
     <script src="../js/confirm-dialog.js"></script>
     <script>
       // 回到一體機（首頁鍵、閒置自動返回、從結果頁回來）：清掉專家模式「聲明」的同意紀錄（js/expert-notice.js），下次進專家模式重新詢問
+      // 也清掉行走測驗的語音選擇（kf.voiceLang，assess.html）：下一位受測者回到預設「中文」
       (function () {
         const drop = () => {
           try {
             sessionStorage.removeItem("kf.expertNotice");
+            sessionStorage.removeItem("kf.voiceLang");
           } catch (e) {}
         };
         drop();

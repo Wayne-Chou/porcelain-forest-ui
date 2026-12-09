@@ -728,135 +728,7 @@ button {
   }
 }
 
-/* =========================================================
- * 一體機閒置提示（js/result-common.js；from=kiosk 的閒置、行走頁的「模擬閒置」）
- * 全螢幕遮罩（接住第一下觸碰，不往下傳）＋畫面正中央的提示面板：
- *   倒數圓環（直徑 300：進度環＋中間的數字）｜「秒後回到首頁」｜「輕觸畫面任一處，繼續查看」，三塊間距 32
- * 進度環：每秒少一格，10 秒剛好走完一圈（stroke-dashoffset 由 JS 依剩餘秒數設定，pathLength = 100）
- * 出現：面板從 0.92 倍放大淡入；消失：淡出。減少動態時不縮放、進度環沒有動畫，直接顯示
- * 窄螢幕依 --u 等比例縮小，最小字級：數字 64px、「秒後回到首頁」20px、提示 16px
- * ========================================================= */
-.ki-mask {
-  position: fixed;
-  inset: 0;
-  z-index: 700; /* 蓋過頁首、卡片、底部列與 toast */
-  display: grid;
-  place-items: center;
-  padding: calc(40 * var(--u));
-  background: rgba(26, 36, 32, 0.45);
-  opacity: 0;
-  transition: opacity 0.3s var(--ease-out);
-  touch-action: none;
-  cursor: pointer;
-}
-.ki-mask[hidden] {
-  display: none;
-}
-.ki-mask.is-on {
-  opacity: 1;
-}
-.ki-panel {
-  box-sizing: border-box;
-  max-width: calc(100vw - 80 * var(--u));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: max(12px, calc(32 * var(--u)));
-  padding: max(24px, calc(64 * var(--u)));
-  border-radius: max(20px, calc(48 * var(--u)));
-  background: #fffdf9;
-  border: 2px solid var(--line);
-  box-shadow: 0 calc(24 * var(--u)) calc(64 * var(--u)) rgba(26, 36, 32, 0.28);
-  color: var(--ink);
-  text-align: center;
-  transform: scale(0.92);
-  transition: transform 0.3s var(--ease-out);
-}
-.ki-mask.is-on .ki-panel {
-  transform: none;
-}
-/* 倒數圓環：直徑 300（最小 120px，數字 64px 放得下） */
-.ki-ring {
-  position: relative;
-  flex: none;
-  width: max(120px, calc(300 * var(--u)));
-  height: max(120px, calc(300 * var(--u)));
-  display: grid;
-  place-items: center;
-}
-.ki-ring svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg); /* 從正上方開始 */
-  overflow: visible;
-}
-/* 線寬 14：viewBox 300，跟著圓環等比例縮放 */
-.ki-ring circle {
-  fill: none;
-  stroke-width: 14;
-}
-.ki-ring-bg {
-  stroke: var(--line);
-}
-.ki-ring-fg {
-  stroke: var(--forest);
-  stroke-linecap: round;
-  stroke-dasharray: 100;
-  transition: stroke-dashoffset 0.4s var(--ease-out);
-}
-.ki-num {
-  position: relative;
-  font-family: var(--font-serif);
-  font-size: max(64px, calc(160 * var(--u)));
-  font-weight: 600;
-  line-height: 1;
-  color: var(--forest);
-  font-variant-numeric: tabular-nums;
-}
-.ki-body {
-  font-size: max(20px, calc(48 * var(--u)));
-  font-weight: 700;
-  line-height: 1.3;
-  text-wrap: balance;
-}
-/* 提示：圖示接在文字前面；放不下時平均換行（日文依詞組斷行） */
-.ki-hint {
-  font-size: max(16px, calc(32 * var(--u)));
-  line-height: 1.45;
-  color: var(--muted);
-  text-wrap: balance;
-}
-.ki-hint .ti {
-  margin-right: 0.3em;
-  font-size: 1.2em;
-  vertical-align: -0.15em;
-}
-.ki-mask:lang(ja) .ki-body,
-.ki-mask:lang(ja) .ki-hint {
-  word-break: auto-phrase;
-}
-/* 只給讀螢幕：出現時朗讀一次整句 */
-.ki-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ki-mask,
-  .ki-panel,
-  .ki-ring-fg {
-    transition: none;
-  }
-  .ki-panel {
-    transform: none;
-  }
-}
+/* 一體機閒置提示（.ki-*）：已搬到共用的 css/kiosk-idle.css（js/kiosk-idle.js） */
 
 /* =========================================================
  * 第 2 張：推薦商品（元件外觀在 css/recommend.css，這裡是卡片內的排版）
@@ -941,7 +813,7 @@ html:lang(en) .card > .rec-desc {
   border-width: 4px;
   transform: scale(1.08);
 }
-/* 模擬閒置（只有行走頁）：分隔線＋中性色按鈕，和風險鈕區分 */
+/* 模擬閒置（兩個結果頁；js/kiosk-idle.js 的 KioskIdle.simulate）：分隔線＋中性色按鈕，和風險鈕區分 */
 .demo-sep {
   flex: none;
   width: 2px;

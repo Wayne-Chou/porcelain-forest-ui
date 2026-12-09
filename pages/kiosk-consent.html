@@ -15,7 +15,10 @@
     <link rel="stylesheet" href="../css/app-i18n.css" />
     <!-- 金色菱形飾線（與設定頁共用） -->
     <link rel="stylesheet" href="../css/ornament.css" />
+    <!-- 一體機閒置倒數（共用：閒置 90 秒出現倒數面板，到 0 回歡迎頁） -->
+    <link rel="stylesheet" href="../css/kiosk-idle.css" />
     <script src="../js/app-i18n.js"></script>
+    <script src="../js/kiosk-idle.js"></script>
     <!-- 隱私權政策全文（法務文件，js/privacy-policy.js）：網址加上 ?v=APP_VERSION，更新內容後不會用到舊快取；
          用 document.write 同步載入，本頁程式執行時資料已經就緒 -->
     <script src="../js/version.js"></script>
@@ -101,6 +104,7 @@
         padding: calc(env(safe-area-inset-top) + 48 * var(--u)) calc(48 * var(--u)) calc(48 * var(--u));
       }
       .paper {
+        position: relative; /* 右上角的「模擬閒置」展示按鈕以這裡定位 */
         width: 100%;
         max-width: calc(936 * var(--u));
         min-height: 0;
@@ -113,6 +117,22 @@
       }
       .paper > * {
         flex: none;
+      }
+      /* 「模擬閒置」展示按鈕（js/kiosk-idle.js；KioskIdle.DEMO）：信箋右上角，比照健保卡頁的展示按鈕；不擋標題和條列 */
+      .paper > .kidle-demo {
+        position: absolute;
+        top: calc(12 * var(--u));
+        right: calc(16 * var(--u));
+      }
+      /* 窄螢幕：標題幾乎滿寬，信箋上方多留 40px 放按鈕 */
+      @media (max-width: 599px) {
+        .paper.has-demo {
+          padding-top: calc(48 * var(--u) + 40px);
+        }
+        .paper > .kidle-demo {
+          top: 8px;
+          right: 8px;
+        }
       }
 
       /* ① ② ③ 小標、標題、裝飾線 */
@@ -628,7 +648,7 @@
         <h1 class="title" id="title" data-i18n="consent.title">個人資料蒐集與檢測同意</h1>
         <div class="ornament" aria-hidden="true"><i></i></div>
 
-        <p class="intro" data-i18n="consent.intro">檢測前，請您先了解以下事項：</p>
+        <p class="intro" data-i18n="consent.intro">完成本次檢測，我們會：</p>
         <!-- 條列依 next 顯示（ITEMS）：沒用到的項目在啟動時移除；編號由 CSS counter 依剩下的項目自動產生 -->
         <ol class="items" id="items">
           <li data-item="collect"><span data-i18n="consent.item1">蒐集您的基本資料</span></li>
@@ -687,7 +707,6 @@
        * 設定
        * ========================================================= */
       const CONSENT_VERSION = "V1.0";
-      const IDLE_MS = 90000; // 閒置（沒有點擊、滾動、按鍵）多久自動回到一體機歡迎頁（與訪客頁、健保卡頁相同）
       const PRESS_MS = 200; // 印章按下後多久跳頁
       const HOME_URL = "kiosk.html"; // 一體機歡迎頁
       const NEXT_URL = { guest: "kiosk-guest.html", card: "kiosk-card.html" };
@@ -850,11 +869,16 @@
         });
       }
 
-      /* ===== 閒置 90 秒自動回到一體機歡迎頁 ===== */
-      let idleTimer;
-      function resetIdle() {
-        clearTimeout(idleTimer);
-        idleTimer = setTimeout(leave, IDLE_MS);
+      /* ===== 閒置：共用的 js/kiosk-idle.js（90 秒沒有操作 → 畫面正中央倒數 10 秒 → 到 0 才 leave()：清掉同意、插卡、訪客資料回歡迎頁）
+       * 倒數時輕觸任何地方就關閉並重新計時（那一下不會按到底下的按鈕）；測試：網址加 &idle=秒數 ===== */
+      function initIdle() {
+        KioskIdle.start({ onLeave: leave });
+        // 展示用「模擬閒置」：信箋右上角（KioskIdle.DEMO 關掉時不顯示）
+        const demo = KioskIdle.demoButton();
+        if (demo) {
+          $(".paper").prepend(demo);
+          $(".paper").classList.add("has-demo");
+        }
       }
 
       /* ===== 啟動 ===== */
@@ -872,17 +896,14 @@
         $("#agree").addEventListener("click", agree);
         renderPolicy();
         initPolicy();
-        ["pointerdown", "keydown", "wheel", "touchstart"].forEach((t) => document.addEventListener(t, resetIdle, { passive: true }));
-        document.addEventListener("scroll", resetIdle, { capture: true, passive: true }); // 彈窗內捲動不會冒泡，用 capture
-        resetIdle();
+        initIdle();
         // 從瀏覽器上一頁回來（頁面快取）：重新開始
         addEventListener("pageshow", (e) => {
           if (!e.persisted) return;
           going = false;
           drop("kf.consent");
           $("#agree").classList.remove("is-pressed");
-          togglePolicy(false);
-          resetIdle();
+          togglePolicy(false); // 閒置計時由 js/kiosk-idle.js 自己重新開始
         });
       }
     </script>

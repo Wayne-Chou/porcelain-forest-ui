@@ -105,17 +105,17 @@
 
       /* 測驗完成彈窗（assess.html） */
       "finish.title": "完成檢測",
-      "finish.question": "步行時\n是否使用輔具？",
-      "finish.no": "沒有",
-      "finish.yes": "有",
+      "finish.question": "行走時\n是否使用輔具？",
+      "finish.no": "否",
+      "finish.yes": "是",
       "finish.submit": "送出結果",
       "finish.retake": "重測",
-      "finish.hint": "請先選擇是否使用輔具",
+      "finish.hint": "請先回答是否使用輔具", // 「送出結果」下方，還沒回答時顯示
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - 個人資料蒐集與檢測同意",
       "consent.title": "個人資料蒐集與檢測同意",
-      "consent.intro": "檢測前，請您先了解以下事項：",
+      "consent.intro": "完成本次檢測，我們會：",
       "consent.item1": "蒐集您的基本資料",
       "consent.item2": "錄製行走畫面",
       "consent.item3": "使用 AI 分析步態與平衡",
@@ -141,6 +141,7 @@
       /* 一體機結果頁閒置提示（js/result-common.js）：圓圈裡是倒數數字，右邊 res.idle.body（接在數字後面讀）、下面 res.idle.hint */
       "res.idle.body": "秒後回到首頁",
       "res.idle.hint": "輕觸畫面任一處，繼續查看",
+      "kidle.hint": "輕觸畫面任一處，繼續操作", // 共用閒置倒數（js/kiosk-idle.js）：同意頁、訪客頁、健保卡頁的提示
       "res.report": "報告", // 不再使用（QR 說明只留 res.reportSub）
       "res.reportSub": "手機掃描看詳細內容",
       "res.reportAria.gait": "開啟行走測驗詳細報告",
@@ -288,16 +289,16 @@
       /* 測驗完成彈窗（assess.html） */
       "finish.title": "検査完了",
       "finish.question": "歩行時に補助具を\n使用しましたか？",
-      "finish.no": "なし",
-      "finish.yes": "あり",
+      "finish.no": "いいえ",
+      "finish.yes": "はい",
       "finish.submit": "結果を送信",
       "finish.retake": "やり直す",
-      "finish.hint": "補助具の使用有無を選択してください",
+      "finish.hint": "補助具を使用したかどうか、先にお答えください",
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - 個人情報の収集および検査への同意",
       "consent.title": "個人情報の収集および検査への同意",
-      "consent.intro": "検査の前に、以下の内容をご確認ください：",
+      "consent.intro": "本検査の実施にあたり、次のことを行います：",
       "consent.item1": "基本情報の収集",
       "consent.item2": "歩行の様子を録画",
       "consent.item3": "AIによる歩行とバランスの分析",
@@ -322,6 +323,7 @@
       "res.back": "対象者リスト",
       "res.idle.body": "秒後にホームへ戻ります",
       "res.idle.hint": "画面のどこかに触れると続けて見られます",
+      "kidle.hint": "画面のどこかに触れると操作を続けられます",
       "res.report": "レポート",
       "res.reportSub": "スマホで読み取って詳細を確認",
       "res.reportAria.gait": "歩行テストの詳細レポートを開く",
@@ -473,15 +475,15 @@
       "finish.yes": "Yes",
       "finish.submit": "Submit Results",
       "finish.retake": "Retake",
-      "finish.hint": "Please choose Yes or No first",
+      "finish.hint": "Please answer Yes or No first",
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - Consent to Data Collection and Testing",
       "consent.title": "Consent to Data Collection and Testing",
-      "consent.intro": "Before the test, please note the following:",
+      "consent.intro": "To complete this test, we will:",
       "consent.item1": "Collect your basic information",
       "consent.item2": "Record video of your walking",
-      "consent.item3": "AI analysis of gait and balance",
+      "consent.item3": "Use AI to analyze gait and balance",
       "consent.item4": "Generate a fall risk assessment",
       "consent.note": "* Results are for health reference only and are not a medical diagnosis.",
       "consent.attach": "Attachment",
@@ -503,6 +505,7 @@
       "res.back": "Subject list",
       "res.idle.body": "seconds until returning home",
       "res.idle.hint": "Touch anywhere to keep viewing",
+      "kidle.hint": "Touch anywhere to continue",
       "res.report": "Report",
       "res.reportSub": "Scan for full details",
       "res.reportAria.gait": "Open the detailed walking test report",

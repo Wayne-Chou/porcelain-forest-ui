@@ -1127,18 +1127,10 @@
       .rec-test i {
         font-size: 1.2em;
       }
-      .rec-test .s-tag {
-        margin-left: calc(4 * var(--u));
-        font-weight: 700;
-      }
-      /* 窄螢幕（手機）：日期膠囊可換行；紀錄列的「重測」標籤可換到下一行，避免和「鑑測結果」重疊 */
+      /* 窄螢幕（手機）：日期膠囊可換行（手機版面另外收進日曆鈕，見下方） */
       @media (max-width: 599px) {
         .chips {
           flex-wrap: wrap;
-        }
-        .rec-test {
-          flex-wrap: wrap;
-          row-gap: 2px;
         }
       }
 
@@ -1444,7 +1436,7 @@
                   class="search-input"
                   id="searchInput"
                   type="search"
-                  placeholder="搜尋姓名或編號"
+                  placeholder="搜尋姓名"
                   autocomplete="off"
                   autocorrect="off"
                   spellcheck="false"
@@ -1661,6 +1653,7 @@
         // TODO：之後改成依 field 從 API 取得名單，例如 fetch(`/api/fields/${field.id}/subjects`)
         // birth：西元 "YYYY-MM-DD"；code：現場新增的人為 null
         // source："import" 後台匯入／"onsite" 現場新增；done：{ 測驗 id: 完成時間 }
+        // code（編號）保留在資料裡，但紀錄列不顯示、搜尋不比對；之後要顯示再打開（recRowHTML 的 meta、matchQuery）
         subjects: [
           {
             id: "s001",
@@ -1703,7 +1696,7 @@
         // 鑑測紀錄（假資料）：{ id, subjectId, test, date, time, retest, riskLevel }
         // riskLevel：行走測驗的風險等級 0–4（低／稍低／中／高／危險）；沒有時結果頁預設 1（稍低風險）
         // date 依今天往前推算；今天這 12 筆與 roster.html 已完成 SPPB 的人員和時間相同
-        // retest：同一個人同一天同一項測驗的第二次
+        // retest：同一個人同一天同一項測驗的第二次（保留在資料裡，但紀錄列不顯示「重測」標籤、讀屏也不唸；之後要顯示再打開 recRowHTML）
         // 假資料階段：同一份紀錄套用到每個場域
         // TODO：之後改成依場域從 API 取得，例如 fetch(`/api/fields/${field.id}/records`)
         records: [
@@ -1974,7 +1967,7 @@
       }
       const inRange = (r, b) => !b || (r.date >= b.start && r.date <= b.end);
       function matchQuery(r, terms) {
-        const text = norm(`${r.subject.name} ${r.subject.code || ""}`); // 沒有編號只比對姓名
+        const text = norm(r.subject.name); // 只比對姓名（編號不顯示，也不搜尋）
         return terms.every((t) => text.includes(t));
       }
 
@@ -2001,20 +1994,19 @@
       function recRowHTML(r, terms) {
         const s = r.subject;
         const t = testById.get(r.test);
-        // 有編號：「A012 · 78 歲 · 男」；沒有編號：「78 歲 · 男」
-        const meta = `${s.code ? `${highlight(s.code, terms)} · ` : ""}${subjectAge(s)} 歲 · ${esc(s.gender)}`;
-        const retest = r.retest ? '<span class="s-tag">重測</span>' : "";
+        // 「78 歲 · 女」：不顯示編號（s.code 保留；之後要顯示時改回 `${s.code ? `${highlight(s.code, terms)} · ` : ""}` 開頭）
+        const meta = `${subjectAge(s)} 歲 · ${esc(s.gender)}`;
         return `
-      <a class="srow rec-row" data-id="${esc(r.id)}" href="${esc(resultUrl(r))}" aria-label="查看 ${esc(s.name)} ${esc(t.name)}${r.retest ? "（重測）" : ""} 鑑測結果">
+      <a class="srow rec-row" data-id="${esc(r.id)}" href="${esc(resultUrl(r))}" aria-label="查看 ${esc(s.name)} ${esc(t.name)} 鑑測結果">
         <span class="avatar serif">${esc(s.name.slice(0, 1))}</span>
         <span class="s-main">
           <span class="s-name">${highlight(s.name, terms)}</span>
           <span class="s-meta"><span class="s-meta-text">${meta}</span></span>
-          <span class="rec-test"><i class="ti ${t.icon}"></i>${esc(t.name)} · ${esc(r.time)}${retest}</span>
+          <span class="rec-test"><i class="ti ${t.icon}"></i>${esc(t.name)} · ${esc(r.time)}</span>
         </span>
         <span class="rec-side">
           <span class="rec-kind"><i class="ti ${t.icon}"></i>${esc(SHORT[r.test] || t.name)}</span>
-          <span class="rec-time">${retest}${esc(r.time)}</span>
+          <span class="rec-time">${esc(r.time)}</span>
         </span>
         <span class="btn-edit">鑑測結果<i class="ti ti-chevron-right"></i></span>
         <i class="ti ti-chevron-right rec-chev"></i>
