@@ -23,6 +23,10 @@
     <!-- 平衡三種站姿：名稱讀 js/risk.js 的 sppbTerm（與結果頁、詳細頁共用）；腳位圖示 js/foot-icons.js -->
     <script src="../js/risk.js"></script>
     <script src="../js/foot-icons.js"></script>
+    <!-- 起坐示範動畫（右側欄，只有起坐項目顯示） -->
+    <script src="../js/sit-stand-figure.js"></script>
+    <!-- 行走示範動畫（右側欄，SPPB 步行、行走測驗都顯示） -->
+    <script src="../js/walk-figure.js"></script>
     <!-- 多語系：測驗完成彈窗 -->
     <link rel="stylesheet" href="../css/app-i18n.css" />
     <script src="../js/app-i18n.js"></script>
@@ -706,6 +710,189 @@
         background: var(--brass);
       }
       /* 右側欄：平衡三關小卡（只有平衡項目顯示；放在項目標題下方） */
+      /* 右側欄：起坐示範動畫（只有起坐項目顯示；放在項目標題下方，和平衡三關小卡同一個位置）
+       * 佔用項目標題和「下一項」之間的空間，動畫＋說明在裡面垂直置中；動畫高 260，空間不夠時等比例縮小（最低 100） */
+      .sit-demo {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        margin: calc(24 * var(--u)) 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: calc(14 * var(--u));
+      }
+      .sit-demo[hidden] {
+        display: none;
+      }
+      /* 側面／正面切換：兩段式膠囊（選中的一段 --forest），高度最小 44px */
+      .sf-toggle {
+        flex: none;
+        width: 100%;
+        display: flex;
+        gap: 4px;
+        padding: 3px;
+        border-radius: 999px;
+        background: var(--card);
+        border: 2px solid var(--line);
+      }
+      .sf-toggle button {
+        flex: 1;
+        min-height: 44px;
+        height: calc(56 * var(--u));
+        padding: 0 calc(8 * var(--u));
+        border-radius: 999px;
+        font-size: max(16px, calc(24 * var(--u)));
+        font-weight: 700;
+        color: var(--ink);
+        background: transparent;
+        white-space: nowrap;
+        transition:
+          background 0.2s,
+          color 0.2s;
+      }
+      .sf-toggle button[aria-checked="true"] {
+        background: var(--forest);
+        color: var(--on-forest);
+      }
+      .sf-toggle button:focus-visible {
+        outline: 3px solid var(--brass);
+        outline-offset: 2px;
+      }
+      /* 兩張 SVG（側面、正面）疊在一起：切換時交叉淡入淡出 0.25 秒 */
+      .sf-stage {
+        position: relative;
+        flex: 0 1 calc(260 * var(--u));
+        min-height: calc(100 * var(--u));
+        width: 100%;
+      }
+      .sit-figure {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+      .sit-figure.is-on {
+        opacity: 1;
+      }
+      /* 行走示範：兩張 SVG（側面 180 × 132、正面 180 × 182）疊在 #walkStage，切換時交叉淡入淡出 0.25 秒
+       * 區塊高度依較高的正面（右側欄寬度下約 174）；空間不夠時等比例縮小 */
+      .wf-stage {
+        flex: 0 1 calc(174 * var(--u));
+        min-height: calc(80 * var(--u));
+      }
+      .walk-figure {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+      .walk-figure.is-on {
+        opacity: 1;
+      }
+      /* 正面的步道：梯形兩條邊線（--line）＋很淡的橫向分隔線 */
+      .wf-road line {
+        stroke: var(--line);
+        stroke-width: 2.5;
+        stroke-linecap: round;
+      }
+      .wf-road .wf-road-tick {
+        stroke-width: 1.5;
+        opacity: 0.55;
+      }
+      .wf-ground {
+        stroke: var(--line);
+        stroke-width: 3;
+        stroke-linecap: round;
+      }
+      .wf-mark {
+        stroke-width: 4;
+        stroke-linecap: round;
+      }
+      .wf-start {
+        stroke: var(--muted);
+      }
+      .wf-end {
+        stroke: var(--brass);
+      }
+      .wf-label {
+        fill: var(--muted);
+        font-size: 23px; /* viewBox 單位：右側欄寬度下約 22 單位 */
+        font-weight: 700;
+      }
+      .wf-body {
+        fill: none;
+        stroke: var(--forest);
+        stroke-width: 7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .wf-body circle {
+        fill: var(--forest);
+        stroke: none;
+      }
+      .wf-far {
+        opacity: 0.55; /* 遠側的手腳 */
+      }
+      .wf-arrow {
+        fill: none;
+        stroke: var(--muted);
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 6 6;
+      }
+      .wf-arrow path {
+        stroke-dasharray: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sit-figure,
+        .walk-figure,
+        .sf-toggle button {
+          transition: none;
+        }
+      }
+      .sf-ground {
+        stroke: var(--line);
+        stroke-width: 3;
+        stroke-linecap: round;
+      }
+      .sf-chair {
+        fill: none;
+        stroke: var(--line-soft);
+        stroke-width: 7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .sf-body {
+        fill: none;
+        stroke: var(--forest);
+        stroke-width: 10;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .sf-body circle {
+        fill: var(--forest);
+        stroke: none;
+      }
+      .sit-cap {
+        flex: none;
+        margin: 0;
+        font-size: max(14px, calc(24 * var(--u)));
+        line-height: 1.4;
+        color: var(--muted);
+        text-align: center;
+        text-wrap: balance;
+      }
       .bal-stages {
         flex: 0 0 auto;
         width: 100%;
@@ -1230,6 +1417,24 @@
         </div>
         <!-- 平衡三關小卡：只有平衡項目顯示（renderBalance()） -->
         <ol class="bal-stages" id="balStages" aria-label="平衡三關" hidden></ol>
+        <!-- 起坐示範動畫：只有起坐項目顯示（js/sit-stand-figure.js）；上方切換側面／正面，兩張 SVG 疊在 #sitStage -->
+        <div class="sit-demo" id="sitDemo" hidden>
+          <div class="sf-toggle" id="sitView" role="radiogroup" aria-label="示範角度">
+            <button type="button" role="radio" data-view="side" aria-checked="true">側面</button>
+            <button type="button" role="radio" data-view="front" aria-checked="false" tabindex="-1">正面</button>
+          </div>
+          <div class="sf-stage" id="sitStage"></div>
+          <p class="sit-cap" aria-hidden="true">雙手交叉搭肩，連續起坐 5 次</p>
+        </div>
+        <!-- 行走示範動畫：SPPB 步行、行走測驗（含一體機）顯示（js/walk-figure.js）；上方切換側面／正面，兩張 SVG 疊在 #walkStage -->
+        <div class="sit-demo walk-demo" id="walkDemo" hidden>
+          <div class="sf-toggle" id="walkView" role="radiogroup" aria-label="示範角度">
+            <button type="button" role="radio" data-view="side" aria-checked="true">側面</button>
+            <button type="button" role="radio" data-view="front" aria-checked="false" tabindex="-1">正面</button>
+          </div>
+          <div class="sf-stage wf-stage" id="walkStage"></div>
+          <p class="sit-cap" aria-hidden="true">以平常的速度，從起點走到終點</p>
+        </div>
 
         <div class="act next">
           <button class="round next-btn" id="nextBtn" type="button" aria-labelledby="nextLabel nextName">
@@ -1582,7 +1787,7 @@
           });
         });
       }
-      const swapTargets = () => [$("#itemHead"), $("#camIcon"), $("#targetLabel"), $("#camOv"), $("#balStages")];
+      const swapTargets = () => [$("#itemHead"), $("#camIcon"), $("#targetLabel"), $("#camOv"), $("#balStages"), $("#sitDemo"), $("#walkDemo")];
 
       // 上一項：上一個項目改回「目前」，原本的目前項目改回「未開始」
       function prev() {
@@ -1613,6 +1818,59 @@
        * 鏡頭畫面上的遮罩（起坐計數、平衡關卡共用 #camOv）
        * ========================================================= */
       const camera = document.querySelector(".camera");
+      // 起坐示範動畫（右側欄；js/sit-stand-figure.js）：進入起坐項目就從頭播放，按「開始測試」、計數遮罩出現都照常播放
+      // 側面／正面切換鈕（起坐、行走共用）：預設側面；選擇存在 sessionStorage 的 key，同一次使用中維持
+      // 兩段式 radiogroup：點擊或方向鍵切換；切換時動畫用同一個時鐘，位置和動作接續
+      const savedView = (key) => {
+        try {
+          return sessionStorage.getItem(key) === "front" ? "front" : "side";
+        } catch (e) {
+          return "side";
+        }
+      };
+      function initViewToggle(group, fig, key) {
+        const set = (view, focus = false) => {
+          fig.setView(view);
+          group.querySelectorAll("[role=radio]").forEach((b) => {
+            const on = b.dataset.view === fig.view;
+            b.setAttribute("aria-checked", String(on));
+            b.tabIndex = on ? 0 : -1; // 方向鍵在兩段之間移動（radiogroup）
+            if (on && focus) b.focus();
+          });
+          try {
+            sessionStorage.setItem(key, fig.view);
+          } catch (e) {}
+        };
+        group.addEventListener("click", (e) => {
+          const b = e.target.closest("[role=radio]");
+          if (b) set(b.dataset.view);
+        });
+        group.addEventListener("keydown", (e) => {
+          if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+          e.preventDefault();
+          set(fig.view === "side" ? "front" : "side", true);
+        });
+        set(fig.view);
+      }
+      const SIT_VIEW_KEY = "kf.sitDemoView";
+      const SitFig = SitStandFigure.create($("#sitStage"), {
+        labels: {
+          side: "示範動作（側面）：雙手交叉搭肩，從椅子上站起再坐下",
+          front: "示範動作（正面）：雙手交叉搭肩，從椅子上站起再坐下",
+        },
+        view: savedView(SIT_VIEW_KEY),
+      });
+      initViewToggle($("#sitView"), SitFig, SIT_VIEW_KEY);
+      // 行走示範動畫（右側欄；js/walk-figure.js）：SPPB 步行、行走測驗（含一體機）進入項目就從起點播放；角度另外記
+      const WALK_VIEW_KEY = "kf.walkDemoView";
+      const WalkFig = WalkFigure.create($("#walkStage"), {
+        labels: {
+          side: "示範動作（側面）：以平常的速度從起點走到終點",
+          front: "示範動作（正面）：以平常的速度從起點走到終點",
+        },
+        view: savedView(WALK_VIEW_KEY),
+      });
+      initViewToggle($("#walkView"), WalkFig, WALK_VIEW_KEY);
       // kind：null（不顯示）／"chair"／"balance"
       function showOverlay(kind) {
         $("#camOv").hidden = !kind;
@@ -1699,7 +1957,7 @@
       }
 
       /* =========================================================
-       * 平衡：三關（並排站立 → 半前後站立 → 前後站立），每關維持 hold 秒
+       * 平衡：三關（並排站立 → 半並排站立 → 直線站立），每關維持 hold 秒
        * 進入平衡：第 1 關、倒數停在 hold；按「開始測試」開始倒數
        * 倒數到 00 → balanceStageResult() → 該關完成，顯示 1 秒「完成」→ 自動進入下一關並開始倒數
        * 目前沒有偵測：倒數照實際秒數跑（DEMO_BALANCE_SPEED 改成 5 就是 5 倍速，方便測試）
@@ -1747,7 +2005,7 @@
         balanceStageResult(Bal.stage, { held: st.hold, passed: true });
       }
       /* 一關的結果：之後給偵測呼叫
-       * TODO：依 SPPB 規則，並排站立未滿 10 秒時不進行後兩關；半前後站立未滿 10 秒時不進行前後站立
+       * TODO：依 SPPB 規則，並排站立未滿 10 秒時不進行後兩關；半並排站立未滿 10 秒時不進行直線站立
        *       這次先不實作失敗流程（目前一律視為完成、進入下一關） */
       function balanceStageResult(index, { held, passed }) {
         if (index !== Bal.stage || Bal.phase !== "run") return;
@@ -1827,12 +2085,20 @@
         stopChairDemo();
         stopBalance();
       }
-      // renderItem() 時呼叫：起坐回到未開始（遮罩按「開始測試」才出現）；平衡從第 1 關重新開始；步行不顯示遮罩
+      // renderItem() 時呼叫：起坐回到未開始（遮罩按「開始測試」才出現）、示範動畫從頭播放；平衡從第 1 關重新開始；步行不顯示遮罩
       function applyItemView(it) {
         stopItemTimers();
         Chair.shown = false;
         Chair.count = 0;
         $("#balStages").hidden = it.id !== "balance";
+        // 起坐示範動畫：起坐項目顯示並從頭播放；其他項目隱藏並停止（一體機、專家模式都一樣）
+        $("#sitDemo").hidden = it.id !== "chair";
+        if (it.id === "chair") SitFig.start();
+        else SitFig.stop();
+        // 行走示範動畫：SPPB 步行、行走測驗（id 都是 walk）顯示並從起點播放；其他項目隱藏並停止
+        $("#walkDemo").hidden = it.id !== "walk";
+        if (it.id === "walk") WalkFig.start();
+        else WalkFig.stop();
         if (it.id === "balance") {
           showOverlay("balance");
           resetBalance();

@@ -323,31 +323,39 @@
         align-items: center;
         gap: calc(8 * var(--u));
       }
-      /* 產出標籤不換行（並排後卡片變窄，避免「告」單獨掉到第二行） */
-      .test-card .no {
+      /* 時間「約 X 分鐘」：時鐘圖示＋文字，垂直置中；不換行（原本「產出｜報告名稱」那一行的位置和字級） */
+      .test-card .dur {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(10 * var(--u));
         white-space: nowrap;
         font-size: max(16px, calc(var(--fs-small) + calc(4 * var(--u))));
-        font-weight: 700;
-        color: var(--brass-text);
+        font-weight: 500;
+        line-height: 1.25;
+        color: var(--muted);
         transition: color 0.6s;
       }
-      .test-card .no em {
-        font-style: normal;
-        font-weight: 500;
-        color: var(--muted);
-        margin-right: calc(12 * var(--u));
-        padding-right: calc(12 * var(--u));
-        border-right: 2px solid var(--line-soft);
-        transition:
-          color 0.6s,
-          border-color 0.6s;
+      .test-card .dur i {
+        font-size: 1.15em;
       }
-      .test-card .top i {
+      /* 只給讀屏念的文字（測驗的完整名稱） */
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .test-card .top > i {
         font-size: max(16px, calc(var(--fs-body) * 2));
         color: var(--forest);
         transition: color 0.6s;
       }
-      /* 主標題：兩張卡同字級；放不下時只在 <wbr> 處換行（最多兩行），不截斷 */
+      /* 主標題：兩張卡同字級，都是兩行（斷行位置寫在名稱裡的 \n，畫面上是 <br>）；不截斷 */
       .test-card .name {
         margin-top: auto;
         padding-top: calc(24 * var(--u));
@@ -389,28 +397,12 @@
         font-size: 1.0588em;
       }
 
-      /* 日文、英文：名稱較長，縮小字級；「產出」那行可換行 */
+      /* 日文、英文：名稱較長，縮小字級 */
       html:lang(ja) .test-card .name {
         font-size: max(16px, calc(68 * var(--u)));
       }
       html:lang(en) .test-card .name {
         font-size: max(16px, calc(50 * var(--u)));
-      }
-      html:lang(ja) .test-card .no,
-      html:lang(en) .test-card .no {
-        display: flex;
-        align-items: center;
-        min-width: 0;
-        white-space: normal;
-        word-break: keep-all;
-        line-height: 1.25;
-      }
-      html:lang(ja) .test-card .no em,
-      html:lang(en) .test-card .no em {
-        flex: none;
-      }
-      html:lang(en) .test-card .no {
-        font-size: max(16px, var(--fs-small));
       }
       html:lang(en) .hero-date {
         letter-spacing: 0.02em;
@@ -433,14 +425,10 @@
         border-color: var(--forest);
         color: var(--on-forest);
       }
-      .test-card.is-active .no {
-        color: var(--brass);
+      .test-card.is-active .dur {
+        color: rgba(246, 241, 232, 0.88);
       }
-      .test-card.is-active .no em {
-        color: rgba(246, 241, 232, 0.75);
-        border-color: rgba(246, 241, 232, 0.35);
-      }
-      .test-card.is-active .top i {
+      .test-card.is-active .top > i {
         color: var(--brass);
       }
       .test-card.is-active .desc {
@@ -988,19 +976,22 @@
         tests: [
           {
             id: "sppb",
-            name: "簡易身體功能評估",
+            name: "簡易身體\n功能評估", // \n：斷行位置（畫面上兩行）
             desc: "SPPB",
-            output: "跌倒風險評估",
+            minutes: 2, // 首頁顯示「約 2 分鐘」
+            output: "跌倒風險評估", // 不再使用（首頁改顯示時間）
             icon: "ti-activity",
           },
           {
             id: "gait",
-            name: "行走測驗",
+            name: "行走\n測驗",
             desc: "步態分析",
-            output: "步速與步態報告",
+            minutes: 1,
+            output: "步速與步態報告", // 不再使用
             icon: "ti-walk",
           },
-          // { id: "grip", name: "握力測驗", desc: "上肢肌力", output: "握力評估", icon: "ti-hand-grab" },
+          // TODO：握力測驗的時間還沒定，打開前填 minutes
+          // { id: "grip", name: "握力\n測驗", desc: "上肢肌力", minutes: null, output: "握力評估", icon: "ti-hand-grab" },
         ],
 
 
@@ -1054,14 +1045,24 @@
         $("#heroTitle").innerHTML = `${greet}<br><span class="i18n-co" lang="zh-Hant">${CONFIG.unitName}</span>`;
       }
 
-      // 測驗卡文字：依語系（js/app-i18n.js 的 test.<id>.*），字典沒有的測驗用 CONFIG.tests 的中文；切換語系時不重建卡片
+      // 測驗名稱：用 \n 指定斷行位置；畫面上轉成 <br>（aria-hidden），讀屏唸隱藏的完整名稱（中日文直接相連、英文用空格）
+      const nameLines = (s) => String(s).split("\n");
+      const fullName = (s, lang) => nameLines(s).join(lang === "en" ? " " : "");
+
+      // 測驗卡文字：依語系（js/app-i18n.js 的 test.<id>.*、home.duration），字典沒有的測驗用 CONFIG.tests 的中文；切換語系時不重建卡片
       function renderTestTexts() {
         CONFIG.tests.forEach((test, i) => {
           const card = $("#testList").children[i];
-          const tx = (k) => (AppI18n.has(`test.${test.id}.${k}`) ? t(`test.${test.id}.${k}`) : test[k]);
-          card.querySelector("em").textContent = t("home.output");
+          const has = (k) => AppI18n.has(`test.${test.id}.${k}`);
+          const tx = (k) => (has(k) ? t(`test.${test.id}.${k}`) : test[k]);
+          const name = tx("name");
+          card.querySelector('[data-f="name"]').innerHTML =
+            `<span aria-hidden="true">${nameLines(name).join("<br>")}</span><span class="sr-only">${fullName(name, has("name") ? AppI18n.lang : "zh-TW")}</span>`;
+          card.querySelector('[data-f="desc"]').innerHTML = tx("desc");
+          // 時間「約 X 分鐘」：還沒設定 minutes 時保留位置、不顯示（兩張卡的標題才會對齊）
+          card.querySelector(".dur").style.visibility = test.minutes ? "" : "hidden";
+          card.querySelector('[data-f="dur"]').textContent = test.minutes ? t("home.duration", { m: test.minutes }) : "";
           card.querySelector('[data-f="start"]').textContent = t("home.start");
-          ["output", "name", "desc"].forEach((k) => (card.querySelector(`[data-f="${k}"]`).innerHTML = tx(k)));
         });
       }
       document.addEventListener("app:langchange", () => {
@@ -1077,7 +1078,7 @@
           .map(
             (t, i) => `
       <button class="test-card${i === 0 ? " is-active" : ""}" type="button" data-index="${i}" aria-pressed="${i === 0}">
-        <div class="top"><span class="no"><em></em><span data-f="output"></span></span><i class="ti ${t.icon}"></i></div>
+        <div class="top"><span class="dur"><i class="ti ti-clock" aria-hidden="true"></i><span data-f="dur"></span></span><i class="ti ${t.icon}" aria-hidden="true"></i></div>
         <div class="name serif" data-f="name"></div>
         <div class="desc" data-f="desc"></div>
         <span class="start" data-start="${t.id}"><span data-f="start"></span> <i class="ti ti-arrow-right"></i></span>
@@ -1170,7 +1171,7 @@
       function openFieldSheet(test) {
         pickTest = test;
         // 當天已有目前場域：自動選取
-        fieldSheet.open({ sub: `${test.name} · ${test.desc}`, selectedId: KFFields.getCurrent()?.id ?? null });
+        fieldSheet.open({ sub: `${fullName(test.name, "zh-TW")} · ${test.desc}`, selectedId: KFFields.getCurrent()?.id ?? null });
       }
       function initFieldSheet() {
         document.addEventListener("keydown", (e) => {

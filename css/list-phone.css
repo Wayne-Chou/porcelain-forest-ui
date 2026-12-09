@@ -1,0 +1,195 @@
+/* =========================================================
+ * 鑑測紀錄（report.html）、受測者管理（subjects.html）共用：手機版面（599px 以下）
+ * 600px 以上（iPad）完全不變：這裡新增的手機專用元件在 iPad 一律不顯示，其他規則都包在 @media (max-width: 599px)
+ * 尺寸直接用 px（手機版面依 390 寬設計）；頁面自己的手機規則寫在各頁的 <style>
+ * 必須在頁面的 <style> 之後載入（同樣的選擇器，後面的優先）
+ * ========================================================= */
+
+/* ===== iPad（600px 以上）：手機專用元件不顯示；搜尋列外框不影響原本的排版
+ * 只寫在 600px 以上：這個檔在頁面 <style> 之後載入，寫成全寬度會蓋掉頁面裡手機用的 display ===== */
+@media (min-width: 600px) {
+  .field-pill,
+  .cal-btn,
+  .cond,
+  .rec-side,
+  .rec-chev,
+  .row-pencil,
+  .today-tag {
+    display: none;
+  }
+  .search-row {
+    display: contents;
+  }
+}
+/* 整列可以點的 <a>／<button>：外觀和原本的 <div> 列相同 */
+a.srow {
+  color: inherit;
+  text-decoration: none;
+}
+button.srow {
+  width: 100%;
+  text-align: left;
+}
+.srow .s-name {
+  display: block;
+}
+
+@media (max-width: 599px) {
+  /* ===== 場域：「目前場域／切換」卡片改成標題下方的一顆膠囊（點了打開場域選單） ===== */
+  .field-card {
+    display: none;
+  }
+  .field-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 36px;
+    margin-top: 10px;
+    padding: 0 12px 0 10px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+    text-align: left;
+    transition:
+      background 0.15s,
+      transform 0.2s var(--ease-out);
+  }
+  .field-pill:active {
+    background: var(--card-deep);
+    transform: scale(0.97);
+  }
+  .field-pill:focus-visible {
+    outline: 3px solid var(--forest);
+    outline-offset: 2px;
+  }
+  .field-pill .ti-map-pin {
+    flex: none;
+    font-size: 17px;
+    color: var(--brass-text);
+  }
+  .field-pill .ti-chevron-down {
+    flex: none;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  /* 名稱太長：省略號截斷，不換行 */
+  .fp-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ===== 搜尋：高 44、圓角 14、左邊放大鏡 ===== */
+  .sticky {
+    padding: 12px 0 8px;
+  }
+  .search-row {
+    display: flex;
+    gap: 8px;
+  }
+  .search-row .search {
+    flex: 1;
+    min-width: 0;
+  }
+  .search {
+    height: 44px;
+    border-radius: 14px;
+    border-width: 1px;
+  }
+  .search:focus-within {
+    box-shadow: 0 0 0 3px rgba(31, 59, 51, 0.12);
+  }
+  .search > .ti-search {
+    margin-left: 12px;
+    font-size: 19px;
+  }
+  .search-input {
+    padding: 0 8px;
+    font-size: 16px; /* 16px：iOS 點輸入框時不會自動放大 */
+  }
+  .search-clear {
+    width: 40px;
+    height: 40px;
+    margin-right: 2px;
+    font-size: 18px;
+  }
+
+  /* 筆數「共 N 位」：靠右小字 */
+  .count {
+    margin-top: 8px;
+    font-size: 12px;
+  }
+
+  /* ===== 列表：圓角卡片、細線分隔；每列最小 68、左右 14；頭像 40、姓名 16、編號・年齡・性別 12.5 ===== */
+  .list-card {
+    border-width: 1px;
+    border-radius: 18px;
+  }
+  .srow {
+    height: auto;
+    min-height: 68px;
+    padding: 10px 14px;
+    gap: 12px;
+  }
+  .srow + .srow {
+    border-top-width: 1px;
+  }
+  /* 按壓回饋：底色稍微變深 */
+  .srow:active {
+    background: rgba(176, 141, 87, 0.16);
+  }
+  .srow:focus-visible {
+    outline: 3px solid var(--forest);
+    outline-offset: -3px;
+  }
+  .avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+  .s-name {
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .s-meta {
+    margin-top: 2px;
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .s-tag {
+    padding: 0 6px;
+    border-width: 1px;
+    font-size: 11px;
+  }
+  /* 原本的「鑑測結果」「編輯」按鈕：手機改成整列可點，右邊只放圖示 */
+  .btn-edit {
+    display: none;
+  }
+
+  /* 空狀態 */
+  .empty {
+    padding: 48px 0;
+  }
+
+  /* ===== 導覽列上方：由透明漸變到頁面底色，捲到底部的內容自然淡出（不擋點擊） =====
+   * 列表底部的留白（.page 的 padding-bottom）已經包含導覽列高度＋安全區（--nav-clear），最後一筆不會被蓋住 */
+  .app::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--nav-clear) + 16px);
+    background: linear-gradient(to bottom, rgba(236, 231, 223, 0), var(--bg) 55%);
+    pointer-events: none;
+    z-index: 50; /* 在內容上面、導覽列（100）下面 */
+  }
+}

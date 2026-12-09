@@ -1,0 +1,317 @@
+/* =========================================================
+ * 共用底部導覽（js/nav.js）：首頁、鑑測紀錄、受測者管理
+ * 鑑測｜紀錄｜上傳｜受測者｜設定：五欄等寬、樣式相同，每項「圖示在上、文字在下」
+ * 選中項目的圖示浮起成主色（--primary）大圓，導覽列上緣在它的位置挖出凹槽（.nav-bg 的 mask，位置 --notch-x 由 js/nav.js 設定）
+ *
+ * 尺寸：導覽列與頁面內容同寬（13 吋 904 = 1032 − 左右 --pad 64），設為 container-type: inline-size，
+ * 裡面的文字、圖示、大圓都依導覽列自己的寬度（cqi）計算，寬度夠就放到上限（13 吋文字 40px、圖示 64px）
+ *
+ * 寫法：所有尺寸公式只寫一次，用 --nav-q（＝導覽列內容寬的 1%）表示，同時宣告在 :root 與 .nav 上：
+ *   - .nav 上 --nav-q = 1cqi：導覽列裡的元素依導覽列寬度計算（容器查詢）
+ *   - :root 上 --nav-q = 用畫面寬換算的同一個值：給 --nav-clear（頁面底部留白）用，頁面不必等導覽列量測
+ * 不支援容器查詢的瀏覽器（舊版 Safari）：改用 --u 計算的固定值（見最下方 @supports not）
+ *
+ * --nav-clear：畫面底部到浮起大圓（含外圈）頂端的距離；首頁卡片置中、鑑測紀錄與受測者頁的底部留白都用它
+ * ========================================================= */
+/* 凹槽中心的水平位置（佔導覽列寬度的百分比）；註冊成 <percentage> 才能平滑移動 */
+@property --notch-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 10%;
+}
+
+:root {
+  --nav-bottom: calc(calc(36 * var(--u)) + env(safe-area-inset-bottom)); /* 導覽列離畫面底部 */
+  --nav-border: 2px;
+  --nav-pad: max(6px, calc(12 * var(--u))); /* 導覽列內距 */
+  --nav-w: min(calc(904 * var(--u)), calc(100vw - 32px)); /* 與頁面內容同寬；窄螢幕＝畫面寬 − 32px */
+  /* 導覽列內容寬的 1%（與 .nav 裡的 1cqi 相同） */
+  --nav-qr: calc((var(--nav-w) - 2 * var(--nav-border) - 2 * var(--nav-pad)) / 100);
+  --nav-q: var(--nav-qr);
+}
+
+/* 語系（html[data-nav-lang] 由 js/app-i18n.js 設定）：最長項目的字寬、文字行數 */
+:root {
+  --nav-em: 3.3;
+  --nav-lines: 1;
+}
+:root[data-nav-lang="ja"] {
+  --nav-em: 6.2; /* アップロード */
+}
+:root[data-nav-lang="en"] {
+  --nav-em: 4.5; /* Subjects */
+}
+/* 窄螢幕：日文「アップロード」放兩行，字級不縮小 */
+@media (max-width: 599px) {
+  :root[data-nav-lang="ja"] {
+    --nav-em: 3.3;
+    --nav-lines: 2;
+  }
+  :root[data-nav-lang="ja"] .nav-label {
+    white-space: normal;
+    word-break: keep-all;
+    text-align: center;
+  }
+  :root[data-nav-lang="en"] .nav-label {
+    letter-spacing: -0.03em;
+  }
+}
+
+/* 尺寸公式（:root 與 .nav 各自用自己的 --nav-q 計算） */
+:root,
+.nav {
+  --nav-mx: calc(0.6 * var(--nav-q)); /* 項目左右留白 */
+  --nav-ip: calc(1.2 * var(--nav-q)); /* 項目上下內距 */
+  --nav-g: calc(0.8 * var(--nav-q)); /* 圖示與文字的間距 */
+  --nav-r: calc(3 * var(--nav-q)); /* 項目圓角（鍵盤焦點框） */
+  /* 文字：最多 40px；「受測者」三個字必須放進欄寬（欄寬 20% 扣掉左右留白，再留一點餘裕），放不下就以欄寬為準
+   * --nav-em：最長的項目寬幾個字（中文「受測者」3.3；日文、英文見下方 data-nav-lang） */
+  --nav-fs: clamp(15px, min(calc(6 * var(--nav-q)), calc((20 * var(--nav-q) - 2 * var(--nav-mx)) / var(--nav-em))), 40px);
+  --nav-icon: clamp(24px, calc(9 * var(--nav-q)), 64px);
+  --nav-d: clamp(64px, calc(16 * var(--nav-q)), 132px); /* 選中大圓直徑 */
+  --nav-d-icon: clamp(30px, calc(8 * var(--nav-q)), 64px); /* 大圓裡的圖示 */
+  --nav-badge: clamp(20px, calc(4.4 * var(--nav-q)), 38px);
+  --nav-badge-fs: clamp(13px, calc(2.6 * var(--nav-q)), 22px);
+}
+@supports (width: 1cqi) {
+  .nav {
+    --nav-q: 1cqi;
+  }
+}
+/* 不支援容器查詢：用 --u 的固定值（13 吋文字 40、圖示 64） */
+@supports not (width: 1cqi) {
+  :root,
+  .nav {
+    --nav-mx: calc(5 * var(--u));
+    --nav-ip: calc(10 * var(--u));
+    --nav-g: calc(7 * var(--u));
+    --nav-r: calc(26 * var(--u));
+    --nav-fs: max(15px, calc(40 * var(--u)));
+    --nav-icon: max(24px, calc(64 * var(--u)));
+    --nav-d: max(64px, calc(132 * var(--u)));
+    --nav-d-icon: max(30px, calc(64 * var(--u)));
+    --nav-badge: max(20px, calc(38 * var(--u)));
+    --nav-badge-fs: max(13px, calc(22 * var(--u)));
+  }
+}
+:root,
+.nav {
+  --nav-ring: max(3px, calc(6 * var(--u))); /* 大圓外圈（頁面底色） */
+  --nav-lift: calc(0.45 * var(--nav-d)); /* 選中時往上浮的距離：直徑的 45% */
+  /* 大圓圓心到導覽列上緣（外框）的距離：原本圖示的中心往上移 --nav-lift（約在上緣） */
+  --nav-cy: calc(var(--nav-border) + var(--nav-pad) + var(--nav-ip) + var(--nav-icon) / 2 - var(--nav-lift));
+  --nav-notch: calc(var(--nav-d) / 2 + var(--nav-ring) + max(2px, calc(4 * var(--u)))); /* 凹槽半徑：略大於大圓＋外圈 */
+}
+:root {
+  /* 導覽列高度＝框＋內距＋項目（上下內距＋圖示＋間距＋文字 1.1 行高） */
+  --nav-h: calc(2 * var(--nav-border) + 2 * var(--nav-pad) + 2 * var(--nav-ip) + var(--nav-icon) + var(--nav-g) + 1.1 * var(--nav-fs) * var(--nav-lines));
+  /* 導覽列上緣再加上大圓凸出的高度（半徑 − 圓心位置）和外圈 */
+  --nav-clear: calc(var(--nav-bottom) + var(--nav-h) + var(--nav-d) / 2 - var(--nav-cy) + var(--nav-ring));
+}
+
+.nav {
+  position: fixed;
+  left: 50%;
+  bottom: var(--nav-bottom);
+  z-index: 100;
+  width: var(--nav-w);
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: var(--nav-pad);
+  border: var(--nav-border) solid transparent; /* 底色與框線在 .nav-bg */
+  --nav-speed: 0.45s cubic-bezier(0.34, 1.2, 0.64, 1);
+  transition: --notch-x var(--nav-speed);
+  transform: translateX(-50%);
+  animation: navIn 1s 0.5s var(--ease-spring, ease-out) both;
+}
+@keyframes navIn {
+  from {
+    transform: translate(-50%, 200%);
+  }
+  to {
+    transform: translate(-50%, 0);
+  }
+}
+
+/* 剛載入、視窗改變大小：直接定位；從其他頁換過來（is-resume）：不重播進場，只滑動大圓 */
+.nav.no-anim,
+.nav.no-anim * {
+  transition: none !important;
+}
+.nav.is-resume {
+  animation: none;
+}
+
+/* 底板（玻璃）：外層是玻璃邊框色＋毛玻璃、內層是 --glass-strong，兩層用同一個凹槽圓心，框線會沿著凹槽走
+ * 陰影：毛玻璃底下不能有 filter（會讓模糊看不到後面），所以改用 .nav-bg 本身的 box-shadow（凹槽在上緣，陰影往下，看不出差別） */
+.nav-bg {
+  position: absolute;
+  inset: calc(-1 * var(--nav-border));
+  z-index: -1;
+  border-radius: calc(3.6 * var(--nav-qr) + var(--nav-pad));
+  box-shadow: var(--shadow-soft);
+  pointer-events: none;
+}
+.nav-bg::before,
+.nav-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--nav-border) solid transparent;
+  border-radius: calc(3.6 * var(--nav-qr) + var(--nav-pad));
+  background: var(--glass-border) border-box;
+  --hole: var(--nav-notch);
+  -webkit-mask: radial-gradient(circle at var(--notch-x) var(--nav-cy), transparent calc(var(--hole) - 0.5px), #000 calc(var(--hole) + 0.5px)) border-box;
+  mask: radial-gradient(circle at var(--notch-x) var(--nav-cy), transparent calc(var(--hole) - 0.5px), #000 calc(var(--hole) + 0.5px)) border-box;
+}
+.nav-bg::before {
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+.nav-bg::after {
+  background: var(--glass-strong) padding-box;
+  --hole: calc(var(--nav-notch) + var(--nav-border));
+}
+/* 不支援 @property（凹槽無法平滑移動）或 mask：不挖洞，改用頁面底色的圓疊在導覽列上 */
+.nav.no-notch .nav-bg::before,
+.nav.no-notch .nav-bg::after {
+  -webkit-mask: none;
+  mask: none;
+}
+.nav.no-notch .nav-bub {
+  --nav-ring: calc(var(--nav-notch) - var(--nav-d) / 2);
+}
+
+/* 每一項（上傳也相同）：圖示在上、文字在下，置中 */
+.nav-item {
+  position: relative;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--nav-g);
+  margin: 0 var(--nav-mx);
+  padding: var(--nav-ip) 0;
+  border: none;
+  border-radius: var(--nav-r);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.3s;
+  -webkit-tap-highlight-color: transparent;
+}
+/* 圖示＋大圓：選中時整組往上浮 */
+.nav-float {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--nav-icon);
+  height: var(--nav-icon);
+  transition: transform var(--nav-speed);
+}
+.nav-bub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--nav-d);
+  height: var(--nav-d);
+  margin: calc(var(--nav-d) / -2) 0 0 calc(var(--nav-d) / -2);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow:
+    0 0 0 var(--nav-ring) var(--bg),
+    var(--shadow-button);
+  transform: scale(0);
+  opacity: 0;
+  transition:
+    transform var(--nav-speed),
+    opacity 0.25s;
+}
+.nav-item.is-active .nav-float {
+  transform: translateY(calc(-1 * var(--nav-lift)));
+}
+.nav-item.is-active .nav-bub {
+  transform: none;
+  opacity: 1;
+}
+.nav-item.is-active .nav-icon {
+  font-size: var(--nav-d-icon);
+  color: var(--on-primary);
+}
+.nav-item.is-active .nav-label {
+  color: var(--primary);
+  transform: translateY(calc(-0.6 * var(--nav-q))); /* 略往上靠近大圓 */
+}
+.nav-icon {
+  position: relative;
+  display: block;
+  font-size: var(--nav-icon);
+  line-height: 1;
+  transition:
+    transform 0.3s var(--ease-spring, ease-out),
+    font-size var(--nav-speed),
+    color 0.3s;
+}
+.nav-item:active .nav-icon {
+  transform: scale(0.88);
+}
+/* 文字：Noto Sans TC 700，行高 1.1，不換行、不截斷 */
+.nav-label {
+  font-family: var(--font-sans, sans-serif);
+  font-size: var(--nav-fs);
+  line-height: 1.1;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    transform var(--nav-speed),
+    color 0.3s;
+}
+.nav-item:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 待上傳數字：紅底白字，外圈一圈導覽列底色，在上傳圖示右上角；0 時不顯示 */
+.nav-up-badge {
+  position: absolute;
+  left: 62%;
+  top: calc(var(--nav-badge) * -0.3);
+  min-width: var(--nav-badge);
+  height: var(--nav-badge);
+  padding: 0 calc(var(--nav-badge) * 0.22);
+  border-radius: 999px;
+  background: var(--badge);
+  color: var(--on-primary);
+  border: max(2px, calc(var(--nav-badge) * 0.08)) solid var(--surface);
+  font-family: var(--font-sans, sans-serif);
+  font-size: var(--nav-badge-fs);
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nav-up-badge[hidden] {
+  display: none;
+}
+
+/* 不支援毛玻璃：底板改成不透明的白底 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav-bg::after {
+    background: var(--surface) padding-box;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav {
+    animation: none;
+  }
+  .nav,
+  .nav * {
+    transition: none !important;
+  }
+}

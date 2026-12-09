@@ -138,6 +138,10 @@ html.cd-lock body {
   line-height: 1.7;
   color: #4b453b;
 }
+/* 沒有說明的視窗（關機）：不佔空間，標題列下面直接是按鈕（.cd-actions 的上邊距 46） */
+.cd-body[hidden] {
+  display: none;
+}
 .cd-body:focus-visible {
   outline: 3px solid var(--brass, #b08d57);
   outline-offset: 4px;
@@ -246,6 +250,13 @@ html.cd-lock body {
 .cd-mask:lang(en) .cd-body {
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+/* 日文標題放不下一行時（例如窄螢幕的「まだご覧になりますか？」）：依詞組斷行、兩行平均，不讓「？」單獨落到第二行
+ * 不支援 auto-phrase 的瀏覽器（Safari）退回一般斷行＋平均 */
+.cd-mask:lang(ja) .cd-title {
+  word-break: normal;
+  word-break: auto-phrase;
+  text-wrap: balance;
 }
 
 /* 減少動態效果：只淡入 */

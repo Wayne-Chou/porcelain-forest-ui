@@ -1,0 +1,271 @@
+/* =========================================================
+ * 共用確認視窗（js/confirm-dialog.js）：設定頁的待機／關機、一體機歡迎頁長按 Logo 的待機、專家模式的「聲明」
+ * 尺寸用頁面的 --u（1032 寬時 1 --u = 1px）；顏色依類型（.cd--sleep／.cd--danger／.cd--notice）由變數切換
+ * 內容超過畫面高度時：說明區在視窗內捲動，標題列與按鈕固定
+ * 不用毛玻璃；卡片外框用 border
+ * ========================================================= */
+.cd-mask {
+  --cu: var(--u, 1px);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: calc(40 * var(--cu)) calc(100 * var(--cu));
+  background: var(--mask);
+  opacity: 0;
+  visibility: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
+  transition:
+    opacity 0.22s ease,
+    visibility 0s 0.22s;
+}
+.cd-mask.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.22s ease;
+}
+/* 打開期間背後頁面不能捲動 */
+html.cd-lock,
+html.cd-lock body {
+  overflow: hidden;
+}
+
+/* 類型：待機、聲明（主色）／危險（關機） */
+.cd--sleep,
+.cd--notice {
+  --cd-seal: var(--primary);
+  --cd-ring: var(--glass-border);
+  --cd-eyebrow: var(--accent);
+  --cd-ok: var(--primary);
+}
+.cd--danger {
+  --cd-seal: var(--danger);
+  --cd-ring: var(--glass-border);
+  --cd-eyebrow: var(--danger);
+  --cd-ok: var(--danger);
+}
+
+/* 外層卡＋內框 */
+.cd-card {
+  width: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: calc(12 * var(--cu));
+  border-radius: calc(40 * var(--cu));
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-dialog);
+  color: var(--ink);
+  font-family: var(--font-sans, "Noto Sans TC", "PingFang TC", -apple-system, sans-serif);
+  font-weight: 500;
+  text-align: left;
+  transform: scale(0.96);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cd-mask.is-open .cd-card {
+  transform: none;
+}
+/* 卡片可以接收焦點（點視窗內的文字時焦點留在視窗內），不顯示外框 */
+.cd-card:focus {
+  outline: none;
+}
+.cd-inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: calc(52 * var(--cu)) calc(50 * var(--cu)) calc(46 * var(--cu));
+  border-radius: calc(32 * var(--cu));
+  border: 2px solid var(--line);
+}
+
+/* ① 標題列：圖示章＋小標／大標題 */
+.cd-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(26 * var(--cu));
+}
+.cd-seal {
+  flex: none;
+  width: calc(112 * var(--cu));
+  height: calc(112 * var(--cu));
+  display: grid;
+  place-items: center;
+  border-radius: calc(30 * var(--cu));
+  background: var(--cd-seal);
+  /* 內描邊：先 5 單位的底色，再 2 單位的描邊色 */
+  box-shadow:
+    inset 0 0 0 calc(5 * var(--cu)) var(--cd-seal),
+    inset 0 0 0 calc(7 * var(--cu)) var(--cd-ring);
+  color: var(--on-primary);
+  font-size: calc(60 * var(--cu));
+  line-height: 1;
+}
+.cd-titles {
+  min-width: 0;
+}
+.cd-eyebrow {
+  display: block;
+  font-size: calc(26 * var(--cu));
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: calc(6 * var(--cu));
+  color: var(--cd-eyebrow);
+}
+.cd-eyebrow[hidden] {
+  display: none;
+}
+.cd-title {
+  margin: calc(6 * var(--cu)) 0 0;
+  font-family: var(--font-serif, "Noto Serif TC", "Songti TC", serif);
+  font-weight: 600;
+  font-size: calc(54 * var(--cu));
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+/* ② 說明：一段或多段（段落之間空一行）；太長時在這裡捲動 */
+.cd-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  margin: calc(36 * var(--cu)) 0 0;
+  font-size: calc(34 * var(--cu));
+  line-height: 1.7;
+  color: var(--ink);
+}
+/* 沒有說明的視窗（關機）：不佔空間，標題列下面直接是按鈕（.cd-actions 的上邊距 46） */
+.cd-body[hidden] {
+  display: none;
+}
+.cd-body:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: calc(8 * var(--cu));
+}
+.cd-body p {
+  margin: 0;
+}
+.cd-body p + p {
+  margin-top: 1.7em;
+}
+
+/* ③ 提示框（選填） */
+.cd-hint {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(22 * var(--cu));
+  margin-top: calc(26 * var(--cu));
+  padding: calc(24 * var(--cu)) calc(28 * var(--cu));
+  border-radius: calc(26 * var(--cu));
+  border: 2px solid var(--accent-line);
+  background: var(--accent-soft);
+}
+.cd-hint[hidden] {
+  display: none;
+}
+.cd-hint-icon {
+  flex: none;
+  width: calc(84 * var(--cu));
+  height: calc(84 * var(--cu));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--accent-line);
+  color: var(--accent);
+  font-size: calc(46 * var(--cu));
+  line-height: 1;
+}
+.cd-hint-label {
+  display: block;
+  font-size: calc(24 * var(--cu));
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: calc(3 * var(--cu));
+  color: var(--accent);
+}
+.cd-hint-text {
+  display: block;
+  margin-top: calc(4 * var(--cu));
+  font-family: var(--font-serif, "Noto Serif TC", "Songti TC", serif);
+  font-weight: 600;
+  font-size: calc(40 * var(--cu));
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+/* ④ 按鈕：取消 : 確定 = 1 : 1.3 */
+.cd-actions {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: calc(20 * var(--cu));
+  margin-top: calc(46 * var(--cu));
+}
+.cd-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(14 * var(--cu));
+  height: calc(120 * var(--cu));
+  padding: 0 calc(20 * var(--cu));
+  border-radius: 999px;
+  font: inherit;
+  font-size: calc(40 * var(--cu));
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cd-btn:active {
+  transform: scale(0.97);
+}
+.cd-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.cd-cancel {
+  border: 3px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+}
+.cd-ok {
+  border: none;
+  background: var(--cd-ok);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-button);
+}
+.cd-ok .ti {
+  font-size: calc(42 * var(--cu));
+}
+
+/* 日文、英文：標題不要在詞中斷行；英文說明也是。日文說明照一般規則換行（keep-all 只會在標點斷行，行尾參差太大） */
+.cd-mask:not(:lang(zh)) .cd-title,
+.cd-mask:lang(en) .cd-body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* 日文標題放不下一行時（例如窄螢幕的「まだご覧になりますか？」）：依詞組斷行、兩行平均，不讓「？」單獨落到第二行
+ * 不支援 auto-phrase 的瀏覽器（Safari）退回一般斷行＋平均 */
+.cd-mask:lang(ja) .cd-title {
+  word-break: normal;
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
+/* 減少動態效果：只淡入 */
+@media (prefers-reduced-motion: reduce) {
+  .cd-card,
+  .cd-mask.is-open .cd-card {
+    transform: none;
+    transition: none;
+  }
+}

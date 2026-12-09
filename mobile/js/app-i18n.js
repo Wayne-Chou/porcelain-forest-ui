@@ -1,0 +1,637 @@
+/* =========================================================
+ * iPad 端多語系：kiosk.html、kiosk-consent.html、home.html、settings.html、result.html、result-gait.html 整頁翻譯；assess.html 只翻譯測驗完成彈窗；其他有底部導覽的頁面只翻譯導覽列（js/nav.js）
+ * 行動版（mobile/js/app-i18n.js，由一體機版複製）：語系存在 sessionStorage「kfm.lang」，與一體機版的 kf.lang 分開
+ * 語系：zh-TW、ja、en；預設 zh-TW
+ *
+ *   t(key, params)          目前語系的文字；params 代入 {name}；沒有這個 key 時回傳 key
+ *   AppI18n.has(key)        字典有沒有這個 key
+ *   AppI18n.lang            目前語系
+ *   AppI18n.apply(root)     套用 data-i18n（文字）、data-i18n-html（含 <br>／<wbr>）、
+ *                           data-i18n-attr="aria-label:key;title:key"（屬性）
+ *
+ * 整頁翻譯的頁面：<html data-app-i18n>，<html lang> 跟著切換；其他頁不改 <html lang>（內容仍是中文）
+ * 切換：收到 js/lang-picker.js 的 "kf:langchange" → 套用 → 在 document 觸發 "app:langchange"
+ *       日文字型載入完成後觸發 "app:fontsready"（需要重新量測版面的頁面使用）
+ * 樣式在 css/app-i18n.css
+ * ========================================================= */
+(function () {
+  const DICT = {
+    "zh-TW": {
+      /* 底部導覽 */
+      "nav.menu": "主選單",
+      "nav.home": "鑑測",
+      "nav.report": "紀錄",
+      "nav.upload": "上傳",
+      "nav.subjects": "受測者",
+      "nav.settings": "設定",
+      "nav.pending": "上傳（{n} 筆待上傳）",
+      "nav.wip": "「{name}」頁面製作中",
+      "mobile.wip": "行動版此頁面製作中", // 行動版還沒有的頁面（mobile/js/nav.js、mobile/pages/home.html）
+
+      /* 首頁 */
+      "home.docTitle": "建豐健康科技 - 鑑測首頁",
+      "home.morning": "早安，",
+      "home.afternoon": "午安，",
+      "home.evening": "晚安，",
+      "home.kiosk": "首頁",
+      "home.output": "產出", // 不再使用（首頁改顯示時間 home.duration）
+      "home.duration": "約 {m} 分鐘", // 首頁測驗卡的時間；{m}＝CONFIG.tests 的 minutes
+      "home.start": "開始測驗",
+      // 測驗名稱：\n 是斷行位置（畫面上兩行，讀屏唸完整名稱）；同一語言下每張卡的行數要相同
+      "test.sppb.name": "簡易身體\n功能評估",
+      "test.sppb.desc": "SPPB",
+      "test.sppb.output": "跌倒風險評估", // 不再使用
+      "test.gait.name": "行走\n測驗",
+      "test.gait.desc": "步態分析",
+      "test.gait.output": "步速與步態報告", // 不再使用
+
+      /* 一體機歡迎頁 */
+      "kiosk.docTitle": "建豐健康科技 - 一體機歡迎頁",
+      "kiosk.title": "AI跌倒風險檢測",
+      "kiosk.expert": "專家模式",
+      "kiosk.step1": "插入健保卡",
+      "kiosk.step2": "走一段路",
+      "kiosk.step3": "看結果",
+      "kiosk.carousel": "檢測介紹",
+      "kiosk.carouselRole": "輪播",
+      "kiosk.slideRole": "頁",
+      "kiosk.tabUse": "使用步驟",
+      "kiosk.tabHow": "檢測怎麼做",
+      "kiosk.tabReport": "報告搶先看",
+      "kiosk.useTitle": "只要三個步驟",
+      "kiosk.howTitle": "照平常的速度<br />從起點走到終點就完成",
+      "kiosk.walkStart": "起點",
+      "kiosk.walkEnd": "終點",
+      "kiosk.sample": "示意",
+      "kiosk.riskLevel": "跌倒風險等級",
+      "kiosk.riskLow": "稍低風險",
+      "kiosk.reportTitle": "做完就能拿到<br />您的跌倒風險報告",
+      "kiosk.report1": "一眼看懂風險等級",
+      "kiosk.report2": "掃 QR Code 用手機帶走",
+      "kiosk.report3": "附上專屬的改善建議",
+      "kiosk.guest": "訪客模式",
+      "kiosk.guestSub": "不用插卡，直接開始",
+      "kiosk.insert": "插入健保卡",
+      "kiosk.insertSub": "插入螢幕下方讀卡機",
+      "kiosk.insertAria": "請將健保卡插入螢幕下方讀卡機",
+      "kiosk.standby": "待機中",
+      "kiosk.standbySub": "點兩下螢幕喚醒",
+      /* 設定頁 */
+      "set.docTitle": "建豐健康科技 - 設定",
+      "set.title": "設定",
+      "set.device": "裝置",
+      "set.general": "一般",
+      "set.about": "關於",
+      "set.language": "語言",
+      "set.version": "版本",
+      /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
+      "dev.sleep": "待機",
+      "dev.shutdown": "關機",
+      "dev.sleepEyebrow": "裝置・待機",
+      "dev.shutdownEyebrow": "裝置・關機",
+      "dev.sleepTitle": "確定要進入待機嗎？",
+      "dev.sleepBody": "按「確定」後，畫面將暫停使用。",
+      "dev.shutdownTitle": "確定要關機嗎？",
+      "dev.shutdownBody": "按「確定」後，裝置將關機。", // 不再使用（關機視窗不顯示說明）
+      "dev.wakeLabel": "喚醒方式",
+      "dev.wakeText": "在螢幕上連點 2 下",
+      "dev.cancel": "取消",
+      "dev.ok": "確定",
+
+      /* 專家模式「聲明」（js/expert-notice.js，用 js/confirm-dialog.js 顯示）；{co} = 公司名稱，三語都不翻譯 */
+      "notice.title": "聲明",
+      "notice.p1": "感謝您使用由{co}研發的 AI 動態骨架鑑測 APP。為了提供精準的鑑測服務，本 APP 會請您同意蒐集特定個人資料及錄影，僅作為分析判讀之用。",
+      "notice.p2": "除非獲得您的同意，本公司不會將您的個人資料提供給任何第三方。您有權要求查詢、更正或刪除您的個人資料。",
+      "notice.agree": "同意",
+      "notice.decline": "不同意",
+
+      /* 測驗完成彈窗（assess.html） */
+      "finish.title": "完成檢測",
+      "finish.question": "步行時\n是否使用輔具？",
+      "finish.no": "沒有",
+      "finish.yes": "有",
+      "finish.submit": "送出結果",
+      "finish.retake": "重測",
+      "finish.hint": "請先選擇是否使用輔具",
+
+      /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
+      "consent.docTitle": "建豐健康科技 - 個人資料蒐集與檢測同意",
+      "consent.title": "個人資料蒐集與檢測同意",
+      "consent.intro": "檢測前，請您先了解以下事項：",
+      "consent.item1": "蒐集您的基本資料",
+      "consent.item2": "錄製行走畫面",
+      "consent.item3": "使用 AI 分析步態與平衡",
+      "consent.item4": "產出跌倒風險評估",
+      "consent.note": "＊本結果僅供健康評估參考，不等同醫療診斷。",
+      "consent.attach": "附件",
+      "consent.policy": "完整隱私權政策",
+      "consent.policySub": "共{n}條，點此查看全文", // {n}：條數（中文數字），依 js/privacy-policy.js 的條數產生
+      "consent.view": "查看",
+      "consent.decline": "不同意並離開",
+      "consent.agree": "已瞭解\n並同意",
+      "consent.agreeSub": "點此確認",
+      "policy.title": "隱私權政策",
+      "policy.close": "關閉",
+      "policy.langNote": "",
+
+      /* 鑑測結果頁（result.html、result-gait.html）：js/result-common.js、各頁 data-i18n */
+      "res.docTitle.gait": "建豐健康科技 - 行走測驗鑑測結果",
+      "res.docTitle.sppb": "建豐健康科技 - SPPB 鑑測結果",
+      "res.home": "回首頁",
+      "res.homeKiosk": "回到一體機", // 不再使用（一體機結果頁左上角改用 res.home）
+      "res.back": "受測名單",
+      /* 一體機結果頁閒置提示（js/result-common.js）：圓圈裡是倒數數字，右邊 res.idle.body（接在數字後面讀）、下面 res.idle.hint */
+      "res.idle.body": "秒後回到首頁",
+      "res.idle.hint": "輕觸畫面任一處，繼續查看",
+      "res.report": "報告", // 不再使用（QR 說明只留 res.reportSub）
+      "res.reportSub": "手機掃描看詳細內容",
+      "res.reportAria.gait": "開啟行走測驗詳細報告",
+      "res.reportAria.sppb": "開啟 SPPB 詳細報告",
+      "res.demo": "示範",
+      "res.demoAria": "示範：切換風險等級",
+      "res.demoIdle": "模擬閒置",
+      "res.pager": "頁面切換",
+      "res.swipe": "左右滑動查看",
+      "res.notFound": "找不到鑑測紀錄",
+      "res.overview": "結果總覽",
+      "res.riskSub": "跌倒風險評估",
+      "res.gaugeAria": "跌倒風險半圓圖",
+      "res.viviK": "VIVIFRAIL 等級",
+      "res.scoreLabel": "SPPB 總分", // 結果總覽的總分列
+      "res.outOf12": "滿分 12 分", // 不再使用（結果總覽改用 res.scoreLabel；卡片 2 只留「9 /12」）
+      "res.peer.above": "優於 {n} 同齡長者",
+      "res.peer.below": "低於 {n} 同齡長者",
+      "res.peer.behind": "落後 {n} 同齡長者",
+      "res.you": "您",
+      "res.weaker": "表現較弱",
+      "res.middle": "中間",
+      "res.stronger": "表現較好",
+      "res.cardChart": "行動力評估 SPPB 評分",
+      "res.cardData": "檢測數據 各項結果",
+      "res.details": "詳細數據", // 不再使用（卡片 3 改用 res.testData）
+      "res.testData": "檢測數據",
+      "res.kindItems": "· 各項結果",
+      "res.kindChart": "· 圖表", // 不再使用（卡片 2 改用 res.mobility、res.kindSppb）
+      "res.mobility": "行動力評估",
+      "res.kindSppb": "· SPPB 評分",
+      "res.kindData": "· 數據", // 不再使用（卡片 3 改用 res.kindItems）
+      "res.radarAria": "三項分數雷達圖",
+      "res.balance": "平衡",
+      "res.gait": "步行",
+      "res.chair": "起坐",
+      "res.measures": "測量數據", // 不再使用（卡片 3 拿掉小標）
+      "res.m.walk": "步行速度",
+      "res.m.chair": "五次起坐測試",
+      "res.unable": "無法完成",
+      "res.sec": "秒",
+      "res.rec": "推薦商品",
+      "res.recEmpty": "目前沒有推薦內容",
+      "res.news": "最新消息",
+      "res.newsEmpty": "目前沒有最新消息",
+      "res.newsCta": "詳情請洽門市櫃檯",
+      "res.video": "推薦影片",
+      "res.videoEmpty": "目前沒有影片",
+      "res.videoTap": "點一下觀看影片",
+      "res.videoAria": "開啟影片播放視窗",
+      "res.close": "關閉",
+      "res.videoHint": "按「關閉」回到結果頁",
+      "res.care": "照護服務",
+      "res.careDanger": "危險等級建議",
+      "res.careHigh": "高風險建議",
+      "res.careOther": "{short}風險建議",
+      "res.hotline": "諮詢專線",
+      "res.qrDemo": "示意 QR，<br>正式版可掃描前往網站",
+    },
+
+    ja: {
+      "nav.menu": "メインメニュー",
+      "nav.home": "測定",
+      "nav.report": "記録",
+      "nav.upload": "アップロード",
+      "nav.subjects": "対象者",
+      "nav.settings": "設定",
+      "nav.pending": "アップロード（未送信 {n} 件）",
+      "nav.wip": "「{name}」は準備中です",
+      "mobile.wip": "モバイル版のこのページは準備中です",
+
+      "home.docTitle": "建豐健康科技 - 測定ホーム",
+      "home.morning": "おはようございます、",
+      "home.afternoon": "こんにちは、",
+      "home.evening": "こんばんは、",
+      "home.kiosk": "ホーム",
+      "home.output": "結果", // 不再使用
+      "home.duration": "約{m}分",
+      "home.start": "テスト開始",
+      "test.sppb.name": "簡易身体\n機能評価",
+      "test.sppb.desc": "SPPB",
+      "test.sppb.output": "転倒リスク<wbr>評価", // 不再使用
+      "test.gait.name": "歩行\nテスト",
+      "test.gait.desc": "歩行分析",
+      "test.gait.output": "歩行速度・<wbr>歩行レポート", // 不再使用
+
+      "kiosk.docTitle": "建豐健康科技 - キオスク ウェルカム画面",
+      "kiosk.title": "AI転倒リスク検査",
+      "kiosk.expert": "専門家モード",
+      "kiosk.step1": "健康保険証を<wbr>挿入",
+      "kiosk.step2": "少し歩く",
+      "kiosk.step3": "結果を見る",
+      "kiosk.carousel": "検査のご案内",
+      "kiosk.carouselRole": "カルーセル",
+      "kiosk.slideRole": "ページ",
+      "kiosk.tabUse": "ご利用の手順",
+      "kiosk.tabHow": "検査のやり方",
+      "kiosk.tabReport": "レポート紹介",
+      "kiosk.useTitle": "たった3つの手順です",
+      "kiosk.howTitle": "いつもの速さで<br />出発から到着まで歩くだけです",
+      "kiosk.walkStart": "出発",
+      "kiosk.walkEnd": "到着",
+      "kiosk.sample": "見本",
+      "kiosk.riskLevel": "転倒リスクレベル",
+      "kiosk.riskLow": "やや低リスク",
+      "kiosk.reportTitle": "検査が終わると<br />転倒リスクレポートを<br />お渡しします",
+      "kiosk.report1": "リスクがひと目でわかります",
+      "kiosk.report2": "QRコードでスマホに保存",
+      "kiosk.report3": "あなた向けの改善アドバイス",
+      "kiosk.guest": "ゲストモード",
+      "kiosk.guestSub": "カード不要で<wbr>すぐ始められます",
+      "kiosk.insert": "健康保険証を挿入",
+      "kiosk.insertSub": "画面下のカードリーダーへ",
+      "kiosk.insertAria": "健康保険証を画面下のカードリーダーに挿入してください",
+      "kiosk.standby": "待機中",
+      "kiosk.standbySub": "画面を2回タップすると再開します",
+      /* 設定頁 */
+      "set.docTitle": "建豐健康科技 - 設定",
+      "set.title": "設定",
+      "set.device": "デバイス",
+      "set.general": "一般",
+      "set.about": "情報",
+      "set.language": "言語",
+      "set.version": "バージョン",
+      /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
+      "dev.sleep": "スリープ",
+      "dev.shutdown": "電源オフ",
+      "dev.sleepEyebrow": "デバイス・スリープ",
+      "dev.shutdownEyebrow": "デバイス・電源オフ",
+      "dev.sleepTitle": "スリープしますか？",
+      "dev.sleepBody": "「OK」を押すと、画面は一時停止します。",
+      "dev.shutdownTitle": "電源を切りますか？",
+      "dev.shutdownBody": "「OK」を押すと、デバイスの電源が切れます。", // 不再使用（關機視窗不顯示說明）
+      "dev.wakeLabel": "復帰方法",
+      "dev.wakeText": "画面をダブルタップ",
+      "dev.cancel": "キャンセル",
+      "dev.ok": "OK",
+
+      /* 專家模式「聲明」 */
+      "notice.title": "声明",
+      "notice.p1": "{co}が開発した AI 動態骨格測定アプリをご利用いただき、ありがとうございます。正確な測定サービスを提供するため、本アプリでは特定の個人情報の収集および録画へのご同意をお願いしております。これらは分析・判定の目的にのみ使用されます。",
+      "notice.p2": "ご本人の同意がない限り、当社がお客様の個人情報を第三者に提供することはありません。お客様には、ご自身の個人情報の照会、訂正、削除を求める権利があります。",
+      "notice.agree": "同意する",
+      "notice.decline": "同意しない",
+
+      /* 測驗完成彈窗（assess.html） */
+      "finish.title": "検査完了",
+      "finish.question": "歩行時に補助具を\n使用しましたか？",
+      "finish.no": "なし",
+      "finish.yes": "あり",
+      "finish.submit": "結果を送信",
+      "finish.retake": "やり直す",
+      "finish.hint": "補助具の使用有無を選択してください",
+
+      /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
+      "consent.docTitle": "建豐健康科技 - 個人情報の収集および検査への同意",
+      "consent.title": "個人情報の収集および検査への同意",
+      "consent.intro": "検査の前に、以下の内容をご確認ください：",
+      "consent.item1": "基本情報の収集",
+      "consent.item2": "歩行の様子を録画",
+      "consent.item3": "AIによる歩行とバランスの分析",
+      "consent.item4": "転倒リスク評価の作成",
+      "consent.note": "＊本結果は健康評価の参考であり、医療診断ではありません。",
+      "consent.attach": "添付",
+      "consent.policy": "プライバシーポリシー全文",
+      "consent.policySub": "全{n}条・タップして全文を表示",
+      "consent.view": "表示",
+      "consent.decline": "同意せずに終了",
+      "consent.agree": "内容を理解し\n同意する",
+      "consent.agreeSub": "タップして確認",
+      "policy.title": "プライバシーポリシー",
+      "policy.close": "閉じる",
+      "policy.langNote": "※日本語版は準備中です。",
+
+      /* 鑑測結果頁（result.html、result-gait.html）：js/result-common.js、各頁 data-i18n */
+      "res.docTitle.gait": "建豐健康科技 - 歩行テストの結果",
+      "res.docTitle.sppb": "建豐健康科技 - SPPB の結果",
+      "res.home": "ホームへ戻る",
+      "res.homeKiosk": "キオスク画面へ戻る",
+      "res.back": "対象者リスト",
+      "res.idle.body": "秒後にホームへ戻ります",
+      "res.idle.hint": "画面のどこかに触れると続けて見られます",
+      "res.report": "レポート",
+      "res.reportSub": "スマホで読み取って詳細を確認",
+      "res.reportAria.gait": "歩行テストの詳細レポートを開く",
+      "res.reportAria.sppb": "SPPB の詳細レポートを開く",
+      "res.demo": "デモ",
+      "res.demoAria": "デモ：リスクレベルの切り替え",
+      "res.demoIdle": "放置をシミュレート",
+      "res.pager": "ページ切り替え",
+      "res.swipe": "左右にスワイプ",
+      "res.notFound": "測定記録が見つかりません",
+      "res.overview": "結果の概要",
+      "res.riskSub": "転倒リスク評価",
+      "res.gaugeAria": "転倒リスクの半円グラフ",
+      "res.viviK": "VIVIFRAIL レベル",
+      "res.outOf12": "満点 12 点",
+      "res.scoreLabel": "SPPB 合計点",
+      "res.peer.above": "同年代の {n} より上",
+      "res.peer.below": "同年代の {n} より下",
+      "res.peer.behind": "同年代の {n} に及ばない",
+      "res.you": "あなた",
+      "res.weaker": "低め",
+      "res.middle": "中間",
+      "res.stronger": "高め",
+      "res.cardChart": "移動能力評価 SPPB スコア",
+      "res.cardData": "測定データ 項目別の結果",
+      "res.details": "詳細データ",
+      "res.testData": "測定データ",
+      "res.kindItems": "· 項目別の結果",
+      "res.kindChart": "· グラフ",
+      "res.mobility": "移動能力評価",
+      "res.kindSppb": "· SPPB スコア",
+      "res.kindData": "· 数値",
+      "res.radarAria": "3項目の点数のレーダーチャート",
+      "res.balance": "バランス",
+      "res.gait": "歩行",
+      "res.chair": "椅子立ち上がり",
+      "res.measures": "測定データ",
+      "res.m.walk": "歩行速度",
+      "res.m.chair": "5回立ち上がりテスト",
+      "res.unable": "実施不可",
+      "res.sec": "秒",
+      "res.rec": "おすすめ商品",
+      "res.recEmpty": "現在おすすめはありません",
+      "res.news": "お知らせ",
+      "res.newsEmpty": "お知らせはありません",
+      "res.newsCta": "詳しくは店頭カウンターへ",
+      "res.video": "おすすめ動画",
+      "res.videoEmpty": "動画はありません",
+      "res.videoTap": "タップして動画を見る",
+      "res.videoAria": "動画の再生画面を開く",
+      "res.close": "閉じる",
+      "res.videoHint": "「閉じる」を押すと結果画面に戻ります",
+      "res.care": "介護サービス",
+      "res.careDanger": "危険レベル向け",
+      "res.careHigh": "高リスク向け",
+      "res.careOther": "{short}リスク向け",
+      "res.hotline": "相談ダイヤル",
+      "res.qrDemo": "サンプルの QR です。<br>正式版では読み取ってサイトを開けます",
+    },
+
+    en: {
+      "nav.menu": "Main menu",
+      "nav.home": "Assess",
+      "nav.report": "Records",
+      "nav.upload": "Upload",
+      "nav.subjects": "Subjects",
+      "nav.settings": "Settings",
+      "nav.pending": "Upload ({n} pending)",
+      "nav.wip": "\"{name}\" is coming soon",
+      "mobile.wip": "This page is coming soon in the mobile version",
+
+      "home.docTitle": "建豐健康科技 - Assessment home",
+      "home.morning": "Good morning,",
+      "home.afternoon": "Good afternoon,",
+      "home.evening": "Good evening,",
+      "home.kiosk": "Home",
+      "home.output": "Output", // 不再使用
+      "home.duration": "About {m} min",
+      "home.start": "Start test",
+      "test.sppb.name": "Physical\nFunction Test",
+      "test.sppb.desc": "SPPB",
+      "test.sppb.output": "Fall risk assessment", // 不再使用
+      "test.gait.name": "Walking\ntest",
+      "test.gait.desc": "Gait analysis",
+      "test.gait.output": "Gait speed &amp;&nbsp;gait&nbsp;report", // 不再使用
+
+      "kiosk.docTitle": "建豐健康科技 - Kiosk Welcome",
+      "kiosk.title": "AI Fall Risk Assessment",
+      "kiosk.expert": "Expert Mode",
+      "kiosk.step1": "Insert NHI&nbsp;card",
+      "kiosk.step2": "Take a short&nbsp;walk",
+      "kiosk.step3": "See your results",
+      "kiosk.carousel": "About the assessment",
+      "kiosk.carouselRole": "carousel",
+      "kiosk.slideRole": "slide",
+      "kiosk.tabUse": "How to use",
+      "kiosk.tabHow": "How it works",
+      "kiosk.tabReport": "Your report",
+      "kiosk.useTitle": "Just three steps",
+      "kiosk.howTitle": "Walk at your usual pace<br />from start to finish. That's it!",
+      "kiosk.walkStart": "Start",
+      "kiosk.walkEnd": "End",
+      "kiosk.sample": "Sample",
+      "kiosk.riskLevel": "Fall risk level",
+      "kiosk.riskLow": "Slightly low",
+      "kiosk.reportTitle": "Get your fall risk<br />report right away",
+      "kiosk.report1": "Risk level at a glance",
+      "kiosk.report2": "Scan the QR code to keep it",
+      "kiosk.report3": "Tips made just for you",
+      "kiosk.guest": "Guest mode",
+      "kiosk.guestSub": "No card needed,<br />start right away",
+      "kiosk.insert": "Insert NHI card",
+      "kiosk.insertSub": "Card reader below the screen",
+      "kiosk.insertAria": "Please insert your NHI card into the card reader below the screen",
+      "kiosk.standby": "Standby",
+      "kiosk.standbySub": "Double-tap the screen to wake",
+      /* 設定頁 */
+      "set.docTitle": "建豐健康科技 - Settings",
+      "set.title": "Settings",
+      "set.device": "Device",
+      "set.general": "General",
+      "set.about": "About",
+      "set.language": "Language",
+      "set.version": "Version",
+      /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
+      "dev.sleep": "Sleep",
+      "dev.shutdown": "Shut Down",
+      "dev.sleepEyebrow": "Device · Sleep",
+      "dev.shutdownEyebrow": "Device · Shut down",
+      "dev.sleepTitle": "Put the device to sleep?",
+      "dev.sleepBody": "After you tap \"OK\", the screen will pause.",
+      "dev.shutdownTitle": "Shut down the device?",
+      "dev.shutdownBody": "After you tap \"OK\", the device will shut down.", // 不再使用（關機視窗不顯示說明）
+      "dev.wakeLabel": "To wake",
+      "dev.wakeText": "Double-tap the screen",
+      "dev.cancel": "Cancel",
+      "dev.ok": "OK",
+
+      /* 專家模式「聲明」 */
+      "notice.title": "Notice",
+      "notice.p1": "Thank you for using the AI Motion Skeleton Assessment app developed by {co}. To provide accurate assessments, this app asks for your consent to collect certain personal data and record video, which are used only for analysis and interpretation.",
+      "notice.p2": "We will not provide your personal data to any third party without your consent. You have the right to request access to, correction of, or deletion of your personal data.",
+      "notice.agree": "Agree",
+      "notice.decline": "Decline",
+
+      /* 測驗完成彈窗（assess.html） */
+      "finish.title": "Test Complete",
+      "finish.question": "Did you use a walking aid?",
+      "finish.no": "No",
+      "finish.yes": "Yes",
+      "finish.submit": "Submit Results",
+      "finish.retake": "Retake",
+      "finish.hint": "Please choose Yes or No first",
+
+      /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
+      "consent.docTitle": "建豐健康科技 - Consent to Data Collection and Testing",
+      "consent.title": "Consent to Data Collection and Testing",
+      "consent.intro": "Before the test, please note the following:",
+      "consent.item1": "Collect your basic information",
+      "consent.item2": "Record video of your walking",
+      "consent.item3": "AI analysis of gait and balance",
+      "consent.item4": "Generate a fall risk assessment",
+      "consent.note": "* Results are for health reference only and are not a medical diagnosis.",
+      "consent.attach": "Attachment",
+      "consent.policy": "Full Privacy Policy",
+      "consent.policySub": "{n} sections · Tap to read",
+      "consent.view": "View",
+      "consent.decline": "Decline and Exit",
+      "consent.agree": "I Agree",
+      "consent.agreeSub": "Tap to confirm",
+      "policy.title": "Privacy Policy",
+      "policy.close": "Close",
+      "policy.langNote": "※ English version coming soon.",
+
+      /* 鑑測結果頁（result.html、result-gait.html）：js/result-common.js、各頁 data-i18n */
+      "res.docTitle.gait": "建豐健康科技 - Walking Test Results",
+      "res.docTitle.sppb": "建豐健康科技 - SPPB Results",
+      "res.home": "Back to home",
+      "res.homeKiosk": "Back to kiosk",
+      "res.back": "Subject list",
+      "res.idle.body": "seconds until returning home",
+      "res.idle.hint": "Touch anywhere to keep viewing",
+      "res.report": "Report",
+      "res.reportSub": "Scan for full details",
+      "res.reportAria.gait": "Open the detailed walking test report",
+      "res.reportAria.sppb": "Open the detailed SPPB report",
+      "res.demo": "Demo",
+      "res.demoAria": "Demo: switch risk level",
+      "res.demoIdle": "Simulate idle",
+      "res.pager": "Page navigation",
+      "res.swipe": "Swipe to see more",
+      "res.notFound": "Record not found",
+      "res.overview": "Results Overview",
+      "res.riskSub": "Fall risk assessment",
+      "res.gaugeAria": "Fall risk gauge",
+      "res.viviK": "VIVIFRAIL level",
+      "res.outOf12": "Out of 12 points",
+      "res.scoreLabel": "SPPB total score",
+      "res.peer.above": "Better than {n} of peers",
+      "res.peer.below": "Below {n} of peers",
+      "res.peer.behind": "Behind {n} of peers",
+      "res.you": "You",
+      "res.weaker": "Weaker",
+      "res.middle": "Middle",
+      "res.stronger": "Stronger",
+      "res.cardChart": "Mobility assessment: SPPB score",
+      "res.cardData": "Test data: results by item",
+      "res.details": "Details",
+      "res.testData": "Test data",
+      "res.kindItems": "· Results by item",
+      "res.kindChart": "· Chart",
+      "res.mobility": "Mobility assessment",
+      "res.kindSppb": "· SPPB score",
+      "res.kindData": "· Data",
+      "res.radarAria": "Radar chart of the three test scores",
+      "res.balance": "Balance",
+      "res.gait": "Gait",
+      "res.chair": "Chair stand",
+      "res.measures": "Measurements",
+      "res.m.walk": "Gait speed",
+      "res.m.chair": "Five chair stands",
+      "res.unable": "Unable",
+      "res.sec": "s",
+      "res.rec": "Recommended Product",
+      "res.recEmpty": "No recommendation available",
+      "res.news": "News",
+      "res.newsEmpty": "No news yet",
+      "res.newsCta": "Ask at the store counter for details",
+      "res.video": "Recommended Video",
+      "res.videoEmpty": "No video available",
+      "res.videoTap": "Tap to watch",
+      "res.videoAria": "Open the video player",
+      "res.close": "Close",
+      "res.videoHint": "Tap “Close” to return to your results",
+      "res.care": "Care Services",
+      "res.careDanger": "For danger level",
+      "res.careHigh": "For high risk",
+      "res.careOther": "For {short} risk",
+      "res.hotline": "Hotline",
+      "res.qrDemo": "Sample QR.<br>Scannable in the final version",
+    },
+  };
+  const LANGS = Object.keys(DICT);
+  const DEFAULT = "zh-TW";
+  const FULL = document.documentElement.hasAttribute("data-app-i18n"); // 整頁翻譯
+
+  function stored() {
+    try {
+      const v = sessionStorage.getItem("kfm.lang");
+      if (LANGS.includes(v)) return v;
+    } catch (e) {}
+    return DEFAULT;
+  }
+  let lang = stored();
+
+  const has = (key) => key in DICT[DEFAULT];
+  function t(key, params) {
+    const s = DICT[lang][key] ?? DICT[DEFAULT][key] ?? key;
+    return params ? s.replace(/\{(\w+)\}/g, (m, k) => params[k] ?? m) : s;
+  }
+
+  /* 日文字型：切到日文才載入（css/app-i18n.css 讓它優先） */
+  let jaFonts = false;
+  function loadJaFonts() {
+    if (jaFonts) return;
+    jaFonts = true;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700&family=Noto+Serif+JP:wght@600&display=swap";
+    link.onload = () =>
+      requestAnimationFrame(() => document.fonts?.ready.then(() => document.dispatchEvent(new Event("app:fontsready"))));
+    document.head.appendChild(link);
+  }
+  function applyLang() {
+    const root = document.documentElement;
+    if (FULL) root.lang = lang;
+    root.dataset.navLang = lang; // 導覽列的字級與行數
+    if (lang === "ja") loadJaFonts();
+  }
+
+  function apply(root = document) {
+    root.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+    root.querySelectorAll("[data-i18n-html]").forEach((el) => (el.innerHTML = t(el.dataset.i18nHtml)));
+    root.querySelectorAll("[data-i18n-attr]").forEach((el) =>
+      el.dataset.i18nAttr.split(";").forEach((pair) => {
+        const [attr, key] = pair.split(":");
+        el.setAttribute(attr.trim(), t(key.trim()));
+      }),
+    );
+  }
+
+  function sync() {
+    const next = stored();
+    if (next === lang) return;
+    lang = next;
+    applyLang();
+    apply();
+    document.dispatchEvent(new CustomEvent("app:langchange", { detail: { lang } }));
+  }
+
+  applyLang();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => apply());
+  else apply();
+  document.addEventListener("kf:langchange", sync);
+  // 從瀏覽器上一頁回來（頁面快取）：語系可能已在別頁改變
+  addEventListener("pageshow", (e) => e.persisted && sync());
+
+  window.t = t;
+  window.AppI18n = { LANGS, t, has, apply, get lang() { return lang; } };
+})();

@@ -67,6 +67,15 @@
         font-weight: 600;
       }
 
+      /* 分組標題（行動版） */
+      .group-title {
+        margin: 64px 0 24px;
+        font-family: var(--font-serif);
+        font-size: 36px;
+        line-height: 1.2;
+        font-weight: 600;
+      }
+
       .grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -131,6 +140,8 @@
     <main class="wrap">
       <h1 class="title">網站地圖</h1>
       <div class="grid" id="grid"></div>
+      <h2 class="group-title">行動版</h2>
+      <div class="grid" id="gridMobile"></div>
     </main>
 
     <script>
@@ -163,6 +174,10 @@
         { file: "pages/kiosk-card.html", name: "一體機健保卡流程", desc: "插入健保卡後：讀取中、讀取成功（請取回健保卡、開始測驗）", status: "done" },
         { file: "pages/kiosk-card.html?card=fail", name: "一體機健保卡流程（讀取失敗）", desc: "第一次讀取失敗：請重新插卡（自動重新讀取）、返回／改用訪客模式", status: "done" },
         { file: "pages/settings.html", name: "設定", desc: "裝置（待機、關機確認視窗）、一般（語言）、關於（版本、公司）", status: "done" },
+        // 行動版（玻璃透光）：獨立在 mobile/ 資料夾，入口是登入頁（mobile/ 會轉到登入頁）
+        { file: "mobile/pages/login.html",    name: "行動版登入（玻璃透光）", desc: "行動版入口：帳號密碼登入，登入後進入專家模式首頁", status: "done" },
+        { file: "mobile/pages/home.html", name: "行動版首頁（玻璃透光）", desc: "專家模式首頁：選擇測驗、上傳今日資料；玻璃透光主題", status: "done" },
+        { file: "mobile/pages/settings.html", name: "行動版設定（玻璃透光）", desc: "一般（語言）、關於（版本）；沒有待機和關機", status: "done" },
       ];
 
       const esc = (s) =>
@@ -177,7 +192,10 @@
           : `<div class="card is-todo" aria-disabled="true">${inner}</div>`;
       }
 
-      document.getElementById("grid").innerHTML = PAGES.map(cardHTML).join("");
+      // 分組：mobile/ 底下的頁面放在獨立的「行動版」區塊，和一體機版分開
+      const isMobile = (p) => p.file.startsWith("mobile/");
+      document.getElementById("grid").innerHTML = PAGES.filter((p) => !isMobile(p)).map(cardHTML).join("");
+      document.getElementById("gridMobile").innerHTML = PAGES.filter(isMobile).map(cardHTML).join("");
     </script>
   </body>
 </html>

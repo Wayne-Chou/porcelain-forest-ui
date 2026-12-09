@@ -1100,6 +1100,42 @@
         transform: translate(-50%, 0);
       }
 
+
+      /* =========================================================
+       * 手機（599px 以下）：受測者管理專用（兩頁共用的部分在 css/list-phone.css）
+       * 600px 以上完全不受影響
+       * ========================================================= */
+      @media (max-width: 599px) {
+        /* 新增人員：44px 深綠色圓形按鈕，只放圖示（aria-label「新增人員」） */
+        .add-btn {
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          justify-content: center;
+          border-radius: 50%;
+          background: var(--forest);
+          border-color: var(--forest);
+          color: var(--on-forest);
+        }
+        .add-btn i {
+          font-size: 22px;
+        }
+        .add-text {
+          display: none;
+        }
+        .add-btn:focus-visible {
+          outline: 3px solid var(--forest);
+          outline-offset: 3px;
+        }
+        /* 每列右邊：鉛筆圖示（取代「編輯」按鈕；點整列就打開編輯） */
+        .row-pencil {
+          display: block;
+          flex: none;
+          font-size: 20px;
+          color: var(--brass-text);
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -1110,6 +1146,8 @@
         }
       }
     </style>
+    <!-- 手機版面（599px 以下）：與鑑測紀錄共用，要在上面的 <style> 之後 -->
+    <link rel="stylesheet" href="../css/list-phone.css" />
   </head>
   <body>
     <div class="app" id="app">
@@ -1117,8 +1155,9 @@
         <!-- 標題列 -->
         <header class="titlebar rise" style="--d: 0.05">
           <h1 class="page-title serif">受測者管理</h1>
-          <button class="add-btn" id="addBtn" type="button">
-            <i class="ti ti-user-plus"></i>新增人員
+          <!-- 新增人員：手機寬度改成只有圖示的圓形按鈕（文字藏起來，aria-label 唸「新增人員」） -->
+          <button class="add-btn" id="addBtn" type="button" aria-label="新增人員">
+            <i class="ti ti-user-plus" aria-hidden="true"></i><span class="add-text">新增人員</span>
           </button>
         </header>
 
@@ -1150,6 +1189,10 @@
             ><span>切換</span
             ><i class="ti ti-chevron-right"></i
           ></span>
+        </button>
+        <!-- 手機（599px 以下）：場域膠囊，取代上面的場域卡；點了打開場域選單 -->
+        <button class="field-pill rise" style="--d: 0.11" id="fieldPill" type="button">
+          <i class="ti ti-map-pin" aria-hidden="true"></i><span class="fp-name" id="fpName"></span><i class="ti ti-chevron-down" aria-hidden="true"></i>
         </button>
 
         <!-- 搜尋列（捲動時黏在頂部） -->
@@ -1651,6 +1694,9 @@
           "aria-label",
           `目前場域 ${field.name}，切換場域`,
         );
+        // 手機：場域膠囊
+        $("#fpName").textContent = field.name;
+        $("#fieldPill").setAttribute("aria-label", `目前場域 ${field.name}，切換場域`);
       }
 
       // 從「沒有場域」變成「有場域」：大卡片淡出縮小後移除，場域卡、搜尋列、名單依序浮現
@@ -1667,6 +1713,7 @@
           $("#fieldView").hidden = false;
           [
             ["#fieldCard", 0],
+            ["#fieldPill", 0],
             ["#searchRise", 0.06],
             ["#listRise", 0.12],
           ].forEach(([sel, d]) => {
@@ -1679,18 +1726,21 @@
         }, 300);
       }
 
+      // 整列是一顆按鈕（點整列打開編輯）；讀屏唸「編輯 林淑芬」
+      // iPad：右邊「編輯」膠囊只是外觀（不能單獨聚焦）；手機：右邊改成鉛筆圖示（css/list-phone.css）
       function rowHTML(s, terms) {
         // 有編號：「A012 · 78 歲 · 男」；沒有編號（現場新增）：「78 歲 · 男」
         const meta = `${s.code ? `${highlight(s.code, terms)} · ` : ""}${subjectAge(s)} 歲 · ${esc(s.gender)}`;
         return `
-      <div class="srow" data-id="${esc(s.id)}" tabindex="0">
-        <div class="avatar serif">${esc(s.name.slice(0, 1))}</div>
-        <div class="s-main">
-          <div class="s-name">${highlight(s.name, terms)}</div>
-          <div class="s-meta"><span class="s-meta-text">${meta}</span>${s.source === "onsite" ? '<span class="s-tag">現場新增</span>' : ""}</div>
-        </div>
-        <button class="btn-edit" type="button" aria-label="編輯 ${esc(s.name)}"><i class="ti ti-pencil"></i>編輯</button>
-      </div>`;
+      <button class="srow" type="button" data-id="${esc(s.id)}" aria-label="編輯 ${esc(s.name)}">
+        <span class="avatar serif">${esc(s.name.slice(0, 1))}</span>
+        <span class="s-main">
+          <span class="s-name">${highlight(s.name, terms)}</span>
+          <span class="s-meta"><span class="s-meta-text">${meta}</span>${s.source === "onsite" ? '<span class="s-tag">現場新增</span>' : ""}</span>
+        </span>
+        <span class="btn-edit"><i class="ti ti-pencil"></i>編輯</span>
+        <i class="ti ti-pencil row-pencil"></i>
+      </button>`;
       }
 
       function emptyHTML(icon, title, sub) {
@@ -1820,6 +1870,7 @@
       }
       function initFieldSheet() {
         $("#fieldCard").addEventListener("click", openFieldSheet);
+        $("#fieldPill").addEventListener("click", openFieldSheet);
       }
 
       /* =========================================================
@@ -2400,21 +2451,12 @@
           searchInput.focus({ preventScroll: true });
         });
 
-        // 點整列或「編輯」按鈕：打開編輯面板
+        // 點整列（每列是 <button>，鍵盤 Enter／Space 也會觸發）：打開編輯面板
         list.addEventListener("click", (e) => {
           const row = e.target.closest(".srow");
           if (!row) return;
           const subject = allSubjects().find((s) => s.id === row.dataset.id);
           if (subject) openSheet("edit", subject);
-        });
-        list.addEventListener("keydown", (e) => {
-          if (
-            e.target.classList?.contains("srow") &&
-            (e.key === "Enter" || e.key === " ")
-          ) {
-            e.preventDefault();
-            e.target.click();
-          }
         });
 
         // Esc：對話框 → 日期選擇 → 人員面板 → 場域面板

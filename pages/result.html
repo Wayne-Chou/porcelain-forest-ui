@@ -44,7 +44,7 @@
     <script src="../js/result-common.js"></script>
     <style>
       /* =========================================================
-       * SPPB 鑑測結果頁：共用樣式在 css/result.css；這裡只有 SPPB 卡片內容（VIVIFRAIL、總分、雷達圖、測量數據）
+       * SPPB 鑑測結果頁：共用樣式在 css/result.css（含同齡比較位置尺）；這裡只有 SPPB 卡片內容（VIVIFRAIL、總分列、雷達圖、測量數據）
        * ========================================================= */
       /* 「結果總覽」標題列：標題靠左、VIVIFRAIL 等級靠右，垂直置中；放不下時 JS 加 .is-stacked，改放在標題下方一行、靠左 */
       .card-head--vivi {
@@ -94,33 +94,60 @@
         font-weight: 700;
         line-height: 1;
       }
-      .split {
-        margin-top: auto;
-        padding-top: calc(24 * var(--cu));
-        border-top: calc(2 * var(--cu)) solid var(--divider);
-        display: grid;
-        grid-template-columns: 1fr calc(2 * var(--cu)) 1fr;
+      /* 結果總覽（SPPB）：半圓圖＋「風險等級：X」｜總分列｜同齡比較位置尺（css/result.css .peer）
+       * 三塊之間平均分配剩餘空間：兩個間距各是「最少 28」＋同樣多的剩餘空間（總分列上方、位置尺上下都是 margin auto）
+       * 放不下時只縮半圓圖（css/result.css .card > .gauge 可縮），文字不壓縮；位置尺下方到卡片底部最少 40（卡片的下內距） */
+      .card--sppb .gauge-text {
+        margin-bottom: calc(28 * var(--cu));
+      }
+      /* 多了總分列，13 吋直式也放不下原本大小的半圓圖：照常由半圓圖先縮（等比例），最低到 100（行走頁 150），文字不壓縮 */
+      .card--sppb > .gauge {
+        min-height: calc(100 * var(--cu));
+      }
+      .score-row {
+        margin: auto calc(10 * var(--cu)) calc(28 * var(--cu));
+        padding: calc(12 * var(--cu)) 0;
+        border-top: calc(2 * var(--cu)) solid var(--line);
+        border-bottom: calc(2 * var(--cu)) solid var(--line);
+        display: flex;
         align-items: center;
-        text-align: center;
+        justify-content: space-between;
+        gap: calc(16 * var(--cu));
+        white-space: nowrap;
       }
-      .split-line {
-        align-self: stretch;
-        background: var(--divider);
-      }
-      .big-score {
-        font-size: max(var(--fmin), calc(100 * var(--cu)));
-      }
-      .big-of {
-        font-size: max(var(--fmin), calc(36 * var(--cu)));
+      .score-k {
+        font-size: max(var(--fmin), calc(30 * var(--cu)));
         font-weight: 700;
-        color: var(--faint);
+        line-height: 1.3;
+        color: var(--ink);
+      }
+      .score-v {
+        display: flex;
+        align-items: baseline; /* 分數和「/12」靠基線對齊 */
+        gap: calc(8 * var(--cu));
+      }
+      .score-num {
+        font-size: max(var(--fmin), calc(64 * var(--cu)));
+        font-weight: 600;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .score-of {
+        font-size: max(var(--fmin), calc(26 * var(--cu)));
+        font-weight: 700;
+        color: var(--muted);
       }
 
 
-      /* 卡片 2：雷達圖＋三項分數 */
+      /* 卡片 2：雷達圖＋三項分數
+       * 雷達圖 520 × 430（含三個外角的圖示徽章）；總分下方沒有「滿分 12 分」，高度讓給雷達圖
+       * 放不下時（例如英文標題換成兩行）由它先等比例縮小，最低 200 高，文字不壓縮 */
       .radar {
         display: block;
-        width: calc(520 * var(--cu));
+        flex: 0 1 calc(430 * var(--cu));
+        min-height: calc(200 * var(--cu));
+        width: 100%;
+        max-width: calc(520 * var(--cu));
         margin: calc(14 * var(--cu)) auto 0;
       }
       .total {
@@ -131,15 +158,11 @@
         gap: calc(18 * var(--cu));
       }
       .total .big {
-        font-size: max(var(--fmin), calc(110 * var(--cu)));
+        font-size: max(var(--fmin), calc(80 * var(--cu))); /* 110 → 80：省下的高度讓給雷達圖（「/12」是 0.4em，跟著等比例縮小） */
       }
       .total .big small {
         font-size: 0.4em;
         color: var(--faint);
-      }
-      .total-k {
-        font-size: max(var(--fmin), var(--fs-body));
-        color: var(--muted);
       }
       .rows {
         margin-top: auto;
@@ -148,7 +171,7 @@
         display: flex;
         align-items: center;
         gap: calc(24 * var(--cu));
-        padding: calc(20 * var(--cu)) 0;
+        padding: calc(12 * var(--cu)) 0; /* 20 → 12：省下的高度讓給雷達圖 */
         border-top: calc(2 * var(--cu)) solid var(--divider);
       }
       .item-ico {
@@ -181,12 +204,16 @@
       }
 
       /* 卡片 3：測量數據 */
+      /* 卡片 3：五列（標題下方沒有小標，列的上下內距從 30 放寬到 34） */
+      #measures {
+        margin-top: calc(18 * var(--cu));
+      }
       .measure {
         display: flex;
         align-items: baseline;
         justify-content: space-between;
         gap: calc(24 * var(--cu));
-        padding: calc(30 * var(--cu)) 0;
+        padding: calc(34 * var(--cu)) 0;
       }
       .measure + .measure {
         border-top: calc(2 * var(--cu)) solid var(--divider);
@@ -221,13 +248,11 @@
   </head>
   <body>
     <div class="page" id="page" hidden>
-      <!-- 頁首：返回（左）、「報告」說明＋箭頭＋QR Code 小卡（右） -->
+      <!-- 頁首：左上角膠囊按鈕（左）、說明「手機掃描看詳細內容」＋箭頭＋QR Code 小卡（右） -->
       <header class="header">
-        <button class="home-btn press" id="homeBtn" type="button" aria-label="回首頁">
-          <i class="ti ti-home"></i>
-        </button>
-        <button class="back-pill press" id="backBtn" type="button" hidden>
-          <i class="ti ti-chevron-left"></i><span data-i18n="res.back">受測名單</span>
+        <!-- 左上角膠囊按鈕：圖示、文字、去向依網址的 from 決定（js/result-common.js 的 initHeader） -->
+        <button class="back-pill press" id="backBtn" type="button">
+          <i class="ti ti-home" aria-hidden="true"></i><span>回首頁</span>
         </button>
         <!-- 姓名（含稱謂）與檢測日期：暫時隱藏，保留原始碼，之後可能再打開
         <div class="who">
@@ -238,7 +263,6 @@
         <a class="report" id="qrCard" href="detail-sppb.html?preview=1&amp;from=result" aria-label="開啟 SPPB 詳細報告" data-i18n-attr="aria-label:res.reportAria.sppb" draggable="false">
           <span class="report-hint" aria-hidden="true">
             <span class="report-text">
-              <span class="report-title serif" data-i18n="res.report">報告</span>
               <span class="report-sub" data-i18n="res.reportSub">手機掃描看詳細內容</span>
             </span>
             <svg class="report-arrow" focusable="false">
@@ -259,7 +283,7 @@
       <!-- 卡片舞台：六張排成一圈 -->
       <main class="stage" id="stage" aria-roledescription="輪播" data-i18n-attr="aria-roledescription:kiosk.carouselRole">
         <!-- 卡片 1：結果總覽 -->
-        <section class="card" data-i="0" aria-label="結果總覽" data-i18n-attr="aria-label:res.overview">
+        <section class="card card--sppb" data-i="0" aria-label="結果總覽" data-i18n-attr="aria-label:res.overview">
           <div class="card-head card-head--vivi" id="viviHead">
             <h2 class="card-title serif" data-i18n="res.overview">結果總覽</h2>
             <div class="vivi" id="vivi">
@@ -273,48 +297,43 @@
           <div class="sub" data-i18n="res.riskSub">跌倒風險評估</div>
           <svg class="gauge" id="gauge" viewBox="0 0 760 362" role="img" aria-label="跌倒風險半圓圖" data-i18n-attr="aria-label:res.gaugeAria"></svg>
           <div class="gauge-text" id="gaugeText"></div>
-          <div class="risk" id="risk">
-            <span class="risk-dot"></span>
-            <div>
-              <div class="risk-title" id="riskTitle"></div>
-              <div class="risk-desc" id="riskDesc"></div>
-            </div>
+          <!-- 總分列：上下細線，左「SPPB 總分」、右大字分數＋「/12」（靠基線對齊） -->
+          <div class="score-row">
+            <span class="score-k" data-i18n="res.scoreLabel">SPPB 總分</span>
+            <span class="score-v"><span class="score-num serif" id="score1"></span><span class="score-of">/12</span></span>
           </div>
-          <div class="split">
-            <div>
-              <div class="big"><span class="big-score serif" id="score1"></span><span class="big-of"> /12</span></div>
-              <div class="split-k" data-i18n="res.outOf12">滿分 12 分</div>
+          <!-- 同齡比較（B1 位置尺；樣式在 css/result.css、填入在 js/result-common.js renderPeerScale，兩頁共用） -->
+          <div class="peer" id="peerBox" role="img">
+            <div class="peer-line" aria-hidden="true"><span class="peer-word" data-f="before"></span><span class="peer-num" data-f="num"></span><span class="peer-word" data-f="after"></span></div>
+            <div class="peer-ruler" aria-hidden="true">
+              <span class="peer-mid"></span>
+              <span class="peer-tag" data-i18n="res.you">您</span>
+              <span class="peer-tip"></span>
+              <span class="peer-dot"></span>
             </div>
-            <span class="split-line"></span>
-            <!-- 同齡比較（js/result-common.js renderPeer）：上面大字百分比、下面一行說明（三語） -->
-            <div id="peerBox">
-              <div class="big big-peer serif" id="peer"></div>
-              <div class="split-k ink"></div>
-            </div>
+            <div class="peer-ends" aria-hidden="true"><span data-i18n="res.weaker">表現較弱</span><span class="peer-c" data-i18n="res.middle">中間</span><span data-i18n="res.stronger">表現較好</span></div>
           </div>
         </section>
 
-        <!-- 卡片 2：詳細數據 · 圖表 -->
-        <section class="card" data-i="1" aria-label="詳細數據 圖表" data-i18n-attr="aria-label:res.cardChart">
-          <div class="card-head">
-            <h2 class="card-title serif" data-i18n="res.details">詳細數據</h2>
-            <span class="card-kind" data-i18n="res.kindChart">· 圖表</span>
+        <!-- 卡片 2：行動力評估 · SPPB 評分（雷達圖＋三項分數） -->
+        <section class="card" data-i="1" aria-label="行動力評估 SPPB 評分" data-i18n-attr="aria-label:res.cardChart">
+          <div class="card-head card-head--wrap">
+            <h2 class="card-title serif" data-i18n="res.mobility">行動力評估</h2>
+            <span class="card-kind" data-i18n="res.kindSppb">· SPPB 評分</span>
           </div>
-          <svg class="radar" id="radar" viewBox="0 0 520 320" role="img" aria-label="三項分數雷達圖" data-i18n-attr="aria-label:res.radarAria"></svg>
+          <svg class="radar" id="radar" viewBox="0 0 520 430" role="img" aria-label="三項分數雷達圖" data-i18n-attr="aria-label:res.radarAria"></svg>
           <div class="total">
             <div class="big serif" id="score2"></div>
-            <div class="total-k" data-i18n="res.outOf12">滿分 12 分</div>
           </div>
           <div class="rows" id="itemRows"></div>
         </section>
 
-        <!-- 卡片 3：詳細數據 · 數據 -->
-        <section class="card" data-i="2" aria-label="詳細數據 數據" data-i18n-attr="aria-label:res.cardData">
-          <div class="card-head">
-            <h2 class="card-title serif" data-i18n="res.details">詳細數據</h2>
-            <span class="card-kind" data-i18n="res.kindData">· 數據</span>
+        <!-- 卡片 3：檢測數據 · 各項結果 -->
+        <section class="card" data-i="2" aria-label="檢測數據 各項結果" data-i18n-attr="aria-label:res.cardData">
+          <div class="card-head card-head--wrap">
+            <h2 class="card-title serif" data-i18n="res.testData">檢測數據</h2>
+            <span class="card-kind" data-i18n="res.kindItems">· 各項結果</span>
           </div>
-          <div class="sub" data-i18n="res.measures">測量數據</div>
           <div id="measures"></div>
         </section>
 
@@ -417,17 +436,19 @@
       const RESULT = {
         score: 9, // SPPB 總分 0～12
         items: { balance: 3, chair: 3, walk: 3 }, // 三項分數 0～4
-        // 測量數值（秒）：站姿 null = 沒有做；起坐 null = 無法完成
+        // 測量數值：站姿、起坐是秒（站姿 null = 沒有做；起坐 null = 無法完成）
         stand: { side: 10, semi: 10, tandem: 10 },
-        walk: 4.82,
+        speed: 83, // 步行速度（cm/s，整數）＝ 400 ÷ 走 4 公尺的秒數（4.82 秒）；與詳細報告 API 的 speed 相同；null = 無法完成
         chair: 12.5,
       };
-      // 測量數據卡的五列：秒數一位小數照原本格式（10 → "10"）；沒有做「—」；起坐、步行無法完成「無法完成」（文字依語系）
+      // 測量數據卡的五列：秒數一位小數照原本格式（10 → "10"）；步行速度 cm/s（單位三語都不翻譯）；
+      // 沒有做「—」；起坐、步行無法完成「無法完成」（文字依語系）
       function buildMeasures(d) {
         const unable = t("res.unable");
-        const sec = (v, none) => (v === null || v === undefined ? { value: none, unit: "", text: true } : { value: String(v), unit: t("res.sec") });
+        const val = (v, none, unit) => (v === null || v === undefined ? { value: none, unit: "", text: true } : { value: String(v), unit });
+        const sec = (v, none) => val(v, none, t("res.sec"));
         return [
-          { label: t("res.m.walk"), ...sec(d.walk, unable) },
+          { label: t("res.m.walk"), ...val(d.speed, unable, "cm/s") },
           { label: t("res.m.chair"), ...sec(d.chair, unable) },
           // 三種站姿的名稱：js/risk.js 的 SPPB_TERMS（與詳細頁共用）
           { label: sppbTerm("stand.side", AppI18n.lang), ...sec(d.stand.side, "—") },
@@ -468,9 +489,34 @@
         return 180 - 36 * k - 36 * f;
       }
 
-      /* 雷達圖：平衡（上）、起坐（右下）、步行（左下），最大值 4，四層三角形格線 */
+      /* 雷達圖：平衡（上）、起坐（右下）、步行（左下），最大值 4，四層三角形格線
+       * 三個外角（滿分 4 的位置）外側各一個圖示徽章（和下方三列的 .item-ico 同樣式，縮小成 56；只是裝飾，aria-hidden）
+       *   徽章沿軸的方向往外推：和外角保留 16（滿分時資料點半徑約 10.5，不會碰到），斜角方向用正方形在該方向的半寬計算
+       *   viewBox 520 × 430（原本 520 × 320，加高放徽章）：中心 (260, 272)、半徑 196 不變
+       * 圖示是 Tabler Icons（outline，24 格線）的路徑，畫在 SVG 裡，跟著雷達圖一起等比例縮放 */
+      const RADAR_ICONS = {
+        balance: ["M15 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M5 20l5 -.5l1 -2", "M18 20v-5h-5.5l2.5 -6.5l-5.5 1l1.5 2"], // ti-stretching
+        chair: ["M5 11a2 2 0 0 1 2 2v2h10v-2a2 2 0 1 1 4 0v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2", "M5 11v-5a3 3 0 0 1 3 -3h8a3 3 0 0 1 3 3v5", "M6 19v2", "M18 19v2"], // ti-armchair
+        walk: ["M12 4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M7 21l3 -4", "M16 21l-2 -4l-3 -3l1 -6", "M6 12l2 -3l4 -1l3 3l3 1"], // ti-walk
+      };
+      const RADAR_BADGE = { size: 56, radius: 17, icon: 30, gap: 16 }; // .item-ico：72、圓角 22、圖示 38，等比例縮小
+      function radarBadge(key, [vx, vy], deg) {
+        const { size, radius, icon, gap } = RADAR_BADGE;
+        const ux = Math.cos((deg * Math.PI) / 180);
+        const uy = -Math.sin((deg * Math.PI) / 180);
+        // 正方形在 (ux, uy) 方向的半寬：size/2 × (|ux| + |uy|)
+        const d = gap + (size / 2) * (Math.abs(ux) + Math.abs(uy));
+        const bx = vx + ux * d;
+        const by = vy + uy * d;
+        const s = icon / 24;
+        const paths = RADAR_ICONS[key].map((p) => `<path d="${p}" />`).join("");
+        return `<g class="radar-badge" aria-hidden="true">
+          <rect x="${(bx - size / 2).toFixed(1)}" y="${(by - size / 2).toFixed(1)}" width="${size}" height="${size}" rx="${radius}" fill="#1f3b33" />
+          <g transform="translate(${(bx - icon / 2).toFixed(1)} ${(by - icon / 2).toFixed(1)}) scale(${s.toFixed(4)})" fill="none" stroke="#d9b77a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</g>
+        </g>`;
+      }
       function drawRadar(items) {
-        const cx = 260, cy = 212, R = 196;
+        const cx = 260, cy = 272, R = 196;
         const axes = [
           { key: "balance", deg: 90 },
           { key: "chair", deg: -30 },
@@ -486,6 +532,7 @@
         const data = axes.map((a) => pt(cx, cy, (R * Math.max(0, Math.min(4, items[a.key]))) / 4, a.deg));
         html += `<polygon points="${data.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="rgba(31,59,51,0.14)" stroke="#1f3b33" stroke-width="5" stroke-linejoin="round" />`;
         data.forEach(([x, y]) => (html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#b08d57" stroke="#1f3b33" stroke-width="3" />`));
+        axes.forEach((a) => (html += radarBadge(a.key, pt(cx, cy, R, a.deg), a.deg)));
         $("#radar").innerHTML = html;
       }
 
@@ -506,13 +553,14 @@
         $("#viviText").textContent = sppbTerm(`vivi.${v.letter}`, AppI18n.lang);
         $("#viviLetter").textContent = v.letter;
 
-        // 跌倒風險：半圓圖、「風險等級：短名稱」、風險說明（完整名稱）
+        // 跌倒風險：半圓圖、「風險等級：短名稱」
         drawGauge($("#gauge"));
         setNeedle($("#gauge"), needleAngle(score));
         renderRiskBlock(riskOf(score).key);
-        // 同齡比較：讀紀錄的 norm；沒有時依風險等級推示範值（TODO：之後改成 API 回傳的值）
-        renderPeer($("#peerBox"), norm);
-        $("#score1").textContent = score;
+        // 總分列：這筆紀錄的總分（示範鈕切換風險等級時不變）
+        $("#score1").textContent = RESULT.score;
+        // 同齡比較（B1 位置尺，js/result-common.js）：讀紀錄的 norm；沒有時依風險等級推示範值（TODO：之後改成 API 回傳的值）
+        renderPeerScale($("#peerBox"), norm);
 
         drawRadar(data.items);
         $("#score2").innerHTML = `${score} <small>/12</small>`;
@@ -559,7 +607,7 @@
        * ========================================================= */
       function init() {
         // 語系（js/result-common.js）：先套用固定文字，再產生卡片；切換語系時用目前的資料重畫
-        initResultI18n({ titleKey: "res.docTitle.sppb", rerender: () => renderResult(CUR.data, CUR.norm), refit: fitVivi });
+        initResultI18n({ titleKey: "res.docTitle.sppb", rerender: () => renderResult(CUR.data, CUR.norm), refit: () => (fitVivi(), fitPeerTag()) });
         const params = new URLSearchParams(location.search);
         const recordId = params.get("record");
         let record = null;
@@ -590,7 +638,7 @@
         renderVideoCard($("#videoCard"));
         // 風險切換示範鈕：換成該等級的示範數據（最新消息不變）；不寫回紀錄
         initDemoRisk(SEG_ORDER.indexOf(riskOf(RESULT.score).key), (lv) => renderResult(DEMO.sppb[lv], demoNorm(SEG_ORDER[lv])));
-        showPage(fitVivi); // 字型載入後寬度會變，再量一次
+        showPage(() => (fitVivi(), fitPeerTag())); // 字型載入後寬度會變，再量一次
         initCarousel({ onMeasure: fitVivi });
       }
       init();

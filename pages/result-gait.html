@@ -41,148 +41,16 @@
     <script src="../js/news.js"></script>
     <script src="../js/video.js"></script>
     <script src="../js/referral.js"></script>
-    <style>
-      /* =========================================================
-       * 行走測驗鑑測結果頁：共用樣式在 css/result.css；這裡只有風險切換示範鈕
-       * 三張卡：結果總覽 → 依風險推薦（商品或優惠券）→ 最新消息
-       * ========================================================= */
-      /* =========================================================
-       * 結果總覽：同齡比較（B1 位置尺），在「風險等級：X」下方到卡片底部的剩餘空間裡垂直置中，左右留 10
-       * 最小間距：上方 48（「風險等級：X」的下邊距）、下方 40（卡片的下內距）
-       * 結果句｜位置尺（漸層橫條＋「您」標記＋50% 刻度）｜表現較弱・中間・表現較好
-       * ========================================================= */
-      .card--overview .gauge-text {
-        margin-bottom: calc(48 * var(--cu));
-      }
-      .peer {
-        margin: auto calc(10 * var(--cu));
-      }
-      .peer-line {
-        display: flex;
-        align-items: baseline;
-        justify-content: center;
-        gap: calc(14 * var(--cu));
-        color: var(--forest);
-        white-space: nowrap;
-      }
-      .peer-word {
-        font-size: max(var(--fmin), calc(30 * var(--cu)));
-        font-weight: 700;
-        line-height: 1.2;
-      }
-      .peer-num {
-        font-family: var(--font-serif);
-        font-size: max(var(--fmin), calc(80 * var(--cu)));
-        font-weight: 600;
-        line-height: 1;
-        font-variant-numeric: tabular-nums;
-      }
-      /* 位置尺：--pos 為標記位置（%）；標籤寬固定，靠近邊緣時往內收（不超出橫條），三角形仍對準圓點
-       * 上方空間依標籤實際尺寸計算：標籤高＋三角形高＋圓點超出橫條的部分＋與圓點的間隔＋與結果句的空白 28 */
-      .peer-ruler {
-        --pos: 50%;
-        --bar-h: calc(20 * var(--cu));
-        --dot: calc(40 * var(--cu));
-        --dot-over: calc((var(--dot) - var(--bar-h)) / 2); /* 圓點超出橫條的部分 */
-        --tip-gap: calc(2 * var(--cu)); /* 三角形尖端與圓點的間隔 */
-        --tip-w: calc(28 * var(--cu));
-        --tip-h: calc(16 * var(--cu));
-        --tag-fs: max(var(--fmin), calc(34 * var(--cu)));
-        --tag-py: calc(10 * var(--cu));
-        --tag-h: calc(var(--tag-fs) * 1.3 + var(--tag-py) * 2 + 4px); /* 字高（行高 1.3）＋上下內距＋上下框 */
-        --tag-w: calc(var(--tag-fs) * var(--tag-em, 1) + 56 * var(--cu) + 4px); /* 「您」（依語系的文字寬，--tag-em 由 JS 量）＋左右內距 28＋左右框 */
-        position: relative;
-        height: var(--bar-h);
-        margin-top: calc(var(--tag-h) + var(--tip-h) + var(--dot-over) + var(--tip-gap) + 28 * var(--cu));
-        border-radius: calc(10 * var(--cu));
-        background: linear-gradient(to right, #efe9de, #d9c3a0 50%, var(--forest));
-      }
-      .peer-mid {
-        position: absolute;
-        left: 50%;
-        top: 100%;
-        width: calc(2 * var(--cu));
-        height: calc(16 * var(--cu));
-        margin-left: calc(-1 * var(--cu));
-        background: var(--brass);
-      }
-      .peer-dot,
-      .peer-tip,
-      .peer-tag {
-        position: absolute;
-        transition: left 0.3s var(--ease-out);
-      }
-      .peer-dot {
-        left: var(--pos);
-        top: 50%;
-        width: var(--dot);
-        height: var(--dot);
-        transform: translate(-50%, -50%);
-        border-radius: 50%;
-        background: #fffdf9;
-        border: calc(6 * var(--cu)) solid var(--forest);
-      }
-      /* 朝下的小三角形：對準圓點 */
-      .peer-tip {
-        left: var(--pos);
-        bottom: calc(100% + var(--dot-over) + var(--tip-gap));
-        width: 0;
-        height: 0;
-        transform: translateX(-50%);
-        border-left: calc(var(--tip-w) / 2) solid transparent;
-        border-right: calc(var(--tip-w) / 2) solid transparent;
-        border-top: var(--tip-h) solid var(--forest);
-      }
-      .peer-tag {
-        left: clamp(0%, calc(var(--pos) - var(--tag-w) / 2), calc(100% - var(--tag-w)));
-        bottom: calc(100% + var(--dot-over) + var(--tip-gap) + var(--tip-h) - 1px); /* 和三角形接在一起 */
-        box-sizing: border-box;
-        width: var(--tag-w);
-        padding: var(--tag-py) 0;
-        border-radius: 999px;
-        border: 2px solid var(--brass);
-        background: var(--forest);
-        color: var(--on-forest);
-        font-size: var(--tag-fs);
-        font-weight: 700;
-        line-height: 1.3;
-        text-align: center;
-        white-space: nowrap;
-      }
-      .peer-ends {
-        position: relative;
-        margin-top: calc(26 * var(--cu));
-        display: flex;
-        justify-content: space-between;
-        font-size: max(var(--fmin), calc(22 * var(--cu)));
-        line-height: 1.3;
-        color: var(--muted);
-      }
-      .peer-ends .peer-c {
-        position: absolute;
-        left: 50%;
-        transform: translateX(-50%);
-        font-weight: 700;
-        color: var(--brass-text);
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .peer-dot,
-        .peer-tip,
-        .peer-tag {
-          transition: none;
-        }
-      }
-    </style>
+    <!-- 行走測驗鑑測結果頁：樣式都在 css/result.css（結果總覽的同齡比較位置尺與 result.html 共用）
+         三張卡：結果總覽 → 依風險推薦（商品或優惠券）→ 最新消息 -->
   </head>
   <body>
     <div class="page" id="page" hidden>
-      <!-- 頁首：返回（左）、「報告」說明＋箭頭＋QR Code 小卡（右） -->
+      <!-- 頁首：左上角膠囊按鈕（左）、說明「手機掃描看詳細內容」＋箭頭＋QR Code 小卡（右） -->
       <header class="header">
-        <button class="home-btn press" id="homeBtn" type="button" aria-label="回首頁">
-          <i class="ti ti-home"></i>
-        </button>
-        <button class="back-pill press" id="backBtn" type="button" hidden>
-          <i class="ti ti-chevron-left"></i><span data-i18n="res.back">受測名單</span>
+        <!-- 左上角膠囊按鈕：圖示、文字、去向依網址的 from 決定（js/result-common.js 的 initHeader） -->
+        <button class="back-pill press" id="backBtn" type="button">
+          <i class="ti ti-home" aria-hidden="true"></i><span>回首頁</span>
         </button>
         <!-- 姓名（含稱謂）與檢測日期：暫時隱藏，保留原始碼，之後可能再打開（同 result.html）
         <div class="who">
@@ -193,7 +61,6 @@
         <a class="report" id="qrCard" href="detail-gait.html?preview=1&amp;from=result" aria-label="開啟行走測驗詳細報告" data-i18n-attr="aria-label:res.reportAria.gait" draggable="false">
           <span class="report-hint" aria-hidden="true">
             <span class="report-text">
-              <span class="report-title serif" data-i18n="res.report">報告</span>
               <span class="report-sub" data-i18n="res.reportSub">手機掃描看詳細內容</span>
             </span>
             <svg class="report-arrow" focusable="false">
@@ -213,15 +80,14 @@
 
       <!-- 卡片舞台：四張排成一圈 -->
       <main class="stage" id="stage" aria-roledescription="輪播" data-i18n-attr="aria-roledescription:kiosk.carouselRole">
-        <!-- 卡片 1：結果總覽（版面同 result.html） -->
-        <section class="card card--overview" data-i="0" aria-label="結果總覽" data-i18n-attr="aria-label:res.overview">
+        <!-- 卡片 1：跌倒風險評估（標題用 res.riskSub；SPPB 頁的「結果總覽」有 VIVIFRAIL 標籤，這裡沒有） -->
+        <section class="card card--overview" data-i="0" aria-label="跌倒風險評估" data-i18n-attr="aria-label:res.riskSub">
           <div class="card-head">
-            <h2 class="card-title serif" data-i18n="res.overview">結果總覽</h2>
+            <h2 class="card-title serif" data-i18n="res.riskSub">跌倒風險評估</h2>
           </div>
-          <div class="sub" data-i18n="res.riskSub">跌倒風險評估</div>
           <svg class="gauge" id="gauge" viewBox="0 0 760 362" role="img" aria-label="跌倒風險半圓圖" data-i18n-attr="aria-label:res.gaugeAria"></svg>
           <div class="gauge-text" id="gaugeText"></div>
-          <!-- 同齡比較（B1 位置尺；資料規則同 result.html：js/result-common.js normOf） -->
+          <!-- 同齡比較（B1 位置尺；樣式在 css/result.css、填入在 js/result-common.js renderPeerScale，兩頁共用） -->
           <div class="peer" id="peerBox" role="img">
             <div class="peer-line" aria-hidden="true"><span class="peer-word" data-f="before"></span><span class="peer-num" data-f="num"></span><span class="peer-word" data-f="after"></span></div>
             <div class="peer-ruler" aria-hidden="true">
@@ -290,31 +156,7 @@
         return record?.riskLevel !== undefined && record?.riskLevel !== null && Number.isInteger(v) && v >= 0 && v <= 4 ? v : DEFAULT_RISK;
       }
 
-      // 同齡比較（B1 位置尺）：結果句依語系的整句模板組字（js/result-common.js peerParts：前文｜數字｜後文）；
-      // 分類不合法時整區隱藏；標記位置改變時有 0.3 秒位移（減少動態時直接定位）
-      function renderPeerScale(box, key) {
-        const p = peerParts(key);
-        box.hidden = !p;
-        if (!p) return;
-        for (const k of ["before", "num", "after"]) {
-          const el = box.querySelector(`[data-f="${k}"]`);
-          el.textContent = p[k];
-          el.hidden = !p[k];
-        }
-        box.querySelector(".peer-tag").textContent = t("res.you");
-        box.querySelector(".peer-ruler").style.setProperty("--pos", `${p.pos}%`);
-        box.setAttribute("aria-label", p.text);
-        box.dataset.norm = key;
-        fitPeerTag();
-      }
-      // 「您」標籤的寬：量文字寬 ÷ 字級（和卡片大小無關，縮放時不用重量；字型載入後再量一次）
-      function fitPeerTag() {
-        const tag = $(".peer-tag");
-        const r = document.createRange();
-        r.selectNodeContents(tag);
-        const em = r.getBoundingClientRect().width / parseFloat(getComputedStyle(tag).fontSize);
-        if (em > 0) $(".peer-ruler").style.setProperty("--tag-em", Math.max(1, em).toFixed(3));
-      }
+      // 同齡比較（B1 位置尺）：renderPeerScale、fitPeerTag 在 js/result-common.js（與 result.html 共用）
 
       /* 依風險等級更新：半圓圖指針、「風險等級：短名稱」、同齡比較、第 2 張卡（推薦）
        * norm：同齡比較分類；示範鈕切換時依示範規則（不讀紀錄） */
@@ -370,7 +212,7 @@
         const level = riskLevelOf(record);
         recordSeed = record?.id || "preview"; // 產生示範券號用：同一筆紀錄每次打開都一樣
         // 風險切換示範鈕（js/result-common.js；DEMO_RISK_SWITCH）：只切換畫面，不寫回紀錄
-        initDemoRisk(level, (lv) => renderLevel(DEMO.gait[lv].riskLevel, demoNorm(SEG_ORDER[lv]), false));
+        initDemoRisk(level, (lv) => renderLevel(DEMO.gait[lv].riskLevel, demoNorm(SEG_ORDER[lv]), false), { idle: true });
         renderLevel(level, normOf(record, SEG_ORDER[level]));
         renderNewsOne($("#newsCard"), getLatestNews());
         renderVideoCard($("#videoCard"));

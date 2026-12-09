@@ -61,7 +61,7 @@ const SPPB_TERMS = {
   "vivi.C": ["C 衰弱前期者", "C プレフレイル", "C Pre-frail"],
   "vivi.D": ["D 健康者", "D 健常", "D Robust"],
   "stand.side": ["並排站立", "閉脚立位", "Side-by-side"],
-  "stand.semi": ["半前後站立", "セミタンデム", "Semi-tandem"],
-  "stand.tandem": ["前後站立", "タンデム", "Tandem"],
+  "stand.semi": ["半並排站立", "セミタンデム", "Semi-tandem"],
+  "stand.tandem": ["直線站立", "タンデム", "Tandem"],
 };
 const sppbTerm = (key, lang = "zh-TW") => SPPB_TERMS[key]?.[riskLangIdx(lang)] ?? "";

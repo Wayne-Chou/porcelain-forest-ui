@@ -11,7 +11,7 @@
  *
  * 打開時焦點在左邊按鈕，Tab 只在視窗內循環；打開期間背後頁面設為 inert 且不能捲動
  * dismissible: false 的視窗（聲明）：點遮罩、Esc 都不會關閉，一定要選一個按鈕
- * 說明可以是一段或多段（body 為陣列）；內容超過畫面高度時說明區在視窗內捲動，按鈕固定在底部
+ * 說明可以是一段或多段（body 為陣列），也可以沒有（body: null，例如關機）；內容超過畫面高度時說明區在視窗內捲動，按鈕固定在底部
  * ========================================================= */
 (function () {
   const tr = (key, fallback) => (window.AppI18n && AppI18n.has(key) ? AppI18n.t(key) : fallback);
@@ -32,7 +32,7 @@
       icon: "ti-power",
       eyebrow: ["dev.shutdownEyebrow", "裝置・關機"],
       title: ["dev.shutdownTitle", "確定要關機嗎？"],
-      body: ["dev.shutdownBody", "按「確定」後，裝置將關機。"],
+      body: null, // 不顯示說明：只有圖示、小標題、標題和按鈕（dev.shutdownBody 不再使用）
       hint: null,
     },
     // 專家模式「聲明」（js/expert-notice.js）
@@ -151,8 +151,18 @@
     eyebrow.hidden = !p.eyebrow;
     eyebrow.textContent = p.eyebrow ? tr(...p.eyebrow) : "";
     $(".cd-title").textContent = tr(...p.title);
-    const paras = Array.isArray(p.body[0]) ? p.body : [p.body];
-    $(".cd-body").replaceChildren(...paras.map((b) => para(tr(...b))));
+    // 沒有說明（body: null）的視窗：說明區隱藏，標題列下面直接是按鈕；也不用 aria-describedby
+    const bodyEl = $(".cd-body");
+    const card = $(".cd-card");
+    bodyEl.hidden = !p.body;
+    if (p.body) {
+      const paras = Array.isArray(p.body[0]) ? p.body : [p.body];
+      bodyEl.replaceChildren(...paras.map((b) => para(tr(...b))));
+      card.setAttribute("aria-describedby", "cdBody");
+    } else {
+      bodyEl.replaceChildren();
+      card.removeAttribute("aria-describedby");
+    }
     const hint = $(".cd-hint");
     hint.hidden = !p.hint;
     if (p.hint) {
@@ -166,7 +176,7 @@
   // 說明區需要捲動時才可以聚焦
   function updateScroll() {
     const body = $(".cd-body");
-    body.tabIndex = body.scrollHeight > body.clientHeight + 1 ? 0 : -1;
+    body.tabIndex = !body.hidden && body.scrollHeight > body.clientHeight + 1 ? 0 : -1;
   }
 
   function open(name, { trigger, onConfirm, onCancel } = {}) {

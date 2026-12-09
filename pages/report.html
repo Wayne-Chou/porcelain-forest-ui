@@ -1184,6 +1184,201 @@
         transform: translate(-50%, 0);
       }
 
+
+      /* =========================================================
+       * 手機（599px 以下）：鑑測紀錄專用（兩頁共用的部分在 css/list-phone.css）
+       * 600px 以上完全不受影響
+       * ========================================================= */
+      /* 日期篩選面板的快速選項、「自訂日期」小標：只在手機模式（.is-phone）顯示 */
+      .qr-only {
+        display: none;
+      }
+      @media (max-width: 599px) {
+        /* 日期膠囊全部收進日曆鈕 */
+        .chips {
+          display: none;
+        }
+        .filters {
+          gap: 10px;
+        }
+        /* 日曆鈕：搜尋框右邊 44 × 44；套用「全部日期」以外的條件時右上角出現深綠小圓點 */
+        .cal-btn {
+          position: relative;
+          flex: none;
+          width: 44px;
+          height: 44px;
+          display: grid;
+          place-items: center;
+          border-radius: 14px;
+          background: var(--card);
+          border: 1px solid var(--line);
+          font-size: 22px;
+          color: var(--forest);
+          transition:
+            background 0.15s,
+            transform 0.2s var(--ease-out);
+        }
+        .cal-btn:active {
+          background: var(--card-deep);
+          transform: scale(0.95);
+        }
+        .cal-btn:focus-visible {
+          outline: 3px solid var(--forest);
+          outline-offset: 2px;
+        }
+        .cal-dot {
+          position: absolute;
+          top: 6px;
+          right: 6px;
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          background: var(--forest);
+          box-shadow: 0 0 0 2px var(--card);
+        }
+        .cal-dot[hidden] {
+          display: none;
+        }
+        /* 測驗分類：一排、高約 40；「行走測驗」縮寫成「行走」 */
+        .seg {
+          height: 40px;
+          padding: 4px;
+        }
+        .seg-thumb {
+          top: 4px;
+          bottom: 4px;
+          left: 4px;
+          width: calc((100% - 8px) / var(--n));
+        }
+        .seg-btn {
+          font-size: 15px;
+        }
+        .seg-btn em {
+          margin-left: 4px;
+        }
+        .seg-long {
+          display: none;
+        }
+        /* 條件列：左邊日期條件、右邊「共 N 筆」（取代原本的筆數） */
+        .cond {
+          display: flex;
+          justify-content: space-between;
+          gap: 12px;
+          font-size: 12px;
+          line-height: 1.3;
+          color: var(--muted);
+          font-variant-numeric: tabular-nums;
+        }
+        .count {
+          display: none;
+        }
+        /* 日期分組標題：13px 粗體、黃銅色；捲動時固定在篩選區下方 */
+        .day-head {
+          margin: 6px 0 0;
+          padding: 8px 0 6px;
+          font-size: 13px;
+          line-height: 1.3;
+          color: var(--brass-text);
+        }
+        .today-tag {
+          display: inline;
+        }
+        /* 紀錄列：右邊上面是測驗種類、下面是時間；最右邊箭頭 */
+        .srow.rec-row {
+          min-height: 68px;
+          padding: 10px 14px;
+        }
+        .rec-row .rec-test {
+          display: none;
+        }
+        .rec-side {
+          flex: none;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 2px;
+          text-align: right;
+        }
+        .rec-kind {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 13px;
+          font-weight: 700;
+          line-height: 1.3;
+          color: var(--brass-text);
+          white-space: nowrap;
+        }
+        .rec-kind i {
+          font-size: 15px;
+        }
+        .rec-time {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 12px;
+          line-height: 1.3;
+          color: var(--muted);
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+        }
+        .rec-chev {
+          display: block;
+          flex: none;
+          margin-left: -4px;
+          font-size: 18px;
+          color: var(--muted);
+        }
+
+        /* ===== 日期篩選面板（手機模式）：2 × 2 大按鈕＋自訂日期 ===== */
+        .is-phone .qr-only {
+          display: block;
+        }
+        .is-phone .qr-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .qr-btn {
+          min-height: 56px;
+          border-radius: 14px;
+          background: var(--card);
+          border: 1.5px solid var(--line);
+          font-size: 16px;
+          font-weight: 700;
+          color: var(--ink);
+          transition:
+            background 0.2s,
+            border-color 0.2s,
+            transform 0.2s var(--ease-out);
+        }
+        .qr-btn:active {
+          transform: scale(0.97);
+        }
+        .qr-btn.is-active {
+          border: 2px solid var(--forest);
+          background: rgba(31, 59, 51, 0.08);
+          color: var(--forest);
+        }
+        .qr-sub {
+          margin: 22px 0 10px;
+          font-size: 14px;
+          font-weight: 700;
+          color: var(--muted);
+        }
+        /* 選了自訂日期：兩個欄位用深綠框標出 */
+        .is-phone.is-custom .birth-btn {
+          border-color: var(--forest);
+          background: rgba(31, 59, 51, 0.05);
+        }
+        .is-phone:not(.is-custom) .birth-btn {
+          border-color: var(--line);
+        }
+        .is-phone .f-field + .f-field {
+          margin-top: 12px;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -1194,6 +1389,8 @@
         }
       }
     </style>
+    <!-- 手機版面（599px 以下）：與受測者管理共用，要在上面的 <style> 之後 -->
+    <link rel="stylesheet" href="../css/list-phone.css" />
   </head>
   <body>
     <div class="app" id="app">
@@ -1231,10 +1428,16 @@
               ><span>切換</span><i class="ti ti-chevron-right"></i
             ></span>
           </button>
+          <!-- 手機（599px 以下）：場域膠囊，取代上面的場域卡；點了打開場域選單 -->
+          <button class="field-pill rise" style="--d: 0.11" id="fieldPill" type="button">
+            <i class="ti ti-map-pin" aria-hidden="true"></i><span class="fp-name" id="fpName"></span><i class="ti ti-chevron-down" aria-hidden="true"></i>
+          </button>
 
           <!-- 篩選區：搜尋、測驗、日期（捲動時整個容器黏在上方） -->
           <div class="sticky" id="filterBar">
             <div class="filters rise" style="--d: 0.17" id="searchRise">
+              <!-- 搜尋列：iPad 只有搜尋框；手機右邊多一顆日曆鈕（日期篩選收在這裡） -->
+              <div class="search-row">
               <label class="search">
                 <i class="ti ti-search"></i>
                 <input
@@ -1257,6 +1460,10 @@
                   <i class="ti ti-x"></i>
                 </button>
               </label>
+              <button class="cal-btn" id="calBtn" type="button" aria-haspopup="dialog" aria-label="篩選日期">
+                <i class="ti ti-calendar" aria-hidden="true"></i><span class="cal-dot" id="calDot" hidden></span>
+              </button>
+              </div>
 
               <div class="seg" id="testSeg" role="tablist" aria-label="測驗篩選">
                 <span class="seg-thumb"></span>
@@ -1267,12 +1474,13 @@
                   SPPB<em id="cntSppb">0</em>
                 </button>
                 <button class="seg-btn" type="button" role="tab" data-test="gait" aria-selected="false">
-                  行走測驗<em id="cntGait">0</em>
+                  行走<span class="seg-long">測驗</span><em id="cntGait">0</em>
                 </button>
               </div>
 
               <div class="chips" id="dateChips" role="group" aria-label="日期篩選">
                 <button class="chip is-active" type="button" data-range="all" aria-pressed="true">全部日期</button>
+                <button class="chip" type="button" data-range="today" aria-pressed="false">今天</button>
                 <button class="chip" type="button" data-range="week" aria-pressed="false">本週</button>
                 <button class="chip" type="button" data-range="month" aria-pressed="false">本月</button>
                 <span class="chip chip-custom" id="customChip">
@@ -1284,6 +1492,9 @@
                   </button>
                 </span>
               </div>
+
+              <!-- 手機：條件列（左邊日期條件、右邊筆數） -->
+              <div class="cond"><span id="condRange">全部日期</span><span id="condCount" aria-live="polite"></span></div>
             </div>
           </div>
 
@@ -1330,6 +1541,14 @@
       </div>
 
       <div class="sheet-body">
+        <!-- 手機（日曆鈕打開）：快速選項＋「自訂日期」小標；iPad（自訂日期膠囊打開）只選自訂範圍，不顯示這兩塊 -->
+        <div class="qr-grid qr-only" id="qrGrid" role="group" aria-label="快速選擇">
+          <button class="qr-btn" type="button" data-range="all" aria-pressed="false">全部日期</button>
+          <button class="qr-btn" type="button" data-range="today" aria-pressed="false">今天</button>
+          <button class="qr-btn" type="button" data-range="week" aria-pressed="false">本週</button>
+          <button class="qr-btn" type="button" data-range="month" aria-pressed="false">本月</button>
+        </div>
+        <h3 class="qr-sub qr-only">自訂日期</h3>
         <div class="f-field" id="fStart">
           <span class="f-label" id="startLabel">開始日期</span>
           <button
@@ -1717,7 +1936,7 @@
 
       /* =========================================================
        * 篩選：搜尋、測驗、日期三者同時生效（交集）
-       * F.range："all" 全部日期／"week" 本週／"month" 本月／"custom" 自訂（F.custom = { start, end }）
+       * F.range："all" 全部日期／"today" 今天／"week" 本週／"month" 本月／"custom" 自訂（F.custom = { start, end }）
        * ========================================================= */
       const F = { query: "", test: "all", range: "all", custom: null };
       const TESTS = ["all", "sppb", "gait"]; // 與分段切換的按鈕順序一致
@@ -1740,9 +1959,10 @@
         d.setDate(1);
         return isoOf(d);
       }
-      // 本週：本週星期一到今天；本月：本月 1 日到今天
+      // 今天：只有今天；本週：本週星期一到今天；本月：本月 1 日到今天
       function rangeBounds() {
         const today = todayStr();
+        if (F.range === "today") return { start: today, end: today };
         if (F.range === "week") {
           const d = new Date();
           d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
@@ -1771,21 +1991,34 @@
         return `${Number(y) - 1911}/${m}/${d}`;
       }
 
+      // 鑑測結果頁：SPPB → result.html；行走測驗 → result-gait.html
+      const resultUrl = (r) => `${r.test === "gait" ? "result-gait.html" : "result.html"}?record=${encodeURIComponent(r.id)}`;
+      // 手機列上的測驗名稱（「行走測驗」縮寫成「行走」）
+      const SHORT = { sppb: "SPPB", gait: "行走" };
+
+      // 整列是一個連結（點整列進入鑑測結果頁）；讀屏唸「查看 林淑芬 SPPB 鑑測結果」
+      // iPad：右邊「鑑測結果」膠囊只是外觀（不能單獨聚焦）；手機：右邊是測驗種類＋時間、最右邊箭頭（css/list-phone.css）
       function recRowHTML(r, terms) {
         const s = r.subject;
         const t = testById.get(r.test);
         // 有編號：「A012 · 78 歲 · 男」；沒有編號：「78 歲 · 男」
         const meta = `${s.code ? `${highlight(s.code, terms)} · ` : ""}${subjectAge(s)} 歲 · ${esc(s.gender)}`;
+        const retest = r.retest ? '<span class="s-tag">重測</span>' : "";
         return `
-      <div class="srow rec-row" data-id="${esc(r.id)}" tabindex="0">
-        <div class="avatar serif">${esc(s.name.slice(0, 1))}</div>
-        <div class="s-main">
-          <div class="s-name">${highlight(s.name, terms)}</div>
-          <div class="s-meta"><span class="s-meta-text">${meta}</span></div>
-          <div class="rec-test"><i class="ti ${t.icon}"></i>${esc(t.name)} · ${esc(r.time)}${r.retest ? '<span class="s-tag">重測</span>' : ""}</div>
-        </div>
-        <button class="btn-edit" type="button" aria-label="${esc(s.name)} 的鑑測結果">鑑測結果<i class="ti ti-chevron-right"></i></button>
-      </div>`;
+      <a class="srow rec-row" data-id="${esc(r.id)}" href="${esc(resultUrl(r))}" aria-label="查看 ${esc(s.name)} ${esc(t.name)}${r.retest ? "（重測）" : ""} 鑑測結果">
+        <span class="avatar serif">${esc(s.name.slice(0, 1))}</span>
+        <span class="s-main">
+          <span class="s-name">${highlight(s.name, terms)}</span>
+          <span class="s-meta"><span class="s-meta-text">${meta}</span></span>
+          <span class="rec-test"><i class="ti ${t.icon}"></i>${esc(t.name)} · ${esc(r.time)}${retest}</span>
+        </span>
+        <span class="rec-side">
+          <span class="rec-kind"><i class="ti ${t.icon}"></i>${esc(SHORT[r.test] || t.name)}</span>
+          <span class="rec-time">${retest}${esc(r.time)}</span>
+        </span>
+        <span class="btn-edit">鑑測結果<i class="ti ti-chevron-right"></i></span>
+        <i class="ti ti-chevron-right rec-chev"></i>
+      </a>`;
       }
 
       function emptyHTML(icon, title, sub, btn = "") {
@@ -1813,6 +2046,7 @@
         $("#cntGait").textContent = base.filter((r) => r.test === "gait").length;
         const shown = F.test === "all" ? base : base.filter((r) => r.test === F.test);
         $("#count").textContent = `共 ${shown.length} 筆紀錄`;
+        $("#condCount").textContent = `共 ${shown.length} 筆`; // 手機條件列
 
         if (!all.length) {
           list.innerHTML = emptyHTML("ti-history", "目前沒有鑑測紀錄", "完成鑑測後會出現在這裡");
@@ -1836,7 +2070,7 @@
             .map(
               ([date, rows]) => `
       <section class="day-group">
-        <h3 class="day-head">${dayHeading(date)}</h3>
+        <h3 class="day-head">${dayHeading(date)}${date === todayStr() ? '<span class="today-tag">（今天）</span>' : ""}</h3>
         <div class="list-card">${rows.map((r) => recRowHTML(r, terms)).join("")}</div>
       </section>`,
             )
@@ -1852,9 +2086,10 @@
       }
 
       // 篩選改變後：已經往下捲時，捲回「篩選區剛好黏在上方、清單從它下方開始」的位置
+      // 場域卡在手機隱藏（offsetParent 為 null），改用場域膠囊
       function scrollToListTop() {
         const app = $("#app");
-        const card = $("#fieldCard");
+        const card = $("#fieldCard").offsetParent ? $("#fieldCard") : $("#fieldPill");
         const top = card.offsetTop + card.offsetHeight;
         if (app.scrollTop > top) app.scrollTo({ top, behavior: "smooth" });
       }
@@ -1883,6 +2118,19 @@
           ? `${rocShort(F.custom.start)} – ${rocShort(F.custom.end)}`
           : "自訂日期";
         $("#customClear").hidden = !custom;
+        // 手機：日曆鈕的小圓點（全部日期以外才顯示）、條件列的日期條件
+        $("#calDot").hidden = F.range === "all";
+        $("#condRange").textContent = rangeLabel();
+        $("#calBtn").setAttribute("aria-label", `篩選日期，目前：${rangeLabel()}`);
+      }
+
+      // 日期條件的文字：全部日期／今天／本週／本月／「12/01–12/07」
+      function rangeLabel() {
+        if (F.range === "custom" && F.custom) {
+          const md = (iso) => iso.slice(5).replace("-", "/");
+          return `${md(F.custom.start)}–${md(F.custom.end)}`;
+        }
+        return { today: "今天", week: "本週", month: "本月" }[F.range] || "全部日期";
       }
 
       function setTest(test) {
@@ -1906,20 +2154,24 @@
         renderList({ scroll: true });
       }
 
-      // 點紀錄：SPPB 進入 SPPB 鑑測結果頁；行走測驗進入行走結果頁
-      function openRecord(id) {
-        const record = field ? recordsOf(field.id).find((r) => r.id === id) : null;
-        if (!record) return;
-        if (record.test === "sppb") location.href = `result.html?record=${record.id}`;
-        else if (record.test === "gait") location.href = `result-gait.html?record=${record.id}`;
-      }
-
       /* =========================================================
        * 選擇日期範圍：底部面板
        * draft：面板上尚未套用的範圍；last：最近一次套用的範圍（下次打開時帶入）
+       * iPad：「自訂日期」膠囊打開，只選自訂範圍
+       * 手機（phone）：日曆鈕打開，標題「篩選日期」；pick 是面板上選的條件（all／today／week／month／custom），按「套用」才生效
        * ========================================================= */
       const rangeSheet = $("#rangeSheet");
-      const RG = { open: false, draft: null, last: null, lastFocus: null };
+      const RG = { open: false, draft: null, last: null, lastFocus: null, phone: false, pick: "all" };
+
+      // 手機：快速選項的選中狀態；選了自訂日期時兩個欄位用深綠框標出
+      function renderQuick() {
+        $("#qrGrid").querySelectorAll(".qr-btn").forEach((b) => {
+          const on = b.dataset.range === RG.pick;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", on);
+        });
+        rangeSheet.classList.toggle("is-custom", RG.phone && RG.pick === "custom");
+      }
 
       function renderRangeFields() {
         $("#startText").textContent = rocText(isoToRoc(RG.draft.start));
@@ -1929,8 +2181,15 @@
       }
 
       // 第一次打開：本月 1 日～今天；之後打開：帶入目前套用（或最近一次套用）的範圍
-      function openRangeSheet() {
+      function openRangeSheet(phone = false) {
         RG.draft = { ...(F.custom || RG.last || { start: monthStart(), end: todayStr() }) };
+        RG.phone = phone;
+        RG.pick = F.range;
+        rangeSheet.classList.toggle("is-phone", phone);
+        $("#rangeTitle").textContent = phone ? "篩選日期" : "選擇日期範圍";
+        $("#startLabel").textContent = phone ? "開始" : "開始日期";
+        $("#endLabel").textContent = phone ? "結束" : "結束日期";
+        renderQuick();
         renderRangeFields();
         RG.open = true;
         RG.lastFocus = document.activeElement;
@@ -1956,6 +2215,14 @@
       }
 
       function applyRange() {
+        // 手機：選的是全部日期／今天／本週／本月 → 直接套用；自訂日期照下面的規則
+        if (RG.phone && RG.pick !== "custom") {
+          F.range = RG.pick;
+          closeRangeSheet();
+          renderChips();
+          renderList({ scroll: true });
+          return;
+        }
         if (RG.draft.start > RG.draft.end) return renderRangeFields();
         F.custom = { ...RG.draft };
         RG.last = { ...RG.draft };
@@ -1971,6 +2238,13 @@
         $("#rangeApply").addEventListener("click", applyRange);
         $("#startBtn").addEventListener("click", () => openPicker("start"));
         $("#endBtn").addEventListener("click", () => openPicker("end"));
+        // 手機：快速選項（選了不會馬上生效，按「套用」才生效）
+        $("#qrGrid").addEventListener("click", (e) => {
+          const b = e.target.closest(".qr-btn");
+          if (!b) return;
+          RG.pick = b.dataset.range;
+          renderQuick();
+        });
 
         // 拖曳把手區：往下拖跟手移動，放開時超過 120px 關閉，否則彈回
         const grab = $("#rangeGrab");
@@ -2011,6 +2285,9 @@
           "aria-label",
           `目前場域 ${field.name}，切換場域`,
         );
+        // 手機：場域膠囊
+        $("#fpName").textContent = field.name;
+        $("#fieldPill").setAttribute("aria-label", `目前場域 ${field.name}，切換場域`);
       }
 
       // 從「沒有場域」變成「有場域」：大卡片淡出縮小後移除，場域卡、篩選區、清單依序浮現
@@ -2027,6 +2304,7 @@
           $("#fieldView").hidden = false;
           [
             ["#fieldCard", 0],
+            ["#fieldPill", 0],
             ["#searchRise", 0.06],
             ["#listRise", 0.12],
           ].forEach(([sel, d]) => {
@@ -2087,6 +2365,7 @@
       }
       function initFieldSheet() {
         $("#fieldCard").addEventListener("click", openFieldSheet);
+        $("#fieldPill").addEventListener("click", openFieldSheet);
       }
 
       /* =========================================================
@@ -2239,6 +2518,10 @@
         if (!P.open) return;
         if (apply) {
           RG.draft[P.target] = toIso(P);
+          if (RG.phone) {
+            RG.pick = "custom"; // 手機：選了開始或結束日期 → 條件改成自訂日期
+            renderQuick();
+          }
           renderRangeFields(); // 會一併檢查開始是否晚於結束
         }
         P.open = false;
@@ -2329,18 +2612,13 @@
           if (btn.dataset.range !== F.range) setRange(btn.dataset.range);
         });
 
-        // 點整列或「鑑測結果」按鈕；空狀態的「清除篩選」
+        // 紀錄列是連結（點整列進入鑑測結果頁，鍵盤 Enter 也可以）；這裡只處理空狀態的「清除篩選」
         list.addEventListener("click", (e) => {
           if (e.target.closest('[data-act="clear-filters"]')) return clearFilters();
-          const row = e.target.closest(".rec-row");
-          if (row) openRecord(row.dataset.id);
         });
-        list.addEventListener("keydown", (e) => {
-          if (e.target.classList?.contains("rec-row") && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
-            e.target.click();
-          }
-        });
+
+        // 手機：日曆鈕打開日期篩選面板
+        $("#calBtn").addEventListener("click", () => openRangeSheet(true));
 
         // Esc：日期選擇 → 日期範圍面板 → 場域面板
         document.addEventListener("keydown", (e) => {

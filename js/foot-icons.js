@@ -2,7 +2,7 @@
  * 平衡測驗三種站姿的腳位圖示（共用）：SPPB 測驗頁的三關小卡與鏡頭畫面
  *
  *   footIcon(type, backColor, frontColor, width) → SVG 字串
- *     type：'side' 並排站立／'semi' 半前後站立／'tandem' 前後站立
+ *     type：'side' 並排站立／'semi' 半並排站立／'tandem' 直線站立
  *     backColor：後腳顏色；frontColor：前腳顏色（並排時兩腳都用 backColor）
  *     顏色可以是色碼或 CSS 變數（例如 "var(--brass)"，用 style 的 fill 套用）
  *     width：寬度（px，高度為寬度 × 1.75）；頁面也可以用 CSS 指定 svg 寬度，高度依比例

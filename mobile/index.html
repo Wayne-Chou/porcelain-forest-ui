@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- 行動版入口：轉到登入頁（登入後進入專家模式首頁） -->
+    <meta http-equiv="refresh" content="0; url=pages/login.html" />
+    <link rel="icon" href="img/logo.png" />
+    <title>建豐健康科技 - 行動版</title>
+    <script>
+      // 網址是「…/mobile」（沒有結尾斜線）時，相對路徑會指到上一層，所以補上資料夾名稱，避免跳到根目錄的一體機版
+      (() => {
+        const p = location.pathname;
+        const dir = p.endsWith("/") || p.endsWith("/index.html") ? "" : p.split("/").pop() + "/";
+        location.replace(dir + "pages/login.html");
+      })();
+    </script>
+  </head>
+  <body>
+    <p><a href="pages/login.html">前往行動版登入頁</a></p>
+  </body>
+</html>
