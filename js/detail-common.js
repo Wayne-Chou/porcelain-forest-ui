@@ -503,7 +503,8 @@ function renderMobility(leftOffset, rightOffset) {
 }
 
 /* =========================================================
- * 行動建議：第一條為主步驟，第 2 條起為列表（只有 1 條時不顯示列表）；文字依 PAGE_KEY（js/detail-i18n.js）
+ * 衛教資訊（深綠卡，兩頁共用）：依風險等級顯示一組文字；第一條在亮框裡，第 2 條起為圓點列表（只有 1 條時不顯示列表）
+ * 文字依 PAGE_KEY（js/detail-i18n.js 的 actions）
  * ========================================================= */
 function renderAdvice(level, list = I18N.actions(window.PAGE_KEY, level)) {
   const card = $("#advCard");
@@ -517,10 +518,10 @@ function renderAdvice(level, list = I18N.actions(window.PAGE_KEY, level)) {
   $("#advMainDesc").textContent = first ? first[1] : "";
   const ol = $("#advList");
   ol.textContent = "";
-  rest.forEach(([title, desc], k) => {
+  rest.forEach(([title, desc]) => {
     const li = document.createElement("li");
     li.className = "adv-row";
-    li.innerHTML = `<div class="adv-row-h"><span class="adv-num">${k + 2}</span><div class="adv-row-t"></div></div><div class="adv-row-d"></div>`;
+    li.innerHTML = '<div class="adv-row-h"><span class="adv-dot" aria-hidden="true"></span><div class="adv-row-t"></div></div><div class="adv-row-d"></div>';
     li.querySelector(".adv-row-t").textContent = title;
     li.querySelector(".adv-row-d").textContent = desc;
     ol.append(li);
@@ -883,4 +884,428 @@ function syncPreviewButtons(options, state) {
     const v = options[b.dataset.key][b.dataset.i].value;
     b.classList.toggle("is-on", JSON.stringify(v) === JSON.stringify(state[b.dataset.key]));
   });
+}
+
+/* =========================================================
+ * 趨勢圖（兩頁共用：步態「步行速度趨勢」、SPPB「三項測驗趨勢」）
+ * 用 <canvas> 畫（存圖時 html2canvas 直接複製畫布）：平滑曲線、漸層面積、每點數字（墊卡片底色、自動避讓）、
+ * 最新一點實心大點、黃銅目標虛線＋圖內標籤（自動避開點與數字）、曲線滿版延伸到右側、多線（平衡三種站姿）、X 軸每一次都顯示日期（放不下先縮到 10px，再放不下改斜放）
+ *   drawTrend(canvas, options)：畫一張圖；回傳每個數字的位置（測試用）
+ *   makeTrendGroup(card)：同一張卡裡的圖一起播進場動畫（曲線 0.8 秒畫出、點和數字接著淡入）；減少動態、存圖時直接顯示
+ *   trendList(history, pick)：依日期由舊到新排序、最多取最近 TREND_MAX 筆
+ *   setTrendSum(el, ok, key, v, params)：一句話總結（ok＝打勾圖示＋文字；否則 {v} 換成放大的深綠數字；params 給其他 {…}）
+ * ========================================================= */
+const TREND_MAX = 6;
+// 日期："2026-06-12" 當地日期（避免時區差一天），或時間戳
+function trendDate(v) {
+  if (typeof v === "string" && /^\d{4}-\d{1,2}-\d{1,2}/.test(v)) {
+    const [y, m, d] = v.split(/[-T ]/).map(Number);
+    return new Date(y, m - 1, d);
+  }
+  return new Date(typeof v === "string" && /^\d+$/.test(v) ? Number(v) : v);
+}
+const trendNum = (v) => (v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
+const trendDateText = (d) => d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate();
+function trendList(history, pick) {
+  return (Array.isArray(history) ? history : [])
+    .map((h) => ({ date: trendDate(h?.date), ...pick(h || {}) }))
+    .filter((h) => !Number.isNaN(h.date.getTime()))
+    .sort((a, b) => a.date - b.date)
+    .slice(-TREND_MAX);
+}
+function setTrendSum(el, ok, key, v, params) {
+  el.textContent = "";
+  if (ok) {
+    el.innerHTML = '<i class="ti ti-circle-check" aria-hidden="true"></i>';
+    el.append(t(key, params));
+    return;
+  }
+  const s = t(key, params);
+  if (v === undefined || !s.includes("{v}")) return el.append(s);
+  const [pre, post = ""] = s.split("{v}");
+  const b = document.createElement("b");
+  b.className = "trend-v";
+  b.textContent = v;
+  el.append(pre, b, post);
+}
+
+// 平滑曲線：monotone cubic（不會超過相鄰兩點的高低，同 d3 curveMonotoneX）
+function trendMonotone(ctx, P) {
+  const n = P.length;
+  ctx.moveTo(P[0][0], P[0][1]);
+  if (n === 2) return ctx.lineTo(P[1][0], P[1][1]);
+  const s = [];
+  const m = [];
+  for (let i = 0; i < n - 1; i++) s.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]));
+  m[0] = s[0];
+  m[n - 1] = s[n - 2];
+  // X 平均分布：中間點的斜率＝兩側斜率同號時取 min(|s0|, |s1|, |平均|)，異號（轉折）時為 0
+  for (let i = 1; i < n - 1; i++) {
+    const a = s[i - 1];
+    const b = s[i];
+    m[i] = a * b <= 0 ? 0 : Math.sign(a) * Math.min(Math.abs(a), Math.abs(b), Math.abs(a + b) / 2);
+  }
+  for (let i = 0; i < n - 1; i++) {
+    const dx = (P[i + 1][0] - P[i][0]) / 3;
+    ctx.bezierCurveTo(P[i][0] + dx, P[i][1] + m[i] * dx, P[i + 1][0] - dx, P[i + 1][1] - m[i + 1] * dx, P[i + 1][0], P[i + 1][1]);
+  }
+}
+
+/* options：
+ *   pts：[{ date: Date, v: 數值或 null（無法完成：不畫點、不標數字，曲線連到前後兩點；日期照常顯示） }]
+ *   series：一張圖畫多條線時用（例：平衡三種站姿）；[{ v: [每一次的數值或 null], color: "--forest" 或色碼, dy: 重疊時上下錯開的 px }]
+ *          有 series 時 pts 只用來給日期；白底圓點、外框同線色；不畫漸層、不標數值
+ *   labels：每個點標數值（預設 true；有 series 時固定不標）
+ *   lo、hi：Y 軸預設範圍；pad：資料超出時往外擴的空間；round：擴大時取整數
+ *   grid：Y 軸只標這幾條淡格線；gridFmt：格線數字格式；unit：Y 軸單位（畫在最上面的格線數字正上方，點上的數字不加單位）
+ *   goal、goalText：黃銅目標虛線與圖內標籤（預設左端虛線上方；碰到點或數字改放下方，上下都碰到改放右端）
+ *   invert：Y 軸反過來（數值小的在上面，例：起坐秒數，讓「越往上越好」）
+ *   fmt：點上數字的格式
+ *   p、q：進場進度（p＝曲線畫到哪裡、q＝點與數字的透明度） */
+function drawTrend(canvas, o) {
+  const box = canvas.parentElement;
+  const pts = o.pts || [];
+  const W = box.clientWidth;
+  const H = box.clientHeight;
+  if (!W || !H || pts.length <= 1) return [];
+  const dpr = Math.max(2, window.devicePixelRatio || 1); // 存圖 scale 2 也清楚
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement);
+  const C = (k) => (String(k).startsWith("--") ? css.getPropertyValue(k).trim() : k);
+  const forest = C("--forest");
+  const brass = C("--brass");
+  const brassText = C("--brass-text");
+  const muted = C("--muted");
+  const line = C("--line");
+  const card = C("--card");
+  const sans = C("--font-sans");
+  const serif = C("--font-serif");
+  const fs = W < 480 ? 12 : 13;
+  const fmt = o.fmt || String;
+  const gridFmt = o.gridFmt || String;
+  const p = o.p ?? 1;
+  const q = o.q ?? 1;
+  const n = pts.length;
+
+  // 線：單線（預設森林綠＋漸層＋每點數字、最新一次大點）或多線（series）
+  const multi = Array.isArray(o.series) && o.series.length > 0;
+  const series = multi
+    ? o.series.map((s) => ({ v: pts.map((_, i) => trendNum(s.v?.[i])), color: C(s.color || "--forest"), dy: s.dy || 0 }))
+    : [{ v: pts.map((x) => x.v), color: forest, dy: 0 }];
+  const labels = !multi && o.labels !== false;
+
+  // Y 範圍：預設 lo～hi，資料超出時往外擴並留空間
+  const sp = series.flatMap((s) => s.v).filter((v) => v !== null);
+  const pad = o.pad ?? 0;
+  const ext = (v, f) => (o.round ? f(v) : v);
+  const lo = sp.length ? Math.min(o.lo, ext(Math.min(...sp) - pad, Math.floor)) : o.lo;
+  const hi = sp.length ? Math.max(o.hi, ext(Math.max(...sp) + pad, Math.ceil)) : o.hi;
+
+  // 數字標籤的字與大小（先量，決定左右邊界）
+  let lastIdx = -1;
+  if (!multi) series[0].v.forEach((v, i) => v !== null && (lastIdx = i));
+  const tagSpec = (i) => {
+    const big = i === lastIdx;
+    const font = big ? "600 " + (fs + 5) + "px " + serif : "700 11.5px " + sans;
+    ctx.font = font;
+    const txt = fmt(series[0].v[i]);
+    return { txt, font, big, w: ctx.measureText(txt).width + 8, h: big ? fs + 8 : 16, gap: (big ? 7 : 4.5) + 4 };
+  };
+  const dotR = (i) => (!multi && i === lastIdx ? 7 : 4.5);
+
+  // 左邊：Y 軸數字；右邊：滿版，只留最後一個點的半徑、數字一半寬、日期一半寬（約 14px）
+  ctx.font = "500 " + fs + "px " + sans;
+  const yLblW = Math.ceil(Math.max(...(o.grid || []).map((g) => ctx.measureText(gridFmt(g)).width), 0));
+  const L = yLblW + 10;
+  const dateLbls = pts.map((x) => x.date.getMonth() + 1 + "/" + x.date.getDate());
+  const half = (i) => {
+    let w = dotR(i) + 3;
+    if (labels && series[0].v[i] !== null) w = Math.max(w, tagSpec(i).w / 2 + 1);
+    ctx.font = "500 " + fs + "px " + sans;
+    return Math.max(w, ctx.measureText(dateLbls[i]).width / 2 + 1);
+  };
+  const x0 = L + Math.max(10, half(0) - L + 2);
+  const x1 = W - Math.max(Math.round((14 * fs) / 12), half(n - 1));
+  const X = (i) => x0 + ((x1 - x0) * i) / (n - 1);
+  const PR = W - 1; // 格線、目標線畫到這裡
+
+  // X 軸日期：每一次都顯示；放不下先縮小到 10px，還是會重疊才斜放
+  const stepX = X(1) - X(0);
+  let dfs = fs;
+  const widest = (size) => {
+    ctx.font = "500 " + size + "px " + sans;
+    return Math.max(...dateLbls.map((s) => ctx.measureText(s).width));
+  };
+  let tilt = false;
+  if (widest(dfs) + 6 > stepX) {
+    dfs = 10;
+    tilt = widest(dfs) + 6 > stepX;
+  }
+  const B = H - (tilt ? 40 : 28);
+
+  // 目標標籤（圖內、黃銅字、墊卡片底色的圓角底）
+  const goalText = o.goalText || "";
+  const goalFont = "700 " + (fs - 1) + "px " + sans;
+  ctx.font = goalFont;
+  const gw = Math.ceil(ctx.measureText(goalText).width) + 12;
+  const gh = fs + 6;
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  // 版面：依上緣 T 算出點、數字、目標標籤的位置；目標標籤放不下時把 T 往下移，再算一次
+  // Y 軸單位（例：秒、cm/s）
+  const unitText = o.unit || "";
+  const unitFont = "500 11px " + sans;
+  ctx.font = unitFont;
+  const unitW = unitText ? Math.ceil(ctx.measureText(unitText).width) : 0;
+  const layout = (T) => {
+    const Y = (v) => {
+      const r = (v - lo) / (hi - lo);
+      return o.invert ? T + r * (B - T) : B - r * (B - T);
+    };
+    // 單位：最上面那條格線的數字正上方、靠左對齊 Y 軸數字
+    const ticks = (o.grid || []).filter((g) => g >= lo && g <= hi).map(Y);
+    const topY = ticks.length ? Math.min(...ticks) : T;
+    const unitBox = unitText ? { x: L - 8 - yLblW, y: topY - 15 - 6.5, w: unitW + 2, h: 13 } : null;
+    // 點：多線時同一次的點太近（看起來重疊）就依 dy 上下錯開；同一條線上相同數值的點一起錯開（線不會忽高忽低）
+    const nearAt = (k, i) => series.some((o2, k2) => k2 !== k && o2.v[i] !== null && Math.abs(Y(o2.v[i]) - Y(series[k].v[i])) < 4);
+    const P = series.map((s, k) => {
+      const shifted = new Set(s.v.filter((v, i) => v !== null && nearAt(k, i)));
+      return s.v.map((v, i) => (v === null ? null : [X(i), Y(v) + (multi && shifted.has(v) ? s.dy : 0)]));
+    });
+    const dots = [];
+    P.forEach((arr) => arr.forEach((pt, i) => pt && dots.push({ x: pt[0] - dotR(i) - 2, y: pt[1] - dotR(i) - 2, w: dotR(i) * 2 + 4, h: dotR(i) * 2 + 4 })));
+    // 數字：每個點上方；相鄰數字撞在一起、太靠近上緣時改放到點的下方
+    const tags = [];
+    if (labels) {
+      P[0].forEach((pt, i) => pt && tags.push({ ...tagSpec(i), x: pt[0], y: pt[1], side: "up" }));
+      const rect = (g, side = g.side) => ({ x: g.x - g.w / 2, y: side === "up" ? g.y - g.gap - g.h : g.y + g.gap, w: g.w, h: g.h });
+      const bad = (g, side, others) => {
+        const b = rect(g, side);
+        return b.y < 1 || b.y + b.h > B + 6 || (unitBox && hit(b, unitBox)) || others.some((a) => hit(b, rect(a)));
+      };
+      tags.forEach((g, k) => {
+        const placed = tags.slice(0, k);
+        if (!bad(g, "up", placed)) return;
+        const prev = placed[placed.length - 1];
+        // 和前一個數字撞在一起、且這個點比較高：前一個改放下方（放得下的話），這個留在上方
+        if (prev && prev.side === "up" && g.y < prev.y && !bad(prev, "down", placed.slice(0, -1))) {
+          prev.side = "down";
+          if (!bad(g, "up", placed)) return;
+        }
+        if (!bad(g, "down", placed) || rect(g, "up").y < 1) g.side = "down";
+      });
+      tags.forEach((g) => Object.assign(g, { box: rect(g) }));
+    }
+    // 目標標籤：左端上方 → 左端下方 → 右端上方 → 右端下方；都碰到時放在左端、所有點和數字的上方
+    const gy = Math.round(Y(o.goal)) + 0.5;
+    const obs = [...dots, ...tags.map((g) => g.box), ...(unitBox ? [unitBox] : [])];
+    const inside = (b) => b.y >= 1 && b.y + b.h <= B - 2;
+    const free = (b) => inside(b) && !obs.some((a) => hit(b, a));
+    const gl = Math.max(L + 6, unitBox ? unitBox.x + unitBox.w + 8 : 0); // 和左上角的單位至少隔 8px
+    const gr = PR - gw;
+    const cands = [
+      { x: gl, y: gy - 4 - gh },
+      { x: gl, y: gy + 4 },
+      { x: gr, y: gy - 4 - gh },
+      { x: gr, y: gy + 4 },
+    ].map((b) => ({ ...b, w: gw, h: gh }));
+    let goal = cands.find(free);
+    let need = 0;
+    if (!goal) {
+      const top = Math.min(gy - 4, ...obs.filter((a) => a.x < gl + gw && gl < a.x + a.w && a.y < gy + gh).map((a) => a.y));
+      goal = { x: gl, y: top - 2 - gh, w: gw, h: gh };
+      need = Math.max(0, 1 - goal.y);
+    }
+    if (unitBox) need = Math.max(need, 1 - unitBox.y);
+    return { T, Y, P, tags, goal, gy, need, unitBox };
+  };
+  let G = layout(26);
+  if (G.need > 0) G = layout(26 + Math.ceil(G.need));
+  const { Y, P, tags, goal, gy, unitBox } = G;
+  // 單位文字（11px、次要文字色）
+  if (unitBox) {
+    ctx.font = unitFont;
+    ctx.fillStyle = muted;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(unitText, unitBox.x, unitBox.y + unitBox.h / 2);
+  }
+
+  // 格線與 Y 軸數字
+  ctx.lineWidth = 1;
+  ctx.font = "500 " + fs + "px " + sans;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  (o.grid || []).forEach((g) => {
+    if (g < lo || g > hi) return;
+    ctx.strokeStyle = line;
+    ctx.beginPath();
+    ctx.moveTo(L, Math.round(Y(g)) + 0.5);
+    ctx.lineTo(PR, Math.round(Y(g)) + 0.5);
+    ctx.stroke();
+    ctx.fillStyle = muted;
+    ctx.fillText(gridFmt(g), L - 8, Y(g));
+  });
+  // 目標線：黃銅虛線（滿版）
+  ctx.save();
+  ctx.strokeStyle = brass;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  ctx.moveTo(L, gy);
+  ctx.lineTo(PR, gy);
+  ctx.stroke();
+  ctx.restore();
+
+  // X 軸日期
+  ctx.font = "500 " + dfs + "px " + sans;
+  ctx.fillStyle = muted;
+  ctx.textBaseline = "alphabetic";
+  dateLbls.forEach((s, i) => {
+    if (!tilt) {
+      ctx.textAlign = "center";
+      ctx.fillText(s, X(i), H - 8);
+      return;
+    }
+    ctx.save();
+    ctx.translate(X(i) + 4, B + 16);
+    ctx.rotate((-35 * Math.PI) / 180);
+    ctx.textAlign = "right";
+    ctx.fillText(s, 0, 0);
+    ctx.restore();
+  });
+
+  // 曲線（跳過無法完成／沒做的點；只有一個點的線只畫點）與下方漸層（單線）
+  const all = P.flat().filter(Boolean);
+  if (all.length && p > 0) {
+    const ax = Math.min(...all.map((a) => a[0]));
+    const bx = Math.max(...all.map((a) => a[0]));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, ax + (bx - ax) * p + 4, H);
+    ctx.clip();
+    P.forEach((arr, k) => {
+      const S = arr.filter(Boolean);
+      if (S.length < 2) return;
+      if (!multi) {
+        const grad = ctx.createLinearGradient(0, G.T, 0, B);
+        grad.addColorStop(0, "rgba(31, 59, 51, 0.22)");
+        grad.addColorStop(1, "rgba(31, 59, 51, 0)");
+        ctx.beginPath();
+        trendMonotone(ctx, S);
+        ctx.lineTo(S[S.length - 1][0], B);
+        ctx.lineTo(S[0][0], B);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      trendMonotone(ctx, S);
+      ctx.strokeStyle = series[k].color;
+      ctx.lineWidth = multi ? 3 : 3.5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // 點、數字、目標標籤（曲線畫完後一起淡入）
+  if (q > 0) {
+    ctx.save();
+    ctx.globalAlpha = q;
+    // 目標標籤：卡片底色圓角底＋黃銅字
+    ctx.fillStyle = card;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(goal.x, goal.y, goal.w, goal.h, 6);
+    else ctx.rect(goal.x, goal.y, goal.w, goal.h);
+    ctx.fill();
+    ctx.font = goalFont;
+    ctx.fillStyle = brassText;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(goalText, goal.x + goal.w / 2, goal.y + goal.h / 2 + 0.5);
+    // 數字（墊卡片底色）；最新一次較大、深綠色
+    tags.forEach((g) => {
+      const b = g.box;
+      ctx.fillStyle = card;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.font = g.font;
+      ctx.fillStyle = g.big ? forest : muted;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(g.txt, g.x, b.y + b.h / 2 + 1);
+    });
+    // 點：單線＝卡片底色圓點、最新一次實心大點；多線＝白底圓點、外框同線色
+    P.forEach((arr, k) =>
+      arr.forEach((pt, i) => {
+        if (!pt) return;
+        const big = !multi && i === lastIdx;
+        ctx.beginPath();
+        ctx.arc(pt[0], pt[1], dotR(i), 0, Math.PI * 2);
+        ctx.fillStyle = big ? forest : multi ? "#fff" : card;
+        ctx.fill();
+        ctx.lineWidth = multi ? 2 : 2.5;
+        ctx.strokeStyle = big ? card : series[k].color;
+        ctx.stroke();
+      }),
+    );
+    ctx.restore();
+  }
+  const out = tags.map((g) => ({ txt: g.txt, big: g.big, side: g.side, ...g.box }));
+  return {
+    tags: out,
+    goal,
+    dots: P.map((arr) => arr.map((pt, i) => (pt ? { x: pt[0], y: pt[1], r: dotR(i) } : null))),
+    unit: unitBox,
+    plot: { L, R: PR, x0: X(0), x1: X(n - 1), T: G.T, B, W },
+    dates: { size: dfs, tilt, n, step: stepX },
+  };
+}
+
+// 同一張卡裡的趨勢圖：一起進場、一起重畫（卡片寬度改變、字型載入、存圖）
+function makeTrendGroup(card) {
+  const g = { charts: [], has: false, p: 0, q: 0, played: false, raf: 0, last: [] };
+  g.draw = () => {
+    g.last = g.charts.map((c) => drawTrend(c.canvas, { ...c.opts, p: g.p, q: g.q }));
+  };
+  g.finish = () => {
+    cancelAnimationFrame(g.raf);
+    g.played = true;
+    g.p = g.q = 1;
+    g.draw();
+  };
+  g.play = () => {
+    if (g.played || !g.has) return;
+    g.played = true;
+    if (REDUCED || isCapturing()) return g.finish();
+    const t0 = performance.now();
+    const step = (now) => {
+      const e = now - t0;
+      g.p = EASE_OUT(Math.min(1, e / 800));
+      g.q = Math.max(0, Math.min(1, (e - 800) / 300));
+      g.draw();
+      if (g.q < 1) g.raf = requestAnimationFrame(step);
+    };
+    g.raf = requestAnimationFrame(step);
+  };
+  // charts：[{ canvas, opts }]；has：有沒有圖要畫（只有一次檢測時 false）
+  g.update = (charts, has) => {
+    g.charts = charts;
+    g.has = has;
+    if (g.played) g.p = g.q = 1;
+    else if (has && card.classList.contains("is-in")) g.play(); // 資料晚於進場才到
+    g.draw();
+  };
+  card.addEventListener("revealed", g.play);
+  document.addEventListener("capturestart", g.finish);
+  if ("ResizeObserver" in window) new ResizeObserver(() => g.draw()).observe(card);
+  document.fonts?.addEventListener?.("loadingdone", () => g.draw()); // 字型（含日文）載入後重畫
+  return g;
 }

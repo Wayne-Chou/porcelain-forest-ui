@@ -1,7 +1,7 @@
 /* =========================================================
  * 瓷白森林 Porcelain Forest — 詳細報告共用樣式（detail-gait.html、detail-sppb.html）
  * 兩頁同一套區塊設計：頂帶＋結果（行走頁＝結果卡、SPPB＝拱門＋奶油色基座）→ 測驗（行走頁＝步行速度區塊、SPPB＝三項測驗儀表格）
- *   → 行動力狀態（SPPB 頁暫時註解）→ 行動建議（深綠卡）→ 衛教資訊 → 最新消息（森林封面）→ 推薦影片 → 頁尾說明；儲存膠囊固定在畫面底部
+ *   → 行動力狀態（SPPB 頁暫時註解）→ 衛教資訊（深綠卡）→ 最新消息（森林封面）→ 推薦影片 → 頁尾說明；儲存膠囊固定在畫面底部
  * 以手機 390px 寬為基準，最小 360px；≥ 768px 內容寬 760px、≥ 1024px 內容寬 960px
  * 存圖使用 html2canvas：
  *   - 頁面內容不使用 backdrop-filter、filter、3D transform
@@ -17,6 +17,7 @@
   --forest: #1f3b33; /* 森林綠：主色 */
   --brass: #b08d57; /* 黃銅：重點色 */
   --brass-text: #8f6e3c; /* 淺底上的黃銅文字 */
+  --trend-side: #8fae95; /* 趨勢圖：平衡「並排」那條線（半並排＝黃銅、直線＝森林綠） */
   --ink: #1a2420; /* 主要文字 */
   --muted: #6f6656; /* 次要文字 */
   --faint: #9a8f7c; /* 未選中的標籤 */
@@ -775,8 +776,8 @@ button {
 
 /* =========================================================
  * 區塊版面（兩頁共用）
- * 行走頁：① 頂帶＋結果卡 → ② 步行速度 → ③ 行動力狀態 → ④ 行動建議 → ⑤ 衛教資訊 → ⑥ 最新消息 → ⑦ 推薦影片
- * SPPB 頁：① 頂帶＋拱門 → ② 三項測驗（儀表格）→ 行動建議 → 衛教 → 消息 → 影片（行動力狀態區塊暫時註解）
+ * 行走頁：① 頂帶＋結果卡 → ② 步行速度 → ③ 步行速度趨勢 → ④ 行動力狀態 → ⑤ 衛教資訊 → ⑥ 最新消息 → ⑦ 推薦影片
+ * SPPB 頁：① 頂帶＋拱門 → ② 三項測驗（儀表格）→ ⑤ 三項測驗趨勢 → ⑦ 衛教資訊 → ⑧ 消息 → ⑨ 影片（⑥ 行動力狀態區塊暫時註解）
  * 標題收在各區塊內
  * 區塊之間 22px；預覽框放在區塊卡片上方
  * ========================================================= */
@@ -999,6 +1000,15 @@ button {
 .tcell-pill {
   grid-area: pill;
   margin-top: 10px;
+}
+/* 平衡格：沒有大數字，膠囊和小儀表垂直置中 */
+.tcell-top.no-val {
+  grid-template-rows: auto;
+  grid-template-areas: "mg pill";
+  align-items: center;
+}
+.tcell-top.no-val .tcell-pill {
+  margin-top: 0;
 }
 .tcell-range {
   grid-area: rng;
@@ -1534,29 +1544,6 @@ button {
 .adv.is-single .adv-main {
   margin-bottom: 14px;
 }
-.adv-wm {
-  position: absolute;
-  top: -14px;
-  right: 14px;
-  font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: 120px;
-  line-height: 1;
-  color: rgba(201, 164, 106, 0.16);
-  pointer-events: none;
-}
-.adv-start {
-  position: relative;
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: #c9a46a;
-  color: #13221d;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  line-height: 1.4;
-}
 .adv-main-title {
   position: relative;
   margin-top: 12px;
@@ -1589,19 +1576,24 @@ button {
   align-items: center;
   gap: 12px;
 }
-.adv-num {
+/* 衛教資訊卡（兩頁）：第 2 條起用圓點（寬度同原本的編號圈，說明文字的縮排不變） */
+.adv-dot {
   flex-shrink: 0;
   width: 34px;
   height: 34px;
-  border-radius: 50%;
-  border: 1.5px solid #c9a46a;
-  color: #e6cd9c;
   display: grid;
   place-items: center;
-  font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: 16px;
-  line-height: 1;
+}
+.adv-dot::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #c9a46a;
+}
+/* 沒有「從這一步開始」標籤時，標題不必留上方間距 */
+.adv--edu .adv-main-title {
+  margin-top: 0;
 }
 .adv-row-t {
   min-width: 0;
@@ -1640,72 +1632,6 @@ button {
   .adv-row-d {
     margin-top: 5px;
     padding-left: 0;
-  }
-}
-
-/* ===== ⑤ 衛教資訊：ICOPE banner 當封面 ===== */
-.img-frame.edu-cover {
-  --ratio: 3 / 2;
-  border-radius: 0;
-}
-.img-frame.edu-cover.is-missing {
-  border-width: 0 0 1.5px;
-}
-.edu2-body {
-  padding: 20px;
-}
-.edu2-list {
-  list-style: none;
-  margin-top: 8px;
-}
-.edu2-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 14px 0;
-}
-.edu2-row + .edu2-row {
-  border-top: 1px solid var(--line);
-}
-.edu2-ic {
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: #f1ebe0;
-  display: grid;
-  place-items: center;
-}
-.edu2-ic i {
-  font-size: 22px;
-  color: var(--brass-text);
-}
-.edu2-t {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.45;
-  color: var(--ink);
-}
-.edu2-d {
-  margin-top: 2px;
-  font-size: 15px;
-  line-height: 1.65;
-  color: var(--muted);
-}
-@media (min-width: 768px) {
-  .edu2-body {
-    padding: 24px 28px 10px;
-  }
-  .edu2-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 28px;
-  }
-  .edu2-row + .edu2-row {
-    border-top: none;
-  }
-  .edu2-row:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
   }
 }
 
@@ -1845,6 +1771,199 @@ button {
   /* 平板寬：標題排成一行（忽略 \n） */
   .care-headline span {
     display: inline;
+  }
+}
+
+/* ===== 趨勢圖（行走頁 ③ 步行速度趨勢、SPPB ⑤ 三項測驗趨勢）：標題列＋一句話總結＋曲線（<canvas>，js/detail-common.js 的 drawTrend 畫）；只有一次時改成虛線提示框 ===== */
+.trend {
+  padding: 20px 20px 18px;
+}
+.trend-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.trend-count {
+  flex-shrink: 0;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.trend-count[hidden],
+.trend-sum[hidden],
+.trend-chart[hidden],
+.trend-first[hidden] {
+  display: none;
+}
+.trend-sum {
+  margin-top: 8px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.trend-sum .ti {
+  margin-right: 6px;
+  font-size: 1.2em;
+  vertical-align: -0.15em;
+  color: var(--forest);
+}
+.trend-v {
+  margin: 0 3px;
+  font-family: var(--font-serif);
+  font-size: 1.45em;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--forest);
+}
+.trend-chart {
+  position: relative;
+  height: 220px;
+  margin-top: 8px;
+}
+.trend-chart canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 只給讀屏 */
+.trend-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.trend-first {
+  margin-top: 16px;
+  padding: 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-radius: 18px;
+  border: 1.5px dashed var(--line);
+}
+.trend-first .ti {
+  flex-shrink: 0;
+  font-size: 28px;
+  color: var(--brass);
+}
+.trend-first b {
+  display: block;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--ink);
+}
+.trend-first p {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+/* SPPB 三項測驗趨勢：三段上下排、細線分隔；每段：圖示＋項目名稱＋單位小字＋一句總結，下面是曲線圖（較矮） */
+.trend-items[hidden] {
+  display: none;
+}
+.trend-item {
+  margin-top: 16px;
+}
+.trend-item + .trend-item {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.trend-item-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.trend-ic {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #f1ebe0;
+  display: grid;
+  place-items: center;
+}
+.trend-ic .ti {
+  font-size: 22px;
+  color: var(--brass-text);
+}
+.trend-item-t {
+  min-width: 0;
+}
+.trend-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.trend-name small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.trend-isum {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.trend-isum[hidden] {
+  display: none;
+}
+.trend-isum .ti {
+  margin-right: 4px;
+  font-size: 1.15em;
+  vertical-align: -0.15em;
+  color: var(--forest);
+}
+.trend-isum .trend-v {
+  font-size: 1.3em;
+}
+.trend-chart.is-sm {
+  height: 170px;
+}
+/* 平衡圖的圖例：三個色條＋站姿名稱，置中 */
+.trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.trend-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.trend-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+}
+@media (min-width: 768px) {
+  .trend {
+    padding: 24px 28px 22px;
+  }
+  .trend-chart {
+    height: 260px;
+  }
+  .trend-chart.is-sm {
+    height: 180px;
   }
 }
 

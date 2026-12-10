@@ -210,12 +210,62 @@
     /* ── 行動建議、衛教、消息 ── */
     "sec.actions": ["行動建議與衛教資訊", "おすすめの行動と健康情報", "Recommendations & health tips"],
     "card.actions": ["下一步行動建議與衛教資訊", "次のステップと健康情報", "Next steps & health tips"],
+    // sub.actions、sub.edu、edu.bannerAlt：不再使用（行動建議卡已改成「衛教資訊」、固定的衛教區塊已從兩頁移除）
     "sub.actions": ["行動建議", "おすすめの行動", "Recommended actions"],
     "sub.edu": ["衛教資訊", "健康情報", "Health tips"],
     "edu.bannerAlt": [
       "長者六力 ICOPE 檢測：65 歲以上每年 1 次公費檢測，評估認知、視力、聽力、行動、營養、憂鬱六大面向",
       "高齢者の6つの力 ICOPE チェック：65歳以上は年1回、公費で受けられます。認知・視力・聴力・移動・栄養・気分の6項目を確認します",
       "ICOPE check for older adults: free once a year for ages 65+, covering cognition, vision, hearing, mobility, nutrition and mood",
+    ],
+    /* ── 步態詳細報告：步行速度趨勢 ── */
+    "trend.eyebrow": ["歷次變化", "これまでの変化", "History"],
+    "trend.title": ["步行速度趨勢", "歩行速度の推移", "Gait speed trend"],
+    "trend.count": ["近 {n} 次", "直近{n}回", "Last {n}"],
+    "trend.toGoal": ["再提升 {v} cm/s 就達到正常範圍", "あと {v} cm/s で正常範囲です", "{v} cm/s more to reach the normal range"],
+    "trend.inRange": ["已在正常範圍內，繼續保持", "正常範囲内です。この調子で続けましょう", "You're in the normal range — keep it up"],
+    "trend.goal": ["正常 83↑", "正常 83↑", "Normal 83↑"],
+    "trend.first": ["這是第一次檢測", "今回が初めての測定です", "This is your first test"],
+    "trend.firstDesc": ["下次回測後，就能在這裡看到步行速度的變化", "次回の測定後、ここで歩行速度の変化を確認できます", "After your next test, you'll see how your gait speed changes here"],
+    // SPPB 詳細報告：三項測驗趨勢
+    "trend.titleSppb": ["三項測驗趨勢", "3項目の推移", "Test trends"],
+    "trend.total": ["總分從 {a} 分進步到 {b} 分", "合計点が {a} 点から {b} 点に向上", "Total score improved from {a} to {b}"],
+    "trend.totalSame": ["總分維持 {b} 分", "合計点は {b} 点で維持", "Total score stayed at {b}"],
+    "trend.totalDown": ["總分從 {a} 分變為 {b} 分", "合計点が {a} 点から {b} 点に", "Total score changed from {a} to {b}"],
+    // 不再使用（平衡趨勢改成三種站姿秒數）：trend.balToGoal、trend.balFull、trend.unitBal、trend.goalBal、trend.ptShort
+    "trend.balToGoal": ["再提升 {v} 分達到滿分", "あと {v} 点で満点", "{v} more to full score"],
+    "trend.balFull": ["已達滿分 4 分", "満点の 4 点です", "Full score of 4"],
+    "trend.chairToGoal": ["再快 {v} 秒達到 11.2 秒以內", "あと {v} 秒で 11.2 秒以内", "{v} s faster to reach 11.2 s"],
+    "trend.chairOk": ["已達 11.2 秒以內", "11.2 秒以内です", "Within 11.2 s"],
+    "trend.unitBal": ["分數（滿分 4）", "点数（満点 4）", "Score (max 4)"],
+    "trend.unitChair": ["秒（越短越好）", "秒（短いほど良い）", "s (lower is better)"],
+    "trend.firstDescSppb": ["下次回測後，就能在這裡看到三項測驗的變化", "次回の測定後、ここで3項目の変化を確認できます", "After your next test, you'll see how each test changes here"],
+    // 指令表以外補上的：項目名稱、目標標籤、讀屏用的單位與說明
+    "trend.nameChair": ["五次起坐", "5回椅子立ち上がり", "Five chair stands"],
+    "trend.goalBal": ["滿分 4", "満点 4", "Max 4"],
+    "trend.goalChair": ["11.2 秒↓", "11.2 秒↓", "11.2 s↓"],
+    "trend.goalWalk": ["83↑", "83↑", "83↑"],
+    "trend.ptShort": ["分", "点", "pts"],
+    "trend.secShort": ["秒", "秒", "s"],
+    // 平衡趨勢：三種站姿秒數（三條線＋圖例）
+    "trend.unitBalSec": ["各站姿維持秒數（滿分各 10 秒）", "各立位の保持秒数（各 10 秒で満点）", "Seconds held per stance (max 10 s each)"],
+    "trend.standSide": ["並排", "閉脚", "Side-by-side"],
+    "trend.standSemi": ["半並排", "セミタンデム", "Semi-tandem"],
+    "trend.standTandem": ["直線", "タンデム", "Tandem"],
+    "trend.goalBalSec": ["10 秒", "10 秒", "10 s"],
+    "trend.balAll10": ["三種站姿都達 10 秒", "3つの立位すべて 10 秒達成", "All three stances reached 10 s"],
+    "trend.balStandToGoal": ["{name}還差 {v} 秒", "{name}はあと {v} 秒", "{name}: {v} s to go"],
+    // 不再使用（三種站姿每次都會做）：trend.balNotDone
+    "trend.balNotDone": ["{name}尚未完成", "{name}は未実施", "{name} not done yet"],
+    // 趨勢圖 Y 軸單位（畫在左上角）
+    "trend.axisSec": ["秒", "秒", "s"],
+    "trend.axisSpeed": ["cm/s", "cm/s", "cm/s"],
+    "trend.ariaBal": ["平衡各站姿秒數趨勢，近 {n} 次；最新一次：{v}", "バランス各立位の秒数の推移、直近{n}回。最新：{v}", "Balance seconds per stance, last {n} tests; latest: {v}"],
+    "trend.ariaItem": ["{name}趨勢，近 {n} 次，從 {a} 到 {b} {u}", "{name}の推移、直近{n}回、{a} から {b} {u}", "{name} trend, last {n} tests, from {a} to {b} {u}"],
+    "trend.aria": [
+      "步行速度趨勢，近 {n} 次，從 {a} 到 {b} cm/s，正常範圍為 83 以上",
+      "歩行速度の推移、直近{n}回、{a} から {b} cm/s、正常範囲は 83 以上",
+      "Gait speed trend, last {n} tests, from {a} to {b} cm/s; the normal range is 83 or above",
     ],
     "news.tag": ["最新消息", "お知らせ", "News"],
 
@@ -228,6 +278,8 @@
     "test.chair": ["起坐", "椅子立ち上がり", "Chair stand"],
     "test.walk": ["步行", "歩行", "Walking"],
     "sppb.tests": ["三項測驗", "3つのテスト", "The three tests"],
+    "unit.balTotal": ["秒 / 30", "秒 / 30", "s / 30"], // 不再使用（平衡格的大數字已移除）
+    // 不再使用（平衡格的大數字已移除）：unit.sideBySide、unit.semiTandem、unit.tandem
     "unit.sideBySide": ["秒・並排", "秒・閉脚", "s · side-by-side"],
     "unit.semiTandem": ["秒・半並排", "秒・セミタンデム", "s · semi-tandem"],
     "unit.tandem": ["秒・直線", "秒・タンデム", "s · tandem"],
@@ -295,6 +347,7 @@
       "60秒以内に5回の立ち上がりを終えることができませんでした。早めに医療機関で評価を受け、日常の立ち上がりには手すりを使うか、誰かに手伝ってもらいましょう。",
       "You were unable to complete five chair stands within 60 seconds. Please see a doctor soon, and use a handrail or ask someone to help you stand up in daily life.",
     ],
+    // edu.1～4：SPPB 詳細報告原本固定的衛教區塊（已移除）→ 不再使用
     "edu.1.t": ["肌力是防跌的基礎", "筋力は転倒予防の基本です", "Strength is the foundation of fall prevention"],
     "edu.1.d": [
       "下肢肌力越好，起身、走路越穩，規律訓練能有效降低跌倒風險。",
@@ -325,6 +378,7 @@
     "result.gait": ["跌倒風險等級", "転倒リスクレベル", "Fall risk level"],
     "save.short": ["儲存報告", "レポートを保存", "Save report"],
     "save.leftShort": ["剩 {t}", "残り {t}", "{t} left"],
+    // gedu.1～4：步態詳細報告原本固定的衛教區塊（已移除）→ 不再使用
     "gedu.1.t": ["穿著合適鞋具", "足に合った靴を選びましょう", "Wear suitable shoes"],
     "gedu.1.d": [
       "選擇防滑、包覆性佳的鞋子，避免穿拖鞋或高跟鞋外出，可有效減少跌倒發生。",
@@ -365,12 +419,20 @@
     "pv.unauth": ["預覽：無權限頁", "プレビュー：権限なしページ", "Preview: no-access page"],
     "pv.back": ["返回預覽", "プレビューに戻る", "Back to preview"],
     "nav.home": ["回首頁", "ホームへ戻る", "Back to home"],
+    "pv.hist": ["預覽：歷次", "プレビュー：測定回数", "Preview: history"],
+    "pv.hist1": ["1 次", "1回", "1 test"],
+    "pv.hist3": ["3 次", "3回", "3 tests"],
+    "pv.hist6": ["6 次", "6回", "6 tests"],
     "pv.video": ["預覽：推薦影片", "プレビュー：おすすめ動画", "Preview: video"],
 
     /* ── 行走頁區塊版面（每個區塊的小副標與大標） ── */
+    // blk.next、blk.start、blk.eduEyebrow：不再使用
     "blk.next": ["下一步", "次のステップ", "Next steps"],
     "blk.start": ["從這裡開始", "ここから始めましょう", "Start here"],
     "blk.eduEyebrow": ["防跌知識", "転倒予防の知識", "Fall prevention"],
+    // 兩頁詳細報告：原本「下一步・行動建議」卡改成「衛教・衛教資訊」
+    "blk.eduEyebrow2": ["衛教", "健康教育", "Health education"],
+    "sub.eduAdvice": ["衛教資訊", "健康教育情報", "Health information"],
     "blk.videoEyebrow": ["影音衛教", "動画で学ぶ", "Watch & learn"],
     "blk.video": ["推薦影片", "おすすめ動画", "Recommended video"],
     "blk.recEyebrow": ["依您的結果", "あなたの結果から", "Based on your result"],

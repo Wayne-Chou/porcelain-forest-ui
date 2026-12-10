@@ -109,7 +109,32 @@
         </article>
       </section>
 
-      <!-- ③ 行動力狀態：插圖為主角（手機上下、≥ 768px 左右兩欄） -->
+      <!-- ③ 步行速度趨勢：最近 6 次的曲線（<canvas>，共用 js/detail-common.js 的 drawTrend）；只有一次檢測時改成提示框 -->
+      <section class="wrap blk" id="secTrend">
+        <div class="pv-box" data-pv="trend" hidden data-html2canvas-ignore></div>
+        <article class="blk-card trend reveal" id="trendCard">
+          <div class="trend-head">
+            <div>
+              <div class="blk-eyebrow" data-i18n="trend.eyebrow"></div>
+              <h2 class="blk-title" data-i18n="trend.title"></h2>
+            </div>
+            <span class="trend-count" id="trendCount" hidden></span>
+          </div>
+          <p class="trend-sum" id="trendSum" hidden></p>
+          <div class="trend-chart" id="trendChart" hidden><canvas id="trendCanvas" role="img"></canvas></div>
+          <!-- 只給讀屏：每次的日期與速度 -->
+          <ul class="trend-sr" id="trendList"></ul>
+          <div class="trend-first" id="trendFirst" hidden>
+            <i class="ti ti-chart-line" aria-hidden="true"></i>
+            <div>
+              <b data-i18n="trend.first"></b>
+              <p data-i18n="trend.firstDesc"></p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ④ 行動力狀態：插圖為主角（手機上下、≥ 768px 左右兩欄） -->
       <section class="wrap blk" id="secMobility">
         <div class="pv-box" data-pv="sway" hidden data-html2canvas-ignore></div>
         <article class="blk-card mob reveal" id="mobCard">
@@ -134,23 +159,22 @@
         </article>
       </section>
 
-      <!-- ④ 行動建議：深綠卡（第一條為主步驟，第 2 條起為列表） -->
+      <!-- ⑤ 衛教資訊：深綠卡（依風險等級顯示一組文字：第一條在亮框裡，第 2 條起為圓點列表；沒有「從這一步開始」和大編號）
+           原本固定的「衛教資訊」區塊（ICOPE 封面＋鞋子、用藥、營養、視力）已移除 -->
       <section class="wrap blk" id="secActions">
-        <article class="adv reveal" id="advCard">
+        <article class="adv adv--edu reveal" id="advCard">
           <div class="adv-head">
             <div>
-              <div class="blk-eyebrow" data-i18n="blk.next"></div>
-              <h2 class="blk-title" data-i18n="sub.actions"></h2>
+              <div class="blk-eyebrow" data-i18n="blk.eduEyebrow2"></div>
+              <h2 class="blk-title" data-i18n="sub.eduAdvice"></h2>
             </div>
             <div class="adv-pill" id="advLevel"><i class="ti ti-alert-triangle"></i></div>
           </div>
           <div class="adv-main" id="advMain">
-            <span class="adv-wm" aria-hidden="true">1</span>
-            <span class="adv-start" data-i18n="blk.start"></span>
             <h3 class="adv-main-title" id="advMainTitle"></h3>
             <p class="adv-main-desc" id="advMainDesc"></p>
           </div>
-          <ol class="adv-list" id="advList"></ol>
+          <ul class="adv-list" id="advList"></ul>
         </article>
       </section>
 
@@ -186,38 +210,6 @@
           <div class="blk-eyebrow" data-i18n="blk.recEyebrow"></div>
           <h2 class="blk-title" data-i18n="blk.rec"></h2>
           <div class="rec-body" id="recBox"></div>
-        </article>
-      </section>
-
-      <!-- ⑤ 衛教資訊：ICOPE banner 當封面＋4 則列表 -->
-      <section class="wrap blk" id="secEdu">
-        <article class="blk-card reveal">
-          <div class="img-frame edu-cover">
-            <img src="../img/detail/icope-banner.png" alt="" data-i18n-alt="edu.bannerAlt" onerror="imgMissing(this)" />
-            <i class="ti ti-photo ph-icon"></i>
-          </div>
-          <div class="edu2-body">
-            <div class="blk-eyebrow" data-i18n="blk.eduEyebrow"></div>
-            <h2 class="blk-title" data-i18n="sub.edu"></h2>
-            <ul class="edu2-list">
-              <li class="edu2-row">
-                <span class="edu2-ic"><i class="ti ti-shoe"></i></span>
-                <div><div class="edu2-t" data-i18n="gedu.1.t"></div><div class="edu2-d" data-i18n="gedu.1.d"></div></div>
-              </li>
-              <li class="edu2-row">
-                <span class="edu2-ic"><i class="ti ti-pill"></i></span>
-                <div><div class="edu2-t" data-i18n="gedu.2.t"></div><div class="edu2-d" data-i18n="gedu.2.d"></div></div>
-              </li>
-              <li class="edu2-row">
-                <span class="edu2-ic"><i class="ti ti-salad"></i></span>
-                <div><div class="edu2-t" data-i18n="gedu.3.t"></div><div class="edu2-d" data-i18n="gedu.3.d"></div></div>
-              </li>
-              <li class="edu2-row">
-                <span class="edu2-ic"><i class="ti ti-eye"></i></span>
-                <div><div class="edu2-t" data-i18n="gedu.4.t"></div><div class="edu2-d" data-i18n="gedu.4.d"></div></div>
-              </li>
-            </ul>
-          </div>
         </article>
       </section>
 
@@ -324,6 +316,62 @@
         $("#speedDesc").textContent = t("walk.desc." + score, { v: speedText });
       }
 
+      /* ── ③ 步行速度趨勢：最近 TREND_MAX 次的折線（共用 js/detail-common.js 的 drawTrend、makeTrendGroup） ──
+       * 資料：examData.history = [{ date: "2026-06-12" 或時間戳, speed: 52 }, …]（包含這一次；speed 為 null＝無法完成，不畫點、曲線連到前後兩點）
+       * TODO：之後由 API 提供 history；沒有提供時只用這一次（顯示「這是第一次檢測」）
+       * 依日期由舊到新排序，超過 TREND_MAX 筆只取最新的 */
+      const TREND_GOAL = 83; // 正常範圍（步速區間 > 83 為 4 分）
+      const trendGroup = makeTrendGroup($("#trendCard"));
+
+      function renderTrend(history, examData) {
+        const src = Array.isArray(history) && history.length ? history : [{ date: examData?.date, speed: examData?.speed }];
+        const list = trendList(src, (h) => ({ speed: trendNum(h.speed) }));
+        const n = list.length;
+        const single = n <= 1;
+        $("#trendCount").hidden = single;
+        $("#trendCount").textContent = t("trend.count", { n });
+        $("#trendFirst").hidden = !single;
+        $("#trendSum").hidden = single;
+        $("#trendChart").hidden = single;
+        // 讀屏用列表
+        $("#trendList").innerHTML = list
+          .map((h) => "<li>" + trendDateText(h.date) + "：" + (h.speed === null ? t("common.unable") : formatSpeed(h.speed) + " cm/s") + "</li>")
+          .join("");
+        const valid = list.filter((h) => h.speed !== null);
+        const first = valid[0];
+        const last = valid[valid.length - 1]; // 最新一次（沒有速度時用最後一筆有速度的）
+        if (!single) {
+          // 一句話總結
+          const sum = $("#trendSum");
+          sum.hidden = !last;
+          if (last) setTrendSum(sum, last.speed >= TREND_GOAL, last.speed >= TREND_GOAL ? "trend.inRange" : "trend.toGoal", formatSpeed(Math.round((TREND_GOAL - last.speed) * 100) / 100));
+          $("#trendCanvas").setAttribute(
+            "aria-label",
+            t("trend.aria", { n, a: first ? formatSpeed(first.speed) : "—", b: last ? formatSpeed(last.speed) : "—" }),
+          );
+        }
+        trendGroup.update(
+          [
+            {
+              canvas: $("#trendCanvas"),
+              opts: {
+                pts: list.map((h) => ({ date: h.date, v: h.speed })),
+                lo: 40,
+                hi: 95,
+                pad: 6,
+                round: true,
+                grid: [46, 65, 83], // Y 軸只標步速區間的分界
+                goal: TREND_GOAL,
+                goalText: t("trend.goal"),
+                unit: t("trend.axisSpeed"),
+                fmt: formatSpeed,
+              },
+            },
+          ],
+          !single,
+        );
+      }
+
       // 風險等級：依 API riskLevel；指針在該段中央
       function renderRisk(riskLevel) {
         const level = riskLevelMap[riskLevel];
@@ -348,6 +396,7 @@
         renderBand(profile, examData.date, isGuest);
         renderRisk(examData.riskLevel);
         renderSpeed(examData.speed);
+        renderTrend(examData.history, examData);
         renderMobility(examData.leftOffset, examData.rightOffset);
         renderNewsCard(payload?.news);
         renderVideo();
@@ -419,8 +468,9 @@
       /* =========================================================
        * 預覽模式（?preview=1，開發用）
        * 假資料：王*明、男性、72 歲、今天、speed 70、左右偏移 3／2、riskLevel 1、一則消息、推薦影片
-       * 切換位置：① 結果卡＝風險等級、② 步行速度＝分數、③ 行動力＝晃動、⑥ 最新消息＝有／無、
-       *          ⑦ 推薦影片＝有／無；頁尾下方＝過期頁／無權限頁
+       * 歷次（步行速度趨勢）：6/12 52、7/20 58、8/25 57、10/2 66、11/8 72、最新一次＝今天＋步行速度卡的預覽值（切換 1／3／6 次＝取最新幾筆）
+       * 切換位置：① 結果卡＝風險等級、② 步行速度＝分數、③ 步行速度趨勢＝1／3／6 次、④ 行動力＝晃動、
+       *          ⑤ 衛教資訊＝跟著風險等級、⑥ 最新消息＝有／無、⑦ 推薦影片＝有／無；頁尾下方＝過期頁／無權限頁
        * ========================================================= */
       const PREVIEW_OPTIONS = {
         risk: [
@@ -449,24 +499,43 @@
           { i18n: "pv.has", value: true },
           { i18n: "pv.none", value: false },
         ],
+        hist: [
+          { i18n: "pv.hist1", value: 1 },
+          { i18n: "pv.hist3", value: 3 },
+          { i18n: "pv.hist6", value: 6 },
+        ],
       };
+      const PREVIEW_HISTORY = [
+        { date: "2026-06-12", speed: 52 },
+        { date: "2026-07-20", speed: 58 },
+        { date: "2026-08-25", speed: 57 },
+        { date: "2026-10-02", speed: 66 },
+        { date: "2026-11-08", speed: 72 },
+        { date: "2026-12-10", speed: 78 },
+      ];
       // 內容混合：開頭沒有冒號的段落、「項目：內容」、以及一行沒有冒號的接續內容（接在「地點」後面）
       const PREVIEW_NEWS = getLatestNews(); // js/news.js：已上架中最新的一則（與鑑測結果頁同一份資料）
+
+      // 趨勢的最新一點＝這一次（日期、速度跟著步行速度卡的預覽值），前面幾次用假資料
+      function previewHistory(st) {
+        return [...PREVIEW_HISTORY.slice(0, -1), { date: Date.now(), speed: st.speed }].slice(-st.hist);
+      }
 
       function previewPayload(st) {
         const birth = new Date();
         birth.setFullYear(birth.getFullYear() - 72); // 今天剛滿 72 歲
         return {
           profile: { name: "王*明", gender: 1, birth: birth.getTime() },
-          data: { date: Date.now(), speed: st.speed, leftOffset: st.sway[0], rightOffset: st.sway[1], riskLevel: st.risk },
+          data: { date: Date.now(), speed: st.speed, leftOffset: st.sway[0], rightOffset: st.sway[1], riskLevel: st.risk, history: previewHistory(st) },
           news: st.news ? PREVIEW_NEWS : null,
         };
       }
 
       function initPreview() {
-        const st = { risk: 1, speed: 70, sway: [3, 2], news: true, video: true };
+        const st = { risk: 1, speed: 70, sway: [3, 2], news: true, video: true, hist: 6 };
         buildPreviewBox("risk", "risk", "pv.risk", PREVIEW_OPTIONS.risk);
         buildPreviewBox("speed", "speed", "pv.speed", PREVIEW_OPTIONS.speed);
+        buildPreviewBox("trend", "hist", "pv.hist", PREVIEW_OPTIONS.hist);
         buildPreviewBox("sway", "sway", "pv.sway", PREVIEW_OPTIONS.sway);
         buildPreviewBox("news", "news", "pv.news", PREVIEW_OPTIONS.news);
         buildPreviewBox("video", "video", "pv.video", PREVIEW_OPTIONS.video);
