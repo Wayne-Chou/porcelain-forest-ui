@@ -26,6 +26,7 @@
   }
 
   function check() {
+    if (window.KFM_REDIRECTING) return; // 沒有有效的鏡頭校準、正在轉到校準頁（../js/devices.js）：不跳聲明
     if (agreed() || ConfirmDialog.isOpen) return;
     ConfirmDialog.open("expertNotice", {
       onConfirm: agree,

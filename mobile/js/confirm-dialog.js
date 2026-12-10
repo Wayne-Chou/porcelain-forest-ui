@@ -36,6 +36,19 @@
       ok: ["notice.agree", "同意"],
       dismissible: false,
     },
+    // 鏡頭校準頁「清除校準紀錄」（mobile/pages/calibrate.html）：右邊「清除」用 --danger
+    clearCalibration: {
+      tone: "danger",
+      icon: "ti-trash",
+      okIcon: "ti-trash",
+      eyebrow: null,
+      title: ["cal.clear.title", "確定要清除校準紀錄嗎？"],
+      body: [["cal.clear.body", "清除後需要重新校準才能使用。"]],
+      hint: null,
+      cancel: ["cal.clear.cancel", "取消"],
+      ok: ["cal.clear.ok", "清除"],
+      dismissible: true,
+    },
   };
 
   let root = null;

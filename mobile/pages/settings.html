@@ -23,6 +23,11 @@
          主題「玻璃透光」：顏色都在 ../css/theme.css
          ========================================================= -->
     <link rel="stylesheet" href="../css/theme.css" />
+    <!-- 設備狀態（鏡頭校準、讀卡機）：沒有有效的鏡頭校準就帶回校準頁（要在其他程式之前） -->
+    <script src="../js/devices.js"></script>
+    <script>
+      KfmDevices.requireCalibration();
+    </script>
     <!-- 底部導覽（鑑測｜紀錄｜上傳｜受測者｜設定） -->
     <link rel="stylesheet" href="../css/nav.css" />
     <!-- 多語系（導覽列文字也用它，要在 nav.js、confirm-dialog.js 之前） -->
@@ -45,7 +50,7 @@
     <style>
       /* =========================================================
        * 行動版設定頁（玻璃透光）：頁首下方一張玻璃卡（一般 → 關於，區塊之間用菱形飾線分隔）
-       * 與一體機版的差異：沒有「首頁」膠囊；沒有「裝置」區塊（待機、關機）
+       * 與一體機版的差異：沒有「首頁」膠囊；「裝置」區塊是鏡頭校準、健保卡讀卡機（沒有待機、關機）
        * ========================================================= */
       body {
         overflow: hidden;
@@ -197,6 +202,15 @@
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
       }
+      /* 裝置：狀態文字的顏色（已連線＝綠、未連線＝灰、偵測中＝次要文字） */
+      .row-value.is-ok {
+        color: var(--ok);
+        font-weight: 700;
+      }
+      .row-value.is-idle {
+        color: var(--idle);
+        font-weight: 700;
+      }
       .row-chev {
         flex: none;
         margin-left: calc(-8 * var(--u));
@@ -271,9 +285,28 @@
           </div>
         </header>
 
-        <!-- 玻璃卡：一般 → 關於 -->
+        <!-- 玻璃卡：裝置 → 一般 → 關於 -->
         <article class="letter rise" style="--d: 0.12">
-          <!-- ① 一般：語言（點了打開共用的語系選擇器） -->
+          <!-- ① 裝置：鏡頭校準（點了重新校準）、健保卡讀卡機（點了重新偵測） -->
+          <section aria-labelledby="secDevice">
+            <h2 class="sec-h" id="secDevice">裝置</h2>
+            <button class="row" type="button" id="rowCal">
+              <i class="ti ti-camera row-icon" aria-hidden="true"></i>
+              <span class="row-label">鏡頭校準</span>
+              <span class="row-value" id="calValue"></span>
+              <i class="ti ti-chevron-right row-chev" aria-hidden="true"></i>
+            </button>
+            <button class="row" type="button" id="rowReader">
+              <i class="ti ti-id row-icon" aria-hidden="true"></i>
+              <span class="row-label">健保卡讀卡機</span>
+              <span class="row-value" id="readerValue" aria-live="polite"></span>
+              <i class="ti ti-refresh row-chev" aria-hidden="true"></i>
+            </button>
+          </section>
+
+          <div class="ornament" aria-hidden="true"><i></i></div>
+
+          <!-- ② 一般：語言（點了打開共用的語系選擇器） -->
           <section aria-labelledby="secGeneral">
             <h2 class="sec-h" id="secGeneral" data-i18n="set.general">一般</h2>
             <button class="row" type="button" data-lang-picker aria-haspopup="dialog">
@@ -283,9 +316,6 @@
               <i class="ti ti-chevron-right row-chev" aria-hidden="true"></i>
             </button>
           </section>
-
-          <!-- ② 裝置：行動版目前沒有（一體機版的待機、關機不適用）
-               TODO：之後的「裝置」區塊放在這裡：鏡頭校準、讀卡機（前面加一條 .ornament 飾線） -->
 
           <div class="ornament" aria-hidden="true"><i></i></div>
 
@@ -334,6 +364,30 @@
 
       /* ===== 啟動 ===== */
       $("#hdrLang").outerHTML = LangPicker.buttonHTML("light", { iconOnly: true });
+      /* ===== 裝置：鏡頭校準（上次校準時間，不顯示有效時間）、健保卡讀卡機（已連線／未連線；點了重新偵測） ===== */
+      function renderDevices() {
+        const cal = KfmDevices.calibration();
+        $("#calValue").textContent = cal.status === "valid" ? `上次校準 ${KfmDevices.whenText(cal.at)}` : "需要校準";
+        const on = KfmDevices.readerConnected();
+        const v = $("#readerValue");
+        v.textContent = on ? "已連線" : "未連線";
+        v.className = `row-value ${on ? "is-ok" : "is-idle"}`;
+      }
+      $("#rowCal").addEventListener("click", () => (location.href = "calibrate.html?force=1&back=settings.html"));
+      let detecting = false;
+      $("#rowReader").addEventListener("click", async () => {
+        if (detecting) return;
+        detecting = true;
+        const v = $("#readerValue");
+        v.textContent = "偵測中…";
+        v.className = "row-value";
+        await KfmDevices.detectReader();
+        detecting = false;
+        renderDevices();
+      });
+      document.addEventListener("kfm:readerchange", () => !detecting && renderDevices());
+
+      renderDevices();
       renderLangValue();
       renderNav();
     </script>

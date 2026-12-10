@@ -24,6 +24,11 @@
          主題「玻璃透光」：顏色都在 ../css/theme.css
          ========================================================= -->
     <link rel="stylesheet" href="../css/theme.css" />
+    <!-- 設備狀態（鏡頭校準、讀卡機）：沒有有效的鏡頭校準就帶回校準頁（要在專家聲明之前） -->
+    <script src="../js/devices.js"></script>
+    <script>
+      KfmDevices.requireCalibration();
+    </script>
     <!-- 共用選擇場域面板 -->
     <link rel="stylesheet" href="../css/field-sheet.css" />
     <script src="../js/fields.js"></script>
@@ -404,7 +409,7 @@
         transition: opacity 0.35s var(--ease-out);
         z-index: 200;
       }
-      body.sheet-open:not(.up-open) .sheet-mask {
+      body.sheet-open:not(.up-open):not(.card-open) .sheet-mask {
         opacity: 1;
         pointer-events: auto;
       }
@@ -801,6 +806,368 @@
         color: var(--muted);
       }
 
+      /* =========================================================
+       * 問候語右邊：鏡頭、讀卡機兩個設備方塊（和問候語上下置中、靠右對齊）
+       * 問候語和方塊之間至少 24；問候語太長時問候語換行，方塊不縮小
+       * 方塊約 200 × 200、圓角 38、間距 18；整個方塊可以點，點了在下方跳出小視窗
+       * 599px 以下：方塊放在問候語下方，兩個並排、寬度平分
+       * ========================================================= */
+      .greet-row {
+        display: flex;
+        align-items: center;
+        gap: calc(24 * var(--u));
+        padding: 0 var(--pad);
+      }
+      .greet-row .hero-title {
+        flex: 1;
+        min-width: 0;
+        padding: 0;
+      }
+      .devices {
+        --dev: calc(200 * var(--u));
+        position: relative;
+        flex: none;
+        display: flex;
+        gap: calc(18 * var(--u));
+      }
+      .dev {
+        width: var(--dev);
+        height: var(--dev);
+        padding: calc(22 * var(--u));
+        display: flex;
+        flex-direction: column;
+        text-align: left;
+        border-radius: calc(38 * var(--u));
+        background: var(--glass-strong);
+        -webkit-backdrop-filter: var(--blur);
+        backdrop-filter: var(--blur);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--shadow-soft);
+        color: var(--ink);
+        transition: transform 0.2s var(--ease-out);
+      }
+      .dev:active {
+        transform: scale(0.97);
+      }
+      .dev:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      .dev[aria-expanded="true"] {
+        border-color: var(--accent-line);
+      }
+      @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .dev {
+          background: var(--surface);
+        }
+      }
+      .dev-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+      .dev-ico {
+        width: max(36px, calc(64 * var(--u)));
+        height: max(36px, calc(64 * var(--u)));
+        display: grid;
+        place-items: center;
+        border-radius: calc(18 * var(--u));
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: max(20px, calc(36 * var(--u)));
+      }
+      .dev-chev {
+        font-size: max(16px, calc(28 * var(--u)));
+        color: var(--muted);
+      }
+      /* 名稱、狀態兩行靠底部（拿掉時間、說明那一行後，字放大一點讓方塊看起來平衡） */
+      .dev-name {
+        margin-top: auto;
+        font-size: max(15px, calc(28 * var(--u)));
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .dev-st {
+        margin-top: calc(6 * var(--u));
+        margin-bottom: calc(4 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(4 * var(--u));
+        font-size: max(14px, calc(24 * var(--u)));
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .dev-st .ti {
+        font-size: 1.15em;
+      }
+      .dev-st.is-ok {
+        color: var(--ok);
+      }
+      .dev-st.is-idle {
+        color: var(--idle);
+      }
+      /* 方塊下方的小視窗（點外面或按 Esc 關閉）；箭頭對準被點的方塊 */
+      .dev-pop {
+        position: absolute;
+        top: calc(100% + 16px);
+        left: 0;
+        right: 0;
+        z-index: 60;
+        min-width: 260px;
+        padding: calc(26 * var(--u)) calc(28 * var(--u));
+        border-radius: calc(28 * var(--u));
+        background: var(--surface);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow-dialog);
+        color: var(--ink);
+        font-size: max(16px, var(--fs-body));
+        line-height: 1.5;
+        animation: popIn 0.2s var(--ease-out);
+      }
+      .dev-pop[hidden] {
+        display: none;
+      }
+      .dev-pop::before {
+        content: "";
+        position: absolute;
+        top: -8px;
+        left: var(--caret-x, 50%);
+        width: 16px;
+        height: 16px;
+        margin-left: -8px;
+        background: var(--surface);
+        border-left: 1px solid var(--line);
+        border-top: 1px solid var(--line);
+        transform: rotate(45deg);
+      }
+      @keyframes popIn {
+        from {
+          opacity: 0;
+          transform: translateY(-6px);
+        }
+      }
+      .dev-pop-text {
+        margin: 0;
+        font-weight: 500;
+      }
+      .dev-pop-text b {
+        font-variant-numeric: tabular-nums;
+      }
+      .dev-pop-btns {
+        margin-top: calc(18 * var(--u));
+        display: flex;
+        flex-wrap: wrap;
+        gap: calc(12 * var(--u));
+      }
+      .pop-btn {
+        flex: 1 1 auto;
+        min-height: 44px;
+        padding: 0 calc(24 * var(--u));
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(8 * var(--u));
+        font-size: max(16px, var(--fs-body));
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .pop-btn.is-primary {
+        background: var(--primary);
+        color: var(--on-primary);
+      }
+      .pop-btn.is-secondary {
+        background: var(--surface);
+        border: 2px solid var(--primary);
+        color: var(--primary);
+      }
+      .pop-btn:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .pop-btn:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      @media (max-width: 599px) {
+        .greet-row {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 16px;
+        }
+        .devices {
+          gap: 12px;
+        }
+        .dev {
+          flex: 1;
+          width: auto;
+          height: auto;
+          min-height: 150px;
+          padding: 14px;
+          border-radius: 24px;
+        }
+      }
+
+      /* 展示用按鈕（KfmDevices.DEMO）：頁首右上角，虛線框，刻意和正式按鈕不同；窄螢幕只顯示圖示 */
+      .demo-btn {
+        min-height: 44px;
+        height: calc(64 * var(--u));
+        padding: 0 calc(18 * var(--u));
+        display: inline-flex;
+        align-items: center;
+        gap: calc(6 * var(--u));
+        border-radius: 999px;
+        border: 1.5px dashed var(--accent);
+        background: var(--surface-dim);
+        color: var(--accent);
+        font-size: max(14px, calc(20 * var(--u)));
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .demo-btn[hidden] {
+        display: none;
+      }
+      .demo-btn .ti {
+        font-size: 1.25em;
+      }
+      .demo-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      @media (max-width: 599px) {
+        .demo-btn {
+          width: 44px;
+          padding: 0;
+          justify-content: center;
+        }
+        .demo-btn span {
+          display: none;
+        }
+      }
+
+      /* =========================================================
+       * 插入健保卡：從下方滑出的面板（外觀沿用上傳面板：--glass-strong＋毛玻璃）
+       * ========================================================= */
+      .card-mask {
+        position: fixed;
+        inset: 0;
+        background: var(--mask);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.35s var(--ease-out);
+        z-index: 200;
+      }
+      body.card-open .card-mask {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .cs-body {
+        padding: calc(8 * var(--u)) calc(56 * var(--u)) calc(calc(40 * var(--u)) + env(safe-area-inset-bottom));
+      }
+      .cs-ok {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(10 * var(--u));
+        font-size: max(18px, calc(var(--fs-title) - calc(4 * var(--u))));
+        font-weight: 700;
+        color: var(--ok);
+      }
+      .cs-ok .ti {
+        font-size: 1.15em;
+      }
+      .cs-who {
+        margin-top: calc(28 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(24 * var(--u));
+        padding: calc(24 * var(--u)) calc(28 * var(--u));
+        border-radius: calc(28 * var(--u));
+        background: var(--surface);
+        border: 1px solid var(--line);
+      }
+      .cs-avatar {
+        flex: none;
+        width: max(52px, calc(96 * var(--u)));
+        height: max(52px, calc(96 * var(--u)));
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-family: var(--font-serif);
+        font-size: max(22px, calc(44 * var(--u)));
+        font-weight: 600;
+      }
+      .cs-name {
+        font-size: max(20px, calc(var(--fs-title) - calc(4 * var(--u))));
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .cs-meta {
+        margin-top: calc(4 * var(--u));
+        font-size: max(16px, var(--fs-body));
+        color: var(--muted);
+      }
+      .cs-known {
+        margin-top: calc(6 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(6 * var(--u));
+        font-size: max(15px, var(--fs-small));
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .cs-ask {
+        margin: calc(32 * var(--u)) 0 calc(14 * var(--u));
+        font-size: max(16px, var(--fs-body));
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .cs-tests {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: calc(16 * var(--u));
+      }
+      .cs-btn {
+        min-height: 52px;
+        height: calc(104 * var(--u));
+        padding: 0 calc(16 * var(--u));
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(10 * var(--u));
+        font-size: max(16px, var(--fs-button));
+        font-weight: 700;
+        line-height: 1.2;
+        text-align: center;
+      }
+      .cs-btn.is-primary {
+        background: var(--primary);
+        color: var(--on-primary);
+        box-shadow: var(--shadow-button);
+      }
+      .cs-btn.is-secondary {
+        background: var(--surface);
+        border: 2px solid var(--primary);
+        color: var(--primary);
+      }
+      .cs-cancel {
+        width: 100%;
+        min-height: 48px;
+        margin-top: calc(20 * var(--u));
+        border-radius: 999px;
+        font-size: max(16px, var(--fs-button));
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .cs-btn:focus-visible,
+      .cs-cancel:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+
       /* ===== 提示訊息 ===== */
       .toast {
         position: fixed;
@@ -857,6 +1224,9 @@
               <div class="hero-date" id="heroDate"></div>
             </div>
             <div class="hero-actions">
+              <!-- 展示用（KfmDevices.DEMO）：模擬讀卡機連線／斷線、模擬插入健保卡 -->
+              <button class="demo-btn" id="demoReader" type="button" hidden><i class="ti ti-plug" aria-hidden="true"></i><span id="demoReaderText">模擬讀卡機連線</span></button>
+              <button class="demo-btn" id="demoCard" type="button" hidden><i class="ti ti-id" aria-hidden="true"></i><span>模擬插入健保卡</span></button>
               <!-- 語系選擇（../js/lang-picker.js，僅圖示）：按確定後由 ../js/app-i18n.js 立即切換 -->
               <div id="heroLang"></div>
             </div>
@@ -866,7 +1236,23 @@
         <!-- 問候語＋兩張測驗卡：一組，在頁首與導覽列之間垂直置中 -->
         <section class="stage" id="stage">
           <div class="stage-group">
-            <h1 class="hero-title rise" style="--d: 0.1" id="heroTitle"></h1>
+            <!-- 問候語＋右邊的設備方塊（鏡頭、讀卡機） -->
+            <div class="greet-row" id="greetRow">
+              <h1 class="hero-title rise" style="--d: 0.1" id="heroTitle"></h1>
+              <div class="devices rise" style="--d: 0.16" id="devices">
+                <button class="dev" id="devCam" type="button" data-dev="cam" aria-haspopup="dialog" aria-expanded="false" aria-controls="devPop">
+                  <span class="dev-top"><span class="dev-ico"><i class="ti ti-camera" aria-hidden="true"></i></span><i class="ti ti-chevron-right dev-chev" aria-hidden="true"></i></span>
+                  <span class="dev-name">鏡頭</span>
+                  <span class="dev-st" id="camSt"></span>
+                </button>
+                <button class="dev" id="devReader" type="button" data-dev="reader" aria-haspopup="dialog" aria-expanded="false" aria-controls="devPop">
+                  <span class="dev-top"><span class="dev-ico"><i class="ti ti-id" aria-hidden="true"></i></span><i class="ti ti-chevron-right dev-chev" aria-hidden="true"></i></span>
+                  <span class="dev-name">讀卡機</span>
+                  <span class="dev-st" id="readerSt"></span>
+                </button>
+                <div class="dev-pop" id="devPop" role="dialog" aria-live="polite" hidden></div>
+              </div>
+            </div>
             <div class="tests rise" style="--d: 0.25" id="testList"></div>
           </div>
         </section>
@@ -904,6 +1290,29 @@
         <div class="up-total is-done" id="upTotalDone" hidden>全部已上傳</div>
       </div>
       <div class="up-body" id="upBody"></div>
+    </section>
+
+    <!-- 插入健保卡：底部面板 -->
+    <div class="card-mask" id="cardMask"></div>
+    <section class="sheet up-sheet" id="cardSheet" lang="zh-Hant" role="dialog" aria-modal="true" aria-labelledby="csOk" aria-hidden="true">
+      <div class="sheet-grab"><span class="grab-bar"></span></div>
+      <div class="cs-body">
+        <div class="cs-ok" id="csOk"><i class="ti ti-circle-check" aria-hidden="true"></i>已讀取健保卡</div>
+        <div class="cs-who">
+          <span class="cs-avatar" id="csAvatar" aria-hidden="true"></span>
+          <div>
+            <div class="cs-name" id="csName"></div>
+            <div class="cs-meta" id="csMeta"></div>
+            <div class="cs-known" id="csKnown"></div>
+          </div>
+        </div>
+        <p class="cs-ask">要做哪一項測驗？</p>
+        <div class="cs-tests">
+          <button class="cs-btn is-primary" type="button" data-cs-test="sppb">簡易身體功能評估</button>
+          <button class="cs-btn is-secondary" type="button" data-cs-test="gait">行走測驗</button>
+        </div>
+        <button class="cs-cancel" id="csCancel" type="button">取消</button>
+      </div>
     </section>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1058,7 +1467,7 @@
         const gap = parseFloat(ls.columnGap) || 0;
         const contentW = stage.clientWidth - parseFloat(ls.paddingLeft) - parseFloat(ls.paddingRight);
         const innerH = stage.clientHeight - parseFloat(ss.paddingTop) - parseFloat(ss.paddingBottom);
-        const titleH = $("#heroTitle").offsetHeight + parseFloat(ls.marginTop);
+        const titleH = $("#greetRow").offsetHeight + parseFloat(ls.marginTop); // 問候語和設備方塊那一列
         const wMax = (contentW - gap) / 2;
         const hMax = innerH - titleH;
         const w = Math.max(0, Math.floor(Math.min(wMax, (hMax * 4) / 5)));
@@ -1410,11 +1819,186 @@
         grab.addEventListener("pointercancel", endDrag);
       }
 
+      /* =========================================================
+       * 設備方塊：鏡頭（已校準、上次校準時間）、讀卡機（已連線／未連線）；整個方塊可以點，下方跳出小視窗
+       * 鏡頭校準、讀卡機狀態在 ../js/devices.js（KfmDevices）
+       * ========================================================= */
+      // 受測者名單（假資料：判斷插入的健保卡是不是名單裡的人）
+      // TODO：之後改成依場域從 API 取得名單
+      const KNOWN_SUBJECTS = ["林淑芬", "王小明", "陳美玉", "張志明"];
+
+      function renderDevices() {
+        $("#camSt").className = "dev-st is-ok";
+        $("#camSt").innerHTML = '<i class="ti ti-check" aria-hidden="true"></i>已校準';
+        const on = KfmDevices.readerConnected();
+        $("#readerSt").className = `dev-st ${on ? "is-ok" : "is-idle"}`;
+        $("#readerSt").innerHTML = on ? '<i class="ti ti-check" aria-hidden="true"></i>已連線' : '<i class="ti ti-plug-connected-x" aria-hidden="true"></i>未連線';
+        $("#devCam").setAttribute("aria-label", "鏡頭：已校準");
+        $("#devReader").setAttribute("aria-label", `讀卡機：${on ? "已連線" : "未連線"}`);
+        // 展示按鈕
+        $("#demoReaderText").textContent = on ? "模擬讀卡機斷線" : "模擬讀卡機連線";
+        $("#demoReader").setAttribute("aria-label", $("#demoReaderText").textContent);
+        $("#demoCard").disabled = !on; // 讀卡機未連線時不會觸發插卡
+      }
+
+      // 小視窗：kind = "cam" | "reader"；detecting：讀卡機「偵測中…」
+      const Pop = { kind: null, detecting: false };
+      function renderPop() {
+        const pop = $("#devPop");
+        if (Pop.kind === "cam") {
+          const cal = KfmDevices.calibration();
+          pop.innerHTML = `<p class="dev-pop-text">上次校準：<b>${cal.at ? KfmDevices.whenText(cal.at) : "—"}</b></p>
+            <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" data-pop="recal"><i class="ti ti-refresh" aria-hidden="true"></i>重新校準</button></div>`;
+        } else if (Pop.detecting) {
+          pop.innerHTML = `<p class="dev-pop-text">偵測中…</p>
+            <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" disabled><i class="ti ti-loader-2 spin" aria-hidden="true"></i>偵測中…</button></div>`;
+        } else if (KfmDevices.readerConnected()) {
+          pop.innerHTML = `<p class="dev-pop-text">讀卡機已連線，請插入健保卡。</p>
+            <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" data-pop="close">知道了</button></div>`;
+        } else {
+          pop.innerHTML = `<p class="dev-pop-text">請確認讀卡機已接上 iPad。沒有讀卡機也可以從受測者名單選人。</p>
+            <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" data-pop="detect"><i class="ti ti-refresh" aria-hidden="true"></i>重新偵測</button><button class="pop-btn is-secondary" type="button" data-pop="list"><i class="ti ti-users" aria-hidden="true"></i>從名單選人</button></div>`;
+        }
+      }
+      function openPop(kind) {
+        if (Pop.kind === kind) return closePop();
+        Pop.kind = kind;
+        const tile = kind === "cam" ? $("#devCam") : $("#devReader");
+        const box = $("#devices").getBoundingClientRect();
+        const t = tile.getBoundingClientRect();
+        $("#devPop").style.setProperty("--caret-x", `${t.left - box.left + t.width / 2}px`); // 箭頭對準被點的方塊
+        renderPop();
+        $("#devPop").hidden = false;
+        $("#devCam").setAttribute("aria-expanded", String(kind === "cam"));
+        $("#devReader").setAttribute("aria-expanded", String(kind === "reader"));
+      }
+      function closePop() {
+        Pop.kind = null;
+        $("#devPop").hidden = true;
+        $("#devCam").setAttribute("aria-expanded", "false");
+        $("#devReader").setAttribute("aria-expanded", "false");
+      }
+      async function detectReader() {
+        if (Pop.detecting) return;
+        Pop.detecting = true;
+        renderPop();
+        await KfmDevices.detectReader();
+        Pop.detecting = false;
+        renderDevices();
+        if (Pop.kind === "reader") renderPop();
+      }
+      function initDevices() {
+        renderDevices();
+        $("#devices").addEventListener("click", (e) => {
+          const tile = e.target.closest("[data-dev]");
+          if (tile) return openPop(tile.dataset.dev);
+          const act = e.target.closest("[data-pop]")?.dataset.pop;
+          if (act === "recal") location.href = "calibrate.html?force=1&back=home.html";
+          else if (act === "detect") detectReader();
+          else if (act === "list") {
+            // TODO：之後前往受測者名單（mobile/pages/subjects.html 或 roster.html）
+            closePop();
+            showWip();
+          } else if (act === "close") closePop();
+        });
+        // 點小視窗外面、按 Esc：關閉
+        document.addEventListener("pointerdown", (e) => {
+          if (Pop.kind && !e.target.closest("#devices")) closePop();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && Pop.kind) closePop();
+        });
+        document.addEventListener("kfm:readerchange", () => {
+          renderDevices();
+          if (Pop.kind === "reader" && !Pop.detecting) renderPop();
+          if (!KfmDevices.readerConnected()) closeCardSheet(); // 讀卡機斷線：讀卡面板收起
+        });
+      }
+
+      /* =========================================================
+       * 插入健保卡：onCardInserted(card) → 從下方滑出面板（讀卡機未連線時不會觸發）
+       * card：{ name, gender, birth: { rocYear, month, day } }（讀卡機服務回傳的格式，和一體機相同）
+       * TODO：之後由讀卡機服務呼叫；目前由展示按鈕「模擬插入健保卡」觸發
+       * ========================================================= */
+      const CS = { open: false, card: null, lastFocus: null };
+      function ageOf(birth) {
+        if (!birth) return "";
+        const now = new Date();
+        const y = birth.rocYear + 1911;
+        const before = now.getMonth() + 1 < birth.month || (now.getMonth() + 1 === birth.month && now.getDate() < birth.day);
+        return now.getFullYear() - y - (before ? 1 : 0);
+      }
+      function onCardInserted(card) {
+        if (!KfmDevices.readerConnected() || !card?.name) return;
+        CS.card = card;
+        closePop();
+        $("#csAvatar").textContent = card.name.slice(0, 1);
+        $("#csName").textContent = card.name;
+        $("#csMeta").textContent = `${ageOf(card.birth)} 歲・${card.gender || ""}`;
+        const known = KNOWN_SUBJECTS.includes(card.name);
+        $("#csKnown").innerHTML = known
+          ? '<i class="ti ti-user-check" aria-hidden="true"></i>名單中已有這位受測者'
+          : '<i class="ti ti-user-plus" aria-hidden="true"></i>新受測者，將自動加入名單';
+        if (CS.open) return;
+        CS.open = true;
+        CS.lastFocus = document.activeElement;
+        const sheet = $("#cardSheet");
+        sheet.classList.add("is-open");
+        sheet.setAttribute("aria-hidden", "false");
+        document.body.classList.add("sheet-open", "card-open");
+        $("#app").inert = true;
+        sheet.querySelector(".cs-btn").focus({ preventScroll: true });
+      }
+      window.onCardInserted = onCardInserted;
+      function closeCardSheet() {
+        if (!CS.open) return;
+        CS.open = false;
+        const sheet = $("#cardSheet");
+        sheet.classList.remove("is-open");
+        sheet.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("sheet-open", "card-open");
+        $("#app").inert = false;
+        CS.lastFocus?.focus?.({ preventScroll: true });
+      }
+      function initCardSheet() {
+        $("#csCancel").addEventListener("click", closeCardSheet);
+        $("#cardMask").addEventListener("click", closeCardSheet);
+        $("#cardSheet").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-cs-test]");
+          if (!b) return;
+          // TODO：之後帶這位受測者直接進測驗頁（assess.html?test=…&subject=…）
+          showWip();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && CS.open) closeCardSheet();
+        });
+      }
+
+      // 展示按鈕（KfmDevices.DEMO）：模擬讀卡機連線／斷線、模擬插入健保卡（名單裡的人和新受測者輪流）
+      const DEMO_CARDS = [
+        { name: "王小明", gender: "男", birth: { rocYear: 43, month: 7, day: 21 } },
+        { name: "黃美華", gender: "女", birth: { rocYear: 40, month: 3, day: 15 } },
+      ];
+      let demoCardIndex = 0;
+      function initDemo() {
+        if (!KfmDevices.DEMO) return;
+        $("#demoReader").hidden = false;
+        $("#demoCard").hidden = false;
+        $("#demoReader").addEventListener("click", () => window.onReaderChange(!KfmDevices.readerConnected()));
+        $("#demoCard").addEventListener("click", () => {
+          onCardInserted(DEMO_CARDS[demoCardIndex]);
+          demoCardIndex = (demoCardIndex + 1) % DEMO_CARDS.length;
+        });
+      }
+
       /* ===== 啟動 ===== */
       renderNav();
       $("#heroLang").outerHTML = LangPicker.buttonHTML("light", { iconOnly: true });
       renderHero();
       renderTests();
+      initDevices();
+      initCardSheet();
+      initDemo();
       initFitCards();
       initUpload(); // 會一併更新導覽列的上傳徽章
       // 從設定頁的導覽列點「上傳」：home.html?upload=1 → 自動開啟上傳面板（開啟後把參數拿掉，重新整理不會再開）

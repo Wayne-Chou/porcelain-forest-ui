@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="../img/logo.png" />
+    <link rel="apple-touch-icon" href="../img/logo.png" />
+    <title>建豐健康科技 - 鏡頭校準</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css"
+    />
+    <!-- =========================================================
+         行動版鏡頭校準頁：整頁是鏡頭畫面，右邊把手拉出「校準設定」抽屜
+         登入後先到這裡；校準完成（或沿用有效的校準紀錄）才進首頁。沒有導覽列
+         ?force=1（首頁、設定頁的「重新校準」）：抽屜自動展開，只有「開始校準」
+         ?back=home／settings：左上「返回」回到該頁；沒有 back（從登入頁進來）時回登入頁
+         疊在鏡頭畫面上的東西都有兩層對比：把手（深藍底＋白框＋深色外圈）、提示字（深色半透明底＋白字）、線條（亮色＋深色描邊）
+         抽屜、完成視窗是不透明白底
+         只引用 mobile/ 自己的檔案；顏色都在 ../css/theme.css
+         ========================================================= -->
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/confirm-dialog.css" />
+    <script src="../js/devices.js"></script>
+    <script src="../js/confirm-dialog.js"></script>
+    <style>
+      body {
+        overflow: hidden;
+        background: var(--cam-bg);
+      }
+      button {
+        font: inherit;
+      }
+      /* 標題列下緣：抽屜、提示字從這裡開始 */
+      :root {
+        --bar-top: calc(env(safe-area-inset-top) + max(16px, calc(28 * var(--u))));
+        --bar-h: max(48px, calc(88 * var(--u)));
+        --below-bar: calc(var(--bar-top) + var(--bar-h) + max(12px, calc(24 * var(--u))));
+      }
+
+      /* ===== 鏡頭畫面（同一體機測驗頁：深色底、四角金色框、中間淡字） ===== */
+      .cam {
+        position: fixed;
+        inset: 0;
+        background: var(--cam-bg);
+        overflow: hidden;
+      }
+      .cam-label {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-size: max(18px, calc(40 * var(--u)));
+        font-weight: 700;
+        letter-spacing: 0.3em;
+        color: var(--cam-text);
+        pointer-events: none;
+      }
+      .cam-label[hidden] {
+        display: none;
+      }
+      .corner {
+        position: absolute;
+        width: calc(96 * var(--u));
+        height: calc(96 * var(--u));
+        border: 0 solid var(--cam-corner);
+        pointer-events: none;
+      }
+      /* 上方兩角在標題列下面（不和返回、切換鏡頭按鈕重疊） */
+      .corner.tl {
+        top: var(--below-bar);
+        left: calc(40 * var(--u));
+        border-top-width: max(3px, calc(6 * var(--u)));
+        border-left-width: max(3px, calc(6 * var(--u)));
+        border-top-left-radius: calc(20 * var(--u));
+      }
+      .corner.tr {
+        top: var(--below-bar);
+        right: calc(40 * var(--u));
+        border-top-width: max(3px, calc(6 * var(--u)));
+        border-right-width: max(3px, calc(6 * var(--u)));
+        border-top-right-radius: calc(20 * var(--u));
+      }
+      .corner.bl {
+        bottom: calc(env(safe-area-inset-bottom) + 40 * var(--u));
+        left: calc(40 * var(--u));
+        border-bottom-width: max(3px, calc(6 * var(--u)));
+        border-left-width: max(3px, calc(6 * var(--u)));
+        border-bottom-left-radius: calc(20 * var(--u));
+      }
+      .corner.br {
+        bottom: calc(env(safe-area-inset-bottom) + 40 * var(--u));
+        right: calc(40 * var(--u));
+        border-bottom-width: max(3px, calc(6 * var(--u)));
+        border-right-width: max(3px, calc(6 * var(--u)));
+        border-bottom-right-radius: calc(20 * var(--u));
+      }
+      /* 人形虛線（偵測中）：畫面高度約 1/4～3/4 */
+      .sil {
+        position: absolute;
+        left: 50%;
+        top: 25dvh;
+        height: 50dvh;
+        width: 25dvh;
+        transform: translateX(-50%);
+        overflow: visible;
+        pointer-events: none;
+      }
+      .sil[hidden],
+      .skel[hidden] {
+        display: none;
+      }
+      .sil .under {
+        fill: none;
+        stroke: var(--cam-shade);
+        stroke-width: 7;
+        stroke-linejoin: round;
+      }
+      .sil .over {
+        fill: none;
+        stroke: var(--on-primary);
+        stroke-width: 3;
+        stroke-dasharray: 10 8;
+        stroke-linejoin: round;
+      }
+      /* 偵測到的骨架：亮青綠線＋關節點，外面深色描邊 */
+      .skel {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .skel .bone-under {
+        stroke: var(--cam-shade);
+        stroke-width: max(9px, calc(14 * var(--u)));
+        stroke-linecap: round;
+      }
+      .skel .bone {
+        stroke: var(--cam-bone);
+        stroke-width: max(4px, calc(7 * var(--u)));
+        stroke-linecap: round;
+      }
+      .skel .joint {
+        fill: var(--cam-bone);
+        stroke: var(--cam-shade);
+        stroke-width: max(3px, calc(5 * var(--u)));
+      }
+
+      /* ===== 標題列（疊在鏡頭上）：返回、標題、切換鏡頭 ===== */
+      .bar {
+        position: fixed;
+        top: var(--bar-top);
+        left: calc(env(safe-area-inset-left) + max(16px, calc(40 * var(--u))));
+        right: calc(env(safe-area-inset-right) + max(16px, calc(40 * var(--u))));
+        height: var(--bar-h);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 3;
+      }
+      .back {
+        height: var(--bar-h);
+        padding: 0 calc(28 * var(--u)) 0 calc(18 * var(--u));
+        display: inline-flex;
+        align-items: center;
+        gap: calc(4 * var(--u));
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--primary);
+        font-size: max(16px, var(--fs-body));
+        font-weight: 700;
+        box-shadow: 0 0 0 max(3px, calc(5 * var(--u))) var(--cam-shade);
+      }
+      .back .ti {
+        font-size: 1.3em;
+      }
+      .bar-title {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        margin: 0;
+        font-size: max(20px, calc(40 * var(--u)));
+        font-weight: 700;
+        color: var(--on-primary);
+        text-shadow: 0 1px 2px var(--cam-shade), 0 0 12px var(--cam-shade);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .flip {
+        width: var(--bar-h);
+        height: var(--bar-h);
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--surface);
+        color: var(--primary);
+        font-size: max(22px, calc(40 * var(--u)));
+        box-shadow: 0 0 0 max(3px, calc(5 * var(--u))) var(--cam-shade);
+        transition: transform 0.35s var(--ease-out);
+      }
+      .flip[aria-pressed="true"] .ti {
+        transform: scaleX(-1);
+      }
+      .back:active,
+      .flip:active {
+        transform: scale(0.96);
+      }
+      .back:focus-visible,
+      .flip:focus-visible,
+      .handle:focus-visible,
+      .hint-retry:focus-visible,
+      .demo-btn:focus-visible {
+        outline: 3px solid var(--on-primary);
+        outline-offset: 4px;
+      }
+
+      /* ===== 提示字（標題列下方置中）：深色半透明底＋白字 ===== */
+      .hint {
+        position: fixed;
+        top: var(--below-bar);
+        left: 0;
+        right: 0;
+        width: max-content;
+        margin: 0 auto;
+        max-width: calc(100vw - 2 * max(16px, calc(40 * var(--u))) - 2 * calc(120 * var(--u)));
+        padding: calc(16 * var(--u)) calc(28 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
+        border-radius: 999px;
+        background: var(--cam-pill);
+        color: var(--on-primary);
+        font-size: max(16px, var(--fs-body));
+        font-weight: 700;
+        line-height: 1.35;
+        z-index: 2;
+      }
+      .hint[hidden] {
+        display: none;
+      }
+      .hint > .ti {
+        flex: none;
+        font-size: 1.35em;
+      }
+      .hint-retry {
+        flex: none;
+        min-height: 44px;
+        height: calc(64 * var(--u));
+        margin-left: calc(8 * var(--u));
+        padding: 0 calc(24 * var(--u));
+        display: inline-flex;
+        align-items: center;
+        gap: calc(6 * var(--u));
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--primary);
+        font-weight: 700;
+      }
+      .hint-retry[hidden] {
+        display: none;
+      }
+      /* 展示用：模擬偵測不到人（KfmDevices.DEMO） */
+      .demo-btn {
+        position: fixed;
+        left: 50%;
+        bottom: calc(env(safe-area-inset-bottom) + max(24px, calc(64 * var(--u))));
+        transform: translateX(-50%);
+        min-height: 44px;
+        height: calc(64 * var(--u));
+        padding: 0 calc(24 * var(--u));
+        display: inline-flex;
+        align-items: center;
+        gap: calc(6 * var(--u));
+        border-radius: 999px;
+        border: 1.5px dashed var(--on-primary);
+        background: var(--cam-pill);
+        color: var(--on-primary);
+        font-size: max(14px, calc(22 * var(--u)));
+        font-weight: 700;
+        white-space: nowrap;
+        z-index: 2;
+      }
+      .demo-btn[hidden] {
+        display: none;
+      }
+
+      /* ===== 右邊把手（抽屜收起時）：深藍底＋白框＋深色外圈 ===== */
+      .handle {
+        position: fixed;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        min-width: 44px;
+        min-height: 44px;
+        width: calc(120 * var(--u));
+        padding: calc(40 * var(--u)) 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: calc(16 * var(--u));
+        border-radius: calc(40 * var(--u)) 0 0 calc(40 * var(--u));
+        background: var(--primary);
+        border: max(3px, calc(5 * var(--u))) solid var(--on-primary);
+        border-right: 0;
+        box-shadow: 0 0 0 9px var(--cam-shade);
+        color: var(--on-primary);
+        z-index: 2;
+        transition: transform 0.35s var(--ease-out);
+      }
+      .handle[hidden] {
+        display: none;
+      }
+      .handle:active {
+        transform: translateY(-50%) translateX(4px);
+      }
+      .handle .ti {
+        font-size: max(22px, calc(40 * var(--u)));
+      }
+      .handle-text {
+        writing-mode: vertical-rl;
+        text-orientation: upright;
+        font-size: max(17px, calc(32 * var(--u)));
+        font-weight: 700;
+        letter-spacing: 0.3em;
+        line-height: 1;
+      }
+
+      /* ===== 抽屜（從右邊滑出）：不透明白底，標題列下方到畫面底部 ===== */
+      .drawer {
+        position: fixed;
+        top: var(--below-bar);
+        right: 0;
+        bottom: 0;
+        width: min(max(calc(540 * var(--u)), 340px), 90vw);
+        display: flex;
+        flex-direction: column;
+        border-top-left-radius: calc(44 * var(--u));
+        background: var(--surface);
+        box-shadow: var(--shadow-dialog);
+        color: var(--ink);
+        z-index: 4;
+        transform: translateX(calc(100% + 40px));
+        visibility: hidden;
+        transition:
+          transform 0.38s var(--ease-out),
+          visibility 0s linear 0.38s;
+      }
+      .drawer.is-open {
+        transform: none;
+        visibility: visible;
+        transition:
+          transform 0.38s var(--ease-out),
+          visibility 0s;
+      }
+      .dr-head {
+        flex: none;
+        padding: calc(40 * var(--u)) calc(40 * var(--u)) calc(8 * var(--u)) calc(48 * var(--u));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(16 * var(--u));
+      }
+      .dr-title {
+        margin: 0;
+        font-family: var(--font-serif);
+        font-size: max(22px, calc(36 * var(--u)));
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .dr-close {
+        flex: none;
+        width: max(44px, calc(72 * var(--u)));
+        height: max(44px, calc(72 * var(--u)));
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--primary-soft);
+        color: var(--primary);
+        font-size: max(22px, calc(36 * var(--u)));
+      }
+      .dr-close:active {
+        background: var(--accent-soft-strong);
+      }
+      .dr-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 0 calc(48 * var(--u)) calc(24 * var(--u));
+      }
+      .dr-status {
+        margin: calc(8 * var(--u)) 0 0;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: calc(8 * var(--u));
+        font-size: max(16px, var(--fs-body));
+        font-weight: 700;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+      }
+      .dr-status .ti {
+        font-size: 1.2em;
+      }
+      .dr-status.is-ok {
+        color: var(--ok);
+      }
+      .dr-status.is-warn {
+        color: var(--warn);
+      }
+      .dr-status.is-busy {
+        color: var(--accent);
+      }
+      .dr-status .when {
+        margin-left: calc(8 * var(--u));
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .spin {
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .dr-sec[hidden] {
+        display: none;
+      }
+      .dr-sub {
+        margin: calc(40 * var(--u)) 0 calc(14 * var(--u));
+        font-size: max(16px, var(--fs-body));
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .angles {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: calc(16 * var(--u));
+      }
+      .angle {
+        padding: calc(20 * var(--u)) calc(24 * var(--u));
+        border-radius: calc(24 * var(--u));
+        background: var(--primary-tint);
+      }
+      .angle-label {
+        display: block;
+        font-size: max(14px, calc(22 * var(--u)));
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .angle-num {
+        display: block;
+        margin-top: calc(4 * var(--u));
+        font-size: max(24px, calc(44 * var(--u)));
+        font-weight: 700;
+        line-height: 1.15;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .height-field {
+        display: flex;
+        align-items: center;
+        gap: calc(14 * var(--u));
+        height: max(52px, calc(100 * var(--u)));
+        padding: 0 calc(28 * var(--u));
+        border-radius: calc(24 * var(--u));
+        border: 2px solid var(--line-strong);
+        background: var(--surface);
+      }
+      .height-field:focus-within {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px var(--focus-ring);
+      }
+      .height-field.is-bad {
+        border-color: var(--danger);
+      }
+      .height-field input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font: inherit;
+        font-size: max(22px, calc(40 * var(--u)));
+        font-weight: 700;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .height-field input::placeholder {
+        color: var(--muted);
+        opacity: 0.6;
+        font-weight: 500;
+      }
+      .height-unit {
+        flex: none;
+        font-size: max(16px, var(--fs-body));
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .height-err {
+        margin: calc(10 * var(--u)) 0 0;
+        font-size: max(15px, calc(22 * var(--u)));
+        font-weight: 700;
+        color: var(--danger);
+      }
+      .height-err[hidden] {
+        display: none;
+      }
+      /* 抽屜底部固定的按鈕 */
+      .dr-foot {
+        flex: none;
+        padding: calc(24 * var(--u)) calc(48 * var(--u)) calc(env(safe-area-inset-bottom) + max(16px, calc(32 * var(--u))));
+        border-top: 1px solid var(--line);
+      }
+      .dr-btns {
+        display: flex;
+        gap: calc(16 * var(--u));
+      }
+      .btn {
+        flex: 1;
+        min-height: 48px;
+        height: calc(100 * var(--u));
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(10 * var(--u));
+        font-size: max(17px, var(--fs-button));
+        font-weight: 700;
+        white-space: nowrap;
+        transition: transform 0.2s var(--ease-out);
+      }
+      .btn:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+      .btn:focus-visible,
+      .dr-close:focus-visible,
+      .clear:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: var(--on-primary);
+        box-shadow: var(--shadow-button);
+      }
+      .btn-primary:disabled {
+        background: var(--primary-soft);
+        color: var(--muted);
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+      .btn-secondary {
+        background: var(--surface);
+        border: 2px solid var(--primary);
+        color: var(--primary);
+      }
+      .btn-secondary:disabled {
+        border-color: var(--line-strong);
+        color: var(--muted);
+        cursor: not-allowed;
+      }
+      .clear {
+        width: 100%;
+        min-height: 44px;
+        margin-top: calc(12 * var(--u));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(6 * var(--u));
+        border-radius: 999px;
+        font-size: max(16px, var(--fs-body));
+        font-weight: 700;
+        color: var(--danger);
+      }
+      .clear:active:not(:disabled) {
+        background: var(--danger-tint);
+      }
+      .clear:disabled {
+        color: var(--muted);
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .clear[hidden] {
+        display: none;
+      }
+
+      /* ===== 校準完成：鏡頭上淡遮罩＋中間白色視窗，2 秒後進首頁 ===== */
+      .done {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: var(--cam-mask);
+        z-index: 5;
+        animation: fade 0.3s var(--ease-out);
+      }
+      .done[hidden] {
+        display: none;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+        }
+      }
+      .done-card {
+        width: min(max(calc(560 * var(--u)), 300px), calc(100vw - 40px));
+        padding: calc(56 * var(--u)) calc(48 * var(--u)) calc(48 * var(--u));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        border-radius: max(20px, calc(44 * var(--u)));
+        background: var(--surface);
+        box-shadow: var(--shadow-dialog);
+        animation: pop 0.4s var(--ease-spring);
+      }
+      @keyframes pop {
+        from {
+          transform: scale(0.85);
+          opacity: 0;
+        }
+      }
+      .done-icon {
+        width: max(64px, calc(120 * var(--u)));
+        height: max(64px, calc(120 * var(--u)));
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--ok);
+        color: var(--on-primary);
+        font-size: max(36px, calc(68 * var(--u)));
+      }
+      .done-title {
+        margin: calc(24 * var(--u)) 0 0;
+        font-size: max(24px, calc(44 * var(--u)));
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .done-sub {
+        margin: calc(8 * var(--u)) 0 0;
+        font-size: max(16px, var(--fs-body));
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .done-bar {
+        align-self: stretch;
+        height: max(8px, calc(12 * var(--u)));
+        margin-top: calc(32 * var(--u));
+        border-radius: 999px;
+        background: var(--primary-soft);
+        overflow: hidden;
+      }
+      .done-fill {
+        width: 0;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--ok);
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
+      /* 減少動態：抽屜直接出現／消失；完成視窗的進度條不跑（仍然 2 秒後進首頁） */
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          transition-delay: 0s !important;
+        }
+        .done-fill {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 鏡頭畫面 -->
+    <div class="cam" id="cam">
+      <span class="corner tl" aria-hidden="true"></span>
+      <span class="corner tr" aria-hidden="true"></span>
+      <span class="corner bl" aria-hidden="true"></span>
+      <span class="corner br" aria-hidden="true"></span>
+      <div class="cam-label" id="camLabel" aria-hidden="true">鏡頭畫面</div>
+      <!-- 偵測中：人形虛線 -->
+      <svg class="sil" id="sil" viewBox="0 0 200 400" aria-hidden="true" hidden>
+        <g class="under">
+          <circle cx="100" cy="38" r="30" />
+          <path id="silBody" d="M88 72 L88 84 C60 88 44 96 40 120 L28 220 C27 230 40 232 42 222 L56 140 L58 230 L60 388 C61 398 88 398 89 388 L96 250 L104 250 L111 388 C112 398 139 398 140 388 L142 230 L144 140 L158 222 C160 232 173 230 172 220 L160 120 C156 96 140 88 112 84 L112 72 Z" />
+        </g>
+        <g class="over">
+          <circle cx="100" cy="38" r="30" />
+          <use href="#silBody" />
+        </g>
+      </svg>
+      <!-- 偵測到的骨架 -->
+      <svg class="skel" id="skel" aria-hidden="true" hidden></svg>
+    </div>
+
+    <!-- 標題列 -->
+    <header class="bar">
+      <button class="back" id="back" type="button"><i class="ti ti-chevron-left" aria-hidden="true"></i>返回</button>
+      <h1 class="bar-title">鏡頭校準</h1>
+      <!-- TODO：之後接上前後鏡頭切換 -->
+      <button class="flip" id="flip" type="button" aria-pressed="false" aria-label="切換前後鏡頭"><i class="ti ti-camera-rotate" aria-hidden="true"></i></button>
+    </header>
+
+    <!-- 提示字 -->
+    <div class="hint" id="hint" role="status" hidden>
+      <i class="ti ti-user-scan" id="hintIcon" aria-hidden="true"></i>
+      <span id="hintText"></span>
+      <button class="hint-retry" id="retry" type="button" hidden><i class="ti ti-refresh" aria-hidden="true"></i>重試</button>
+    </div>
+    <button class="demo-btn" id="demoMiss" type="button" hidden><i class="ti ti-user-off" aria-hidden="true"></i>模擬偵測不到人</button>
+
+    <!-- 右邊把手 -->
+    <button class="handle" id="handle" type="button" aria-expanded="false" aria-controls="drawer">
+      <i class="ti ti-chevron-left" aria-hidden="true"></i>
+      <span class="handle-text" id="handleText" aria-hidden="true">校準設定</span>
+    </button>
+
+    <!-- 校準設定抽屜 -->
+    <aside class="drawer" id="drawer" role="region" aria-labelledby="drTitle">
+      <div class="dr-head">
+        <h2 class="dr-title" id="drTitle">校準設定</h2>
+        <button class="dr-close" id="drClose" type="button" aria-label="收起校準設定"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <div class="dr-body">
+        <p class="dr-status" id="drStatus" aria-live="polite"></p>
+        <div class="dr-sec" id="secSetup">
+          <h3 class="dr-sub">鏡頭角度</h3>
+          <!-- TODO：之後由感測器即時更新角度；目前固定數字 -->
+          <div class="angles">
+            <div class="angle"><span class="angle-label">與地垂直</span><span class="angle-num" id="angV"></span></div>
+            <div class="angle"><span class="angle-label">左右偏移</span><span class="angle-num" id="angL"></span></div>
+          </div>
+          <h3 class="dr-sub"><label for="height">身高</label></h3>
+          <div class="height-field" id="heightField">
+            <input id="height" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="例如 165" aria-describedby="heightErr" />
+            <span class="height-unit" aria-hidden="true">cm</span>
+          </div>
+          <p class="height-err" id="heightErr" hidden>請輸入 100～220 之間的數字</p>
+        </div>
+      </div>
+      <div class="dr-foot">
+        <div class="dr-btns" id="drBtns"></div>
+        <button class="clear" id="clear" type="button"><i class="ti ti-trash" aria-hidden="true"></i>清除校準紀錄</button>
+      </div>
+    </aside>
+
+    <!-- 校準完成 -->
+    <div class="done" id="done" hidden>
+      <div class="done-card" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="doneTitle" aria-describedby="doneSub">
+        <span class="done-icon" aria-hidden="true"><i class="ti ti-check"></i></span>
+        <h2 class="done-title" id="doneTitle">校準完成</h2>
+        <p class="done-sub" id="doneSub">2 秒後進入首頁</p>
+        <div class="done-bar" aria-hidden="true"><div class="done-fill" id="doneFill"></div></div>
+      </div>
+    </div>
+
+    <script>
+      /* =========================================================
+       * 鏡頭校準
+       * 狀態 state：idle（輸入身高）／detecting（偵測人體中）／missing（偵測不到人）／done（完成）
+       * 偵測：TODO 之後由骨架偵測呼叫 window.onSkeletonDetected(skeleton)
+       *   skeleton = { points: { 名稱: [x, y] } }，x、y 是在鏡頭畫面中的比例（0～1）
+       *   展示模式（KfmDevices.DEMO）：約 3 秒後自動成功；15 秒沒有偵測到就顯示「偵測不到人體」
+       * ========================================================= */
+      const $ = (s) => document.querySelector(s);
+      const params = new URLSearchParams(location.search);
+      const FORCE = params.get("force") === "1";
+      // 「返回」：back=home／settings（可帶 .html）回到該頁；沒有 back 就回登入頁
+      const BACK = { home: "home.html", settings: "settings.html" }[(params.get("back") || "").replace(/\.html$/, "")] || "login.html";
+      const DEMO = KfmDevices.DEMO;
+      const DEMO_DETECT_MS = 3000; // 展示：自動偵測成功
+      const MISS_MS = 15000; // 偵測不到人
+      const DONE_MS = 2000; // 完成後停留多久進首頁
+      const H_MIN = 100;
+      const H_MAX = 220;
+      // TODO：之後由感測器提供鏡頭角度；目前固定
+      const TILT = { vertical: 88, lateral: 2 };
+      const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+      let cal = KfmDevices.calibration();
+      let state = "idle";
+      let forced = FORCE; // force=1 時只顯示「開始校準」（清除紀錄後也一樣）
+      let timers = [];
+      const clearTimers = () => {
+        timers.forEach(clearTimeout);
+        timers = [];
+      };
+
+      /* ===== 身高 ===== */
+      const heightEl = $("#height");
+      function heightValue() {
+        const s = heightEl.value.trim();
+        if (!/^\d{3}$/.test(s)) return null;
+        const n = Number(s);
+        return n >= H_MIN && n <= H_MAX ? n : null;
+      }
+      function renderHeight() {
+        const s = heightEl.value.trim();
+        // 空白：不顯示錯誤（按鈕停用）；有輸入但不在範圍：顯示錯誤
+        const bad = s !== "" && heightValue() === null && !(document.activeElement === heightEl && /^\d{1,2}$/.test(s));
+        $("#heightErr").hidden = !bad;
+        $("#heightField").classList.toggle("is-bad", bad);
+        heightEl.setAttribute("aria-invalid", bad ? "true" : "false");
+        const ok = heightValue() !== null;
+        document.querySelectorAll("[data-needs-height]").forEach((b) => (b.disabled = !ok));
+      }
+      heightEl.addEventListener("input", () => {
+        const v = heightEl.value.replace(/\D/g, "").slice(0, 3);
+        if (v !== heightEl.value) heightEl.value = v;
+        renderHeight();
+      });
+      heightEl.addEventListener("blur", renderHeight);
+      heightEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && heightValue() !== null) startDetect();
+      });
+
+      /* ===== 抽屜 ===== */
+      const drawer = $("#drawer");
+      const handle = $("#handle");
+      const isOpen = () => drawer.classList.contains("is-open");
+      function openDrawer(focus = true) {
+        renderDrawer();
+        drawer.classList.add("is-open");
+        handle.setAttribute("aria-expanded", "true");
+        if (focus) $("#drClose").focus({ preventScroll: true });
+      }
+      function closeDrawer(focusHandle = true) {
+        if (!isOpen()) return;
+        const hadFocus = drawer.contains(document.activeElement);
+        drawer.classList.remove("is-open");
+        handle.setAttribute("aria-expanded", "false");
+        if (focusHandle && hadFocus) handle.focus({ preventScroll: true });
+      }
+      handle.addEventListener("click", () => (isOpen() ? closeDrawer() : openDrawer()));
+      $("#drClose").addEventListener("click", () => closeDrawer());
+      // 點抽屜外面的鏡頭畫面：收起
+      $("#cam").addEventListener("click", () => closeDrawer(false));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && isOpen() && !ConfirmDialog.isOpen) closeDrawer();
+      });
+
+      function btn(act, label, kind, icon, needsHeight) {
+        return `<button class="btn btn-${kind}" type="button" data-act="${act}"${needsHeight ? " data-needs-height" : ""}>${icon ? `<i class="ti ${icon}" aria-hidden="true"></i>` : ""}${label}</button>`;
+      }
+      function renderDrawer() {
+        const st = $("#drStatus");
+        const detecting = state === "detecting";
+        $("#secSetup").hidden = detecting;
+        $("#clear").hidden = detecting;
+        if (detecting) {
+          st.className = "dr-status is-busy";
+          st.innerHTML = '<i class="ti ti-loader-2 spin" aria-hidden="true"></i>偵測人體中…';
+          $("#drBtns").innerHTML = btn("cancel", "取消", "secondary", "ti-x");
+          return;
+        }
+        const valid = cal.status === "valid";
+        if (valid) {
+          st.className = "dr-status is-ok";
+          st.innerHTML = `<i class="ti ti-circle-check" aria-hidden="true"></i>已校準<span class="when">${KfmDevices.whenText(cal.at)}</span>`;
+        } else {
+          st.className = "dr-status is-warn";
+          st.innerHTML = '<i class="ti ti-alert-triangle" aria-hidden="true"></i>尚未校準';
+        }
+        $("#angV").textContent = `${TILT.vertical}°`;
+        $("#angL").textContent = `${TILT.lateral}°`;
+        $("#drBtns").innerHTML =
+          valid && !forced
+            ? btn("start", "重新校準", "secondary", "ti-refresh", true) + btn("home", "進入首頁", "primary", "ti-arrow-right")
+            : btn("start", "開始校準", "primary", "ti-player-play", true);
+        $("#clear").disabled = !valid;
+        renderHeight();
+      }
+      $("#drBtns").addEventListener("click", (e) => {
+        const act = e.target.closest("[data-act]")?.dataset.act;
+        if (act === "start") startDetect();
+        else if (act === "home") location.replace("home.html");
+        else if (act === "cancel") cancelDetect();
+      });
+
+      /* ===== 把手、提示字 ===== */
+      function renderChrome() {
+        const detecting = state === "detecting";
+        $("#handleText").textContent = detecting ? "偵測人體中" : "校準設定";
+        const sub = detecting ? "偵測人體中" : state === "missing" ? "偵測不到人體" : cal.status === "valid" ? "已校準" : "尚未校準";
+        handle.setAttribute("aria-label", detecting ? "偵測人體中，開啟校準設定" : `校準設定，${sub}`);
+        handle.hidden = state === "done";
+        // SVG 沒有 .hidden 屬性，要直接改 hidden 屬性
+        $("#sil").toggleAttribute("hidden", !(detecting || state === "missing"));
+        $("#skel").toggleAttribute("hidden", state !== "done");
+        $("#camLabel").hidden = state !== "idle"; // 有人形、骨架時不顯示「鏡頭畫面」
+        const hint = $("#hint");
+        hint.hidden = !(detecting || state === "missing");
+        $("#hintIcon").className = `ti ${state === "missing" ? "ti-user-off" : "ti-user-scan"}`;
+        $("#hintText").textContent = state === "missing" ? "偵測不到人體，請確認受測者全身都在畫面中" : "請受測者全身入鏡，站在畫面中間";
+        $("#retry").hidden = state !== "missing";
+        $("#demoMiss").hidden = !(DEMO && detecting);
+      }
+      function setState(s) {
+        state = s;
+        renderChrome();
+        if (isOpen()) renderDrawer();
+      }
+
+      /* ===== 偵測流程 ===== */
+      function startDetect() {
+        if (heightValue() === null) {
+          openDrawer(false);
+          renderHeight();
+          heightEl.focus();
+          return;
+        }
+        clearTimers();
+        closeDrawer();
+        setState("detecting");
+        if (DEMO) timers.push(setTimeout(() => window.onSkeletonDetected(DEMO_SKELETON), DEMO_DETECT_MS));
+        timers.push(setTimeout(missing, MISS_MS));
+      }
+      function cancelDetect() {
+        clearTimers();
+        setState("idle");
+        if (isOpen()) heightEl.focus({ preventScroll: true });
+      }
+      function missing() {
+        if (state !== "detecting") return;
+        clearTimers();
+        setState("missing");
+      }
+      $("#retry").addEventListener("click", startDetect);
+      $("#demoMiss").addEventListener("click", missing);
+
+      // 展示用骨架（鏡頭畫面中的比例；和人形虛線一樣在畫面高度 1/4～3/4）
+      const DEMO_SKELETON = {
+        points: {
+          head: [0.5, 0.275], neck: [0.5, 0.335],
+          lShoulder: [0.445, 0.35], rShoulder: [0.555, 0.35],
+          lElbow: [0.425, 0.45], rElbow: [0.575, 0.45],
+          lWrist: [0.415, 0.54], rWrist: [0.585, 0.54],
+          hip: [0.5, 0.53], lHip: [0.472, 0.535], rHip: [0.528, 0.535],
+          lKnee: [0.468, 0.64], rKnee: [0.532, 0.64],
+          lAnkle: [0.465, 0.74], rAnkle: [0.535, 0.74],
+        },
+      };
+      const BONES = [
+        ["head", "neck"], ["neck", "lShoulder"], ["neck", "rShoulder"],
+        ["lShoulder", "lElbow"], ["lElbow", "lWrist"], ["rShoulder", "rElbow"], ["rElbow", "rWrist"],
+        ["neck", "hip"], ["hip", "lHip"], ["hip", "rHip"],
+        ["lHip", "lKnee"], ["lKnee", "lAnkle"], ["rHip", "rKnee"], ["rKnee", "rAnkle"],
+      ];
+      function drawSkeleton(sk) {
+        const svg = $("#skel");
+        const w = innerWidth;
+        const h = innerHeight;
+        svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        const p = (sk && sk.points) || {};
+        const xy = (k) => (p[k] ? [p[k][0] * w, p[k][1] * h] : null);
+        const lines = BONES.map(([a, b]) => [xy(a), xy(b)]).filter(([a, b]) => a && b);
+        const seg = (cls) => lines.map(([a, b]) => `<line class="${cls}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`).join("");
+        const r = Math.max(6, (10 * Math.min(w, h * 0.75)) / 1032);
+        const joints = Object.keys(p)
+          .map(xy)
+          .map(([x, y]) => `<circle class="joint" cx="${x}" cy="${y}" r="${r}"/>`)
+          .join("");
+        svg.innerHTML = seg("bone-under") + seg("bone") + joints;
+      }
+
+      // TODO：之後由骨架偵測在找到人體時呼叫
+      window.onSkeletonDetected = function (skeleton) {
+        if (state !== "detecting") return;
+        clearTimers();
+        KfmDevices.saveCalibration({ height: heightValue(), tilt: { ...TILT } });
+        cal = KfmDevices.calibration();
+        drawSkeleton(skeleton);
+        closeDrawer(false);
+        setState("done");
+        const done = $("#done");
+        done.hidden = false;
+        [...document.body.children].forEach((el) => {
+          if (el !== done && el.tagName !== "SCRIPT") el.inert = true;
+        });
+        done.querySelector(".done-card").focus({ preventScroll: true });
+        if (!reduceMotion.matches) {
+          $("#doneFill").animate([{ width: "0%" }, { width: "100%" }], { duration: DONE_MS, easing: "linear", fill: "forwards" });
+        }
+        setTimeout(() => location.replace("home.html"), DONE_MS);
+      };
+
+      /* ===== 清除校準紀錄 ===== */
+      $("#clear").addEventListener("click", (e) => {
+        ConfirmDialog.open("clearCalibration", {
+          trigger: e.currentTarget,
+          onConfirm: () => {
+            KfmDevices.clearCalibration();
+            cal = KfmDevices.calibration();
+            forced = true; // 回到「尚未校準」：只有「開始校準」
+            renderDrawer(); // 身高保留目前的數字
+            renderChrome();
+            heightEl.focus({ preventScroll: true });
+          },
+        });
+      });
+
+      /* ===== 標題列 ===== */
+      $("#back").addEventListener("click", () => location.replace(BACK));
+      $("#flip").addEventListener("click", (e) => {
+        const b = e.currentTarget;
+        b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true");
+        // TODO：之後接上前後鏡頭切換
+      });
+
+      /* ===== 進入頁面 ===== */
+      if (cal.height != null) heightEl.value = String(cal.height); // 有紀錄：帶入上次身高
+      renderChrome();
+      renderDrawer();
+      // 有有效紀錄、或 force=1：抽屜自動展開；沒有紀錄：收起
+      if (cal.status === "valid" || FORCE) openDrawer(false);
+    </script>
+  </body>
+</html>
