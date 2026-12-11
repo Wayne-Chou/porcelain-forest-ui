@@ -1893,9 +1893,11 @@
         location.href = `assess.html?test=${test.id}&field=${field.id}&subject=${subject.id}${retest ? "&retest=1" : ""}`;
       }
 
+      // 返回：回首頁並自動打開同一項測驗的「選擇場域」（home.html?pick={測驗 id}）；離場動畫維持
       function goBack() {
         $("#app").classList.add("is-leaving");
-        setTimeout(() => (location.href = "home.html"), 350);
+        const dest = test ? `home.html?pick=${encodeURIComponent(test.id)}` : "home.html";
+        setTimeout(() => (location.href = dest), 350);
       }
 
       /* =========================================================

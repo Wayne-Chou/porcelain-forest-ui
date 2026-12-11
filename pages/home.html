@@ -1091,18 +1091,19 @@
         // 點已選取的卡或「開始測驗」→ 開啟場域選擇。卡片是 <button>，鍵盤 Enter／Space 同點擊
         const cards = [...list.querySelectorAll(".test-card")];
         let active = 0;
+        selectCard = (i) => {
+          if (i === active) return;
+          cards[active].classList.remove("is-active");
+          cards[active].setAttribute("aria-pressed", "false");
+          cards[i].classList.add("is-active");
+          cards[i].setAttribute("aria-pressed", "true");
+          active = i;
+        };
         list.addEventListener("click", (e) => {
           const card = e.target.closest(".test-card");
           if (!card) return;
           const i = Number(card.dataset.index);
-          if (i !== active) {
-            cards[active].classList.remove("is-active");
-            cards[active].setAttribute("aria-pressed", "false");
-            card.classList.add("is-active");
-            card.setAttribute("aria-pressed", "true");
-            active = i;
-            return;
-          }
+          if (i !== active) return selectCard(i);
           onTestSelected(CONFIG.tests[i]);
         });
       }
@@ -1135,6 +1136,7 @@
         document.fonts?.ready.then(fitCards); // 問候語字型載入後高度可能改變
       }
 
+      let selectCard = () => {}; // renderTests 裡設定：把第 i 張卡設為選取
       // 點測驗卡：打開場域面板，選好場域後進入受測名單
       function onTestSelected(test) {
         openFieldSheet(test);
@@ -1496,6 +1498,17 @@
           q.delete("upload");
           history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
           setTimeout(openUpSheet, 450);
+        }
+        // 從名單頁按返回：home.html?pick={測驗 id} → 選取那張測驗卡，並自動打開該測驗的「選擇場域」（目前場域照常預先選好）
+        // 等進場動畫與卡片排版完成（約 450ms）再開；打開後把參數拿掉，重新整理不會再開；不是合法的測驗 id 時忽略
+        if (q.has("pick")) {
+          const i = CONFIG.tests.findIndex((t) => t.id === q.get("pick"));
+          q.delete("pick");
+          history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+          if (i >= 0) {
+            selectCard(i);
+            setTimeout(() => openFieldSheet(CONFIG.tests[i]), 450);
+          }
         }
       }
     </script>
