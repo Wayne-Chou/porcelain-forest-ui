@@ -387,7 +387,7 @@
         }
       }
 
-      /* ===== 搜尋列：捲到頂部時黏住（高度寫入 --sticky-h，分組小標接在它下面） ===== */
+      /* ===== 搜尋列＋分段切換：捲到頂部時黏住 ===== */
       .sticky {
         position: sticky;
         top: 0;
@@ -464,6 +464,9 @@
         background: #e3dbcd;
         transition: box-shadow 0.2s;
       }
+      .tabs {
+        margin-top: calc(24 * var(--u));
+      }
       .seg-thumb {
         position: absolute;
         top: calc(8 * var(--u));
@@ -505,37 +508,7 @@
 
       /* ===== 人員名單 ===== */
       .list-wrap {
-        margin-top: calc(16 * var(--u)); /* 與搜尋列間距 32 = 黏住區塊下方 16 + 16 */
-      }
-      /* ===== 分組：「未完成」在上、「已完成」在下；小標捲動時固定在搜尋列下面（--sticky-h 由 JS 量測） ===== */
-      .grp + .grp {
-        margin-top: calc(32 * var(--u));
-      }
-      .grp-head {
-        position: sticky;
-        top: var(--sticky-h, 0px);
-        z-index: 4; /* 在名單上面、搜尋列（5）下面 */
-        margin: 0;
-        padding: calc(4 * var(--u)) calc(8 * var(--u)) calc(14 * var(--u));
-        background: var(--bg);
-        font-size: var(--fs-small);
-        font-weight: 700;
-        line-height: 1.3;
-        color: var(--brass-text);
-      }
-      /* 小標內容：左邊段名、右邊人數（兩段都是一般小標，不能點） */
-      .grp-bar {
-        display: flex;
-        align-items: center;
-        gap: calc(12 * var(--u));
-        width: 100%;
-        font: inherit;
-        color: inherit;
-        text-align: left;
-      }
-      .grp-count {
-        margin-left: auto;
-        font-variant-numeric: tabular-nums;
+        margin-top: calc(16 * var(--u)); /* 與分段切換間距 32 = 黏住區塊下方 16 + 16 */
       }
       .list.is-updating {
         animation: listIn 0.3s var(--ease-out);
@@ -1274,7 +1247,7 @@
           </div>
         </section>
 
-        <!-- 搜尋列（捲動時黏在頂部）；名單分成「未完成」「已完成」兩段，見 renderList -->
+        <!-- 搜尋列＋分頁（捲動時黏在頂部）；分頁「全部／已完成／未完成」，見 renderList -->
         <div class="sticky">
           <label class="search rise" style="--d: 0.23">
             <i class="ti ti-search"></i>
@@ -1298,6 +1271,13 @@
               <i class="ti ti-x"></i>
             </button>
           </label>
+          <!-- 分頁：全部（未完成在前、已完成在後）／已完成／未完成；預設「全部」 -->
+          <div class="seg tabs rise" style="--d: 0.29" id="tabs" role="tablist" aria-label="名單分頁">
+            <span class="seg-thumb"></span>
+            <button class="seg-btn is-active" type="button" role="tab" data-tab="all" aria-selected="true" aria-controls="list">全部<em id="cntAll">0</em></button>
+            <button class="seg-btn" type="button" role="tab" data-tab="done" aria-selected="false" aria-controls="list" tabindex="-1">已完成<em id="cntDone">0</em></button>
+            <button class="seg-btn" type="button" role="tab" data-tab="todo" aria-selected="false" aria-controls="list" tabindex="-1">未完成<em id="cntTodo">0</em></button>
+          </div>
         </div>
 
         <!-- 人員名單 -->
@@ -1718,7 +1698,8 @@
       /* =========================================================
        * 名單
        * ========================================================= */
-      const R = { query: "" };
+      const R = { tab: "all", query: "" };
+      const TABS = ["all", "done", "todo"]; // 與分段切換的按鈕順序一致
       const list = $("#list");
       const searchInput = $("#searchInput");
       const searchClear = $("#searchClear");
@@ -1739,7 +1720,7 @@
       // 姓名筆畫排序（繁體中文筆畫，由少到多）：同姓的人自然排在一起；筆畫相同時 Collator 會比下一個字
       const strokeCollator = new Intl.Collator("zh-Hant-TW-u-co-stroke");
       const byStroke = (a, b) => strokeCollator.compare(a.name, b.name);
-      // 未完成、已完成兩段都照姓名筆畫排序（已完成的完成時間照常顯示在列上）；新增的人也會排進正確的位置
+      // 未完成、已完成兩群都照姓名筆畫排序（已完成的完成時間照常顯示在列上）；新增的人也會排進正確的位置
       function split(subjects) {
         const todo = subjects.filter((s) => !isDone(s)).sort(byStroke);
         const done = subjects.filter(isDone).sort(byStroke);
@@ -1852,9 +1833,8 @@
       </div>`;
       }
 
-      /* 名單分成兩段：「未完成」在上、「已完成」在下，兩段都照姓名筆畫排序（搜尋結果也是）
-       * 每段上面一個小標（段名＋人數，不能點），捲動時固定在搜尋列下面；某一段沒有人時整段連同小標都不顯示
-       * 搜尋只比對姓名（不比對編號），兩段一起篩選 */
+      /* 名單分頁：全部＝未完成在前、已完成在後（中間不放小標）；已完成、未完成＝只列那一群；兩群都照姓名筆畫排序
+       * 分頁上的人數跟著搜尋結果；搜尋只比對姓名（不比對編號） */
       function renderList({ animate = true } = {}) {
         const terms = norm(R.query).split(/\s+/).filter(Boolean);
         const all = viewSubjects();
@@ -1863,6 +1843,10 @@
           return terms.every((t) => text.includes(t));
         });
         const { todo, done } = split(matched);
+        $("#cntTodo").textContent = todo.length;
+        $("#cntDone").textContent = done.length;
+        $("#cntAll").textContent = todo.length + done.length;
+        const rows = R.tab === "todo" ? todo : R.tab === "done" ? done : [...todo, ...done];
 
         if (!all.length) {
           // 場域沒有任何人員
@@ -1871,30 +1855,22 @@
             "目前沒有受測人員",
             "點右上角「新增人員」加入名單",
           );
-        } else if (todo.length || done.length) {
-          const card = (rows) => `<div class="list-card">${rows.map((s) => rowHTML(s, terms)).join("")}</div>`;
-          const todoHTML = todo.length
-            ? `
-      <section class="grp" data-grp="todo" aria-labelledby="grpTodo">
-        <h2 class="grp-head"><span class="grp-bar" id="grpTodo"><span class="grp-name">未完成</span><span class="grp-count">${todo.length}</span></span></h2>
-        <div class="grp-body">${card(todo)}</div>
-      </section>`
-            : "";
-          const doneHTML = done.length
-            ? `
-      <section class="grp" data-grp="done" aria-labelledby="grpDone">
-        <h2 class="grp-head"><span class="grp-bar" id="grpDone"><span class="grp-name">已完成</span><span class="grp-count">${done.length}</span></span></h2>
-        <div class="grp-body">${card(done)}</div>
-      </section>`
-            : "";
-          list.innerHTML = todoHTML + doneHTML;
-        } else {
-          // 搜尋後兩段都沒有符合的人
+        } else if (rows.length) {
+          list.innerHTML = `<div class="list-card">${rows.map((s) => rowHTML(s, terms)).join("")}</div>`;
+        } else if (terms.length) {
           list.innerHTML = emptyHTML(
             "ti-user-search",
             "找不到符合的人員",
             "試試其他姓名",
           );
+        } else if (R.tab === "todo") {
+          list.innerHTML = emptyHTML(
+            "ti-confetti",
+            "全部完成了",
+            "這個場域的人員都已完成測驗",
+          );
+        } else {
+          list.innerHTML = emptyHTML("ti-clipboard", "還沒有人完成測驗", "");
         }
 
         if (animate) {
@@ -1904,7 +1880,14 @@
         }
       }
 
-      // 開始、確認後的重測：進入測驗頁
+      function setTab(tab) {
+        R.tab = tab;
+        setSeg($("#tabs"), TABS.indexOf(tab));
+        // 鍵盤：只有目前分頁可以 Tab 進入，其餘用方向鍵切換
+        $("#tabs").querySelectorAll(".seg-btn").forEach((b) => (b.tabIndex = b.dataset.tab === tab ? 0 : -1));
+        renderList();
+      }
+
       // 開始、確認後的重測：進入測驗頁；重測時網址加上 retest=1
       function startTest(subject, retest = false) {
         location.href = `assess.html?test=${test.id}&field=${field.id}&subject=${subject.id}${retest ? "&retest=1" : ""}`;
@@ -2067,11 +2050,12 @@
         saveLocal();
         closeSheet();
 
-        // 清除搜尋，新人員照筆畫排進「未完成」的正確位置，閃一下並捲到那一列
+        // 清除搜尋，新人員照筆畫排進「未完成」的正確位置，閃一下並捲到那一列；停在「已完成」分頁時切回「全部」
         R.query = "";
         searchInput.value = "";
         searchClear.hidden = true;
-        renderList();
+        if (R.tab === "done") setTab("all");
+        else renderList();
         renderProgress();
         const row = list.querySelector(`[data-id="${CSS.escape(subject.id)}"]`);
         if (row) {
@@ -2411,13 +2395,20 @@
         initPicker();
 
         $("#backBtn").addEventListener("click", goBack);
-        // 分組小標固定在搜尋列下面：量測搜尋列（.sticky）高度寫入 --sticky-h（窄螢幕、字型載入後高度會變）
-        {
-          const bar = document.querySelector(".sticky");
-          const setH = () => document.documentElement.style.setProperty("--sticky-h", `${bar.offsetHeight}px`);
-          setH();
-          new ResizeObserver(setH).observe(bar);
-        }
+        // 分頁：點擊切換；方向鍵左右（Home／End）切換並移動焦點
+        $("#tabs").addEventListener("click", (e) => {
+          const btn = e.target.closest(".seg-btn");
+          if (btn && btn.dataset.tab !== R.tab) setTab(btn.dataset.tab);
+        });
+        $("#tabs").addEventListener("keydown", (e) => {
+          const i = TABS.indexOf(R.tab);
+          const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+          if (next === undefined) return;
+          e.preventDefault();
+          const tab = TABS[(next + TABS.length) % TABS.length];
+          setTab(tab);
+          $(`#tabs [data-tab="${tab}"]`).focus();
+        });
         searchInput.addEventListener("input", () => {
           R.query = searchInput.value;
           searchClear.hidden = !R.query;

@@ -161,9 +161,9 @@
     "walk.pill.1": ["步速過慢，高風險", "とても遅い（高リスク）", "Very slow — high risk"],
     "walk.pill.0": ["無法完成", "実施できず", "Unable to complete"],
     "walk.desc.4": [
-      "步行速度 {v} cm/s，符合 SPPB 滿分（4分）標準（> 83 cm/s），代表下肢肌力與協調能力良好，建議維持每日至少 30 分鐘的規律步行習慣。",
-      "歩行速度は {v} cm/s で、SPPB の満点（4点）の基準（83 cm/s 超）を満たしています。脚の筋力と協調性は良好です。毎日30分以上歩く習慣を続けましょう。",
-      "Your gait speed is {v} cm/s, meeting the SPPB full-score (4 points) standard (> 83 cm/s). This shows good leg strength and coordination. Keep walking at least 30 minutes a day.",
+      "步行速度 {v} cm/s，符合 SPPB 4分標準（> 83 cm/s），代表下肢肌力與協調能力良好，建議維持每日至少 30 分鐘的規律步行習慣。",
+      "歩行速度は {v} cm/s で、SPPB 4点の基準（83 cm/s 超）を満たしています。脚の筋力と協調性は良好です。毎日30分以上歩く習慣を続けましょう。",
+      "Your gait speed is {v} cm/s, meeting the SPPB 4-point standard (> 83 cm/s). This shows good leg strength and coordination. Keep walking at least 30 minutes a day.",
     ],
     "walk.desc.3": [
       "步行速度 {v} cm/s，符合 SPPB 3分標準（65～83 cm/s），代表下肢功能略有下降，建議增加日常步行量，並每週進行 2～3 次輕度肌力訓練，如深蹲、踮腳尖等動作。",
@@ -222,39 +222,61 @@
     "trend.eyebrow": ["歷次變化", "これまでの変化", "History"],
     "trend.title": ["步行速度趨勢", "歩行速度の推移", "Gait speed trend"],
     "trend.count": ["近 {n} 次", "直近{n}回", "Last {n}"],
-    "trend.toGoal": ["再提升 {v} cm/s 就達到正常範圍", "あと {v} cm/s で正常範囲です", "{v} cm/s more to reach the normal range"],
+    "trend.toGoal": ["再提升 {v} cm/s 就達到正常範圍", "もう {v} cm/s 上がると正常範囲です", "{v} cm/s more to reach the normal range"],
     "trend.inRange": ["已在正常範圍內，繼續保持", "正常範囲内です。この調子で続けましょう", "You're in the normal range — keep it up"],
     "trend.goal": ["正常 83↑", "正常 83↑", "Normal 83↑"],
     "trend.first": ["這是第一次檢測", "今回が初めての測定です", "This is your first test"],
     "trend.firstDesc": ["下次回測後，就能在這裡看到步行速度的變化", "次回の測定後、ここで歩行速度の変化を確認できます", "After your next test, you'll see how your gait speed changes here"],
     // SPPB 詳細報告：三項測驗趨勢
     "trend.titleSppb": ["三項測驗趨勢", "3項目の推移", "Test trends"],
+    // 不再使用（趨勢卡的總分句已移除）：trend.total、trend.totalSame、trend.totalDown
     "trend.total": ["總分從 {a} 分進步到 {b} 分", "合計点が {a} 点から {b} 点に向上", "Total score improved from {a} to {b}"],
     "trend.totalSame": ["總分維持 {b} 分", "合計点は {b} 点で維持", "Total score stayed at {b}"],
     "trend.totalDown": ["總分從 {a} 分變為 {b} 分", "合計点が {a} 点から {b} 点に", "Total score changed from {a} to {b}"],
     // 不再使用（平衡趨勢改成三種站姿秒數）：trend.balToGoal、trend.balFull、trend.unitBal、trend.goalBal、trend.ptShort
     "trend.balToGoal": ["再提升 {v} 分達到滿分", "あと {v} 点で満点", "{v} more to full score"],
     "trend.balFull": ["已達滿分 4 分", "満点の 4 点です", "Full score of 4"],
-    "trend.chairToGoal": ["再快 {v} 秒達到 11.2 秒以內", "あと {v} 秒で 11.2 秒以内", "{v} s faster to reach 11.2 s"],
-    "trend.chairOk": ["已達 11.2 秒以內", "11.2 秒以内です", "Within 11.2 s"],
+    // 起坐趨勢的基準：12 秒（計分門檻仍是 ≤ 11.19 秒 4 分）
+    "trend.chairToGoal": ["再快 {v} 秒達到 12 秒以內", "もう {v} 秒速くなると 12 秒以内です", "{v} s faster to reach 12 s"],
+    "trend.chairOk": ["已達 12 秒以內", "12 秒以内です", "Within 12 s"],
     "trend.unitBal": ["分數（滿分 4）", "点数（満点 4）", "Score (max 4)"],
     "trend.unitChair": ["秒（越短越好）", "秒（短いほど良い）", "s (lower is better)"],
     "trend.firstDescSppb": ["下次回測後，就能在這裡看到三項測驗的變化", "次回の測定後、ここで3項目の変化を確認できます", "After your next test, you'll see how each test changes here"],
     // 指令表以外補上的：項目名稱、目標標籤、讀屏用的單位與說明
     "trend.nameChair": ["五次起坐", "5回椅子立ち上がり", "Five chair stands"],
     "trend.goalBal": ["滿分 4", "満点 4", "Max 4"],
-    "trend.goalChair": ["11.2 秒↓", "11.2 秒↓", "11.2 s↓"],
+    "trend.goalChair": ["12 秒↓", "12 秒↓", "12 s↓"],
     "trend.goalWalk": ["83↑", "83↑", "83↑"],
     "trend.ptShort": ["分", "点", "pts"],
     "trend.secShort": ["秒", "秒", "s"],
     // 平衡趨勢：三種站姿秒數（三條線＋圖例）
+    // 不再使用（平衡小標題改成 trend.unitBalMax、摘要句改成提示區塊）：trend.unitBalSec、trend.balAll10、trend.balStandToGoal
     "trend.unitBalSec": ["各站姿維持秒數（滿分各 10 秒）", "各立位の保持秒数（各 10 秒で満点）", "Seconds held per stance (max 10 s each)"],
+    "trend.unitBalMax": ["每種站姿最多站 10 秒", "各立ち方は最長 10 秒", "Up to 10 s per stance"],
     "trend.standSide": ["並排", "閉脚", "Side-by-side"],
     "trend.standSemi": ["半並排", "セミタンデム", "Semi-tandem"],
     "trend.standTandem": ["直線", "タンデム", "Tandem"],
     "trend.goalBalSec": ["10 秒", "10 秒", "10 s"],
     "trend.balAll10": ["三種站姿都達 10 秒", "3つの立位すべて 10 秒達成", "All three stances reached 10 s"],
     "trend.balStandToGoal": ["{name}還差 {v} 秒", "{name}はあと {v} 秒", "{name}: {v} s to go"],
+    // 平衡圖上方：這次秒數＋和上次比較（三行）；{d}＝最新一次的日期、{v}＝秒數
+    "trend.balNow.k": ["這次（{d}）", "今回（{d}）", "This time ({d})"],
+    "trend.balNow.up": ["比上次多 {v} 秒", "前回より {v} 秒長く", "{v} s longer than last time"],
+    "trend.balNow.same": ["和上次一樣", "前回と同じ", "Same as last time"],
+    "trend.balNow.prev": ["上次 {v} 秒", "前回 {v} 秒", "Last time {v} s"],
+    // 不再使用（平衡提示區塊已移除，改成上面的三行）：trend.balHint.*
+    // 平衡提示區塊（平衡圖上方）：只提沒站滿 10 秒的站姿；{name}＝站姿名稱、{names}＝多種時以「、」連接
+    "trend.balHint.allFull": ["三種站姿都站滿 10 秒，保持下去", "3つの立ち方すべて 10 秒立てました。この調子で続けましょう", "You held all three stances for the full 10 s — keep it up"],
+    "trend.balHint.nowAll": ["這次{names}也站滿 10 秒了，三種都站滿！", "今回は{names}も 10 秒立てました。3つとも 10 秒です！", "This time you held {names} for the full 10 s too — all three stances!"],
+    "trend.balHint.held": ["{name}站了 {v} 秒", "{name}は {v} 秒立てました", "{name}: held for {v} s"],
+    "trend.balHint.more": ["再多站 {v} 秒，就能站滿 10 秒", "もう {v} 秒立てると、10 秒になります", "Hold {v} s longer to reach the full 10 s"],
+    "trend.balHint.zero": ["{name}這次還站不住", "{name}は今回まだ立っていられませんでした", "{name}: not steady enough to hold this time"],
+    "trend.balHint.tryNext": ["下次再試試", "次回また試してみましょう", "Let's try again next time"],
+    "trend.balHint.two": ["還有 2 種站姿可以再多站一點", "2つの立ち方は、もう少し長く立てそうです", "Two stances could be held a little longer"],
+    "trend.balHint.three": ["三種站姿都還沒站滿 10 秒，慢慢來", "3つの立ち方とも、まだ 10 秒には届いていません。ゆっくりいきましょう", "None of the three stances reached 10 s yet — take your time"],
+    "trend.balHint.of10": ["/ 10 秒", "/ 10 秒", "/ 10 s"],
+    "trend.balHint.upLong": ["比上次多 {v} 秒", "前回より {v} 秒長く", "{v} s longer than last time"],
+    "trend.balHint.upShort": ["多 {v} 秒", "{v} 秒長く", "{v} s longer"],
     // 不再使用（三種站姿每次都會做）：trend.balNotDone
     "trend.balNotDone": ["{name}尚未完成", "{name}は未実施", "{name} not done yet"],
     // 趨勢圖 Y 軸單位（畫在左上角）
@@ -423,6 +445,16 @@
     "pv.hist1": ["1 次", "1回", "1 test"],
     "pv.hist3": ["3 次", "3回", "3 tests"],
     "pv.hist6": ["6 次", "6回", "6 tests"],
+    // 不再使用（平衡提示示範按鈕已移除）：pv.balDemo、pv.balDemo.*
+    "pv.balDemo": ["平衡提示示範", "バランス表示のデモ", "Balance tip demo"],
+    "pv.balDemo.orig": ["原始資料", "元のデータ", "Original"],
+    "pv.balDemo.s1": ["① 都站滿", "① すべて10秒", "① All full"],
+    "pv.balDemo.s2": ["② 這次才站滿", "② 今回10秒に", "② Full this time"],
+    "pv.balDemo.s3": ["③ 一種沒站滿", "③ 1つ未満", "③ One short"],
+    "pv.balDemo.s4": ["④ 站不住", "④ 立てない", "④ Not steady"],
+    "pv.balDemo.s5": ["⑤ 兩種沒站滿", "⑤ 2つ未満", "⑤ Two short"],
+    "pv.balDemo.s6": ["⑥ 三種沒站滿", "⑥ 3つ未満", "⑥ Three short"],
+    "pv.balDemo.s7": ["⑦ 第一次", "⑦ 初回", "⑦ First test"],
     "pv.video": ["預覽：推薦影片", "プレビュー：おすすめ動画", "Preview: video"],
 
     /* ── 行走頁區塊版面（每個區塊的小副標與大標） ── */

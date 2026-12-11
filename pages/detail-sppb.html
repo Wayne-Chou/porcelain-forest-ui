@@ -183,21 +183,25 @@
             </div>
             <span class="trend-count" id="trendCount" hidden></span>
           </div>
-          <p class="trend-sum" id="trendTotal" hidden></p>
+          <!-- 只有一次檢測時加上 is-single：只留平衡的標題列與這次秒數（圖、圖例、起坐、步行隱藏），下面接「這是第一次檢測」 -->
           <div class="trend-items" id="trendItems" hidden>
             <div class="trend-item">
               <div class="trend-item-head">
                 <span class="trend-ic" aria-hidden="true"><i class="ti ti-stretching"></i></span>
                 <div class="trend-item-t">
-                  <div class="trend-name"><span data-i18n="test.balance"></span><small data-i18n="trend.unitBalSec"></small></div>
-                  <p class="trend-isum" id="trendSumBal"></p>
+                  <div class="trend-name"><span data-i18n="test.balance"></span><small data-i18n="trend.unitBalMax"></small></div>
                 </div>
               </div>
-              <div class="trend-chart is-sm"><canvas id="trendCvBal" role="img"></canvas></div>
+              <!-- 這次秒數＋和上次比較：小字「這次（日期）」＋三行（並排、半並排、直線），renderBalNow -->
+              <div class="bal-now">
+                <div class="bal-now-k" id="balNowK"></div>
+                <ul class="bal-now-rows" id="balNowRows"></ul>
+              </div>
+              <div class="trend-chart is-sm is-bal"><canvas id="trendCvBal" role="img"></canvas></div>
               <div class="trend-legend" id="trendLegendBal" aria-hidden="true"></div>
               <ul class="trend-sr" id="trendSrBal"></ul>
             </div>
-            <div class="trend-item">
+            <div class="trend-item trend-item--more">
               <div class="trend-item-head">
                 <span class="trend-ic" aria-hidden="true"><i class="ti ti-armchair"></i></span>
                 <div class="trend-item-t">
@@ -208,7 +212,7 @@
               <div class="trend-chart is-sm"><canvas id="trendCvChair" role="img"></canvas></div>
               <ul class="trend-sr" id="trendSrChair"></ul>
             </div>
-            <div class="trend-item">
+            <div class="trend-item trend-item--more">
               <div class="trend-item-head">
                 <span class="trend-ic" aria-hidden="true"><i class="ti ti-walk"></i></span>
                 <div class="trend-item-t">
@@ -477,8 +481,15 @@
         return { score, rows };
       }
       // 平衡格沒有大數字：小儀表＋膠囊下面直接接三列站姿秒數
+      // 三列秒數：有秒數就顯示（前一項未達 10 秒時後面的不計分，但有資料照樣顯示，和趨勢圖一致）；沒有資料才顯示「未進行」
       function renderBalance(balance) {
-        const { score, rows } = getBalanceResult(balance);
+        const { score } = getBalanceResult(balance);
+        const rows = BAL_STAGES.map((key) => {
+          const v = balance?.[key];
+          if (!isNum(v)) return { key, skipped: true };
+          const sec = Number(v);
+          return { key, sec, passed: sec >= 10 };
+        });
         setMiniGauge("bal", score);
         $("#balRows").innerHTML = rows
           .map((r) => {
@@ -544,19 +555,23 @@
        * 資料：examData.history = [{ date: "2026-06-12", side: 10, semi: 6.2, tandem: null, balanceScore: 2, chairSec: 17.5, speed: 55, total: 5 }, …]
        *   依日期由舊到新排序、包含這一次，最多取最近 TREND_MAX 筆
        *   平衡：side、semi、tandem＝並排、半並排、直線的秒數（每次三種都會做；null 或缺值當 0 秒）；沒有時用 balance（各站姿秒數）
-       *         balanceScore 只給總分句用；沒有時用 balance 照本頁計分規則算
+       *         圖上方是這次秒數＋和上次比較（renderBalNow）；只有一次時圖隱藏、這次秒數照樣顯示（不比較）
+       *   起坐：基準 12 秒（目標虛線、格線、摘要句；計分門檻不變）
        *   起坐：chairSec（或 chairStand）為 null 或超過 60 秒＝無法完成，不畫點；步行：speed 為 null＝無法完成
-       *   總分：total；沒有時用三項分數相加
-       * TODO：之後由 API 提供 history；沒有提供時只用這一次（顯示「這是第一次檢測」）
-       * 總分不畫圖，只在標題下方一句話帶過 */
+       *   balanceScore、total：趨勢卡目前沒有用到（原本給總分句；總分句已移除）
+       * TODO：之後由 API 提供 history；沒有提供時只用這一次（顯示「這是第一次檢測」） */
       const trendGroup = makeTrendGroup($("#trendCard"));
       const fmtChair = (v) => (Math.round(v * 10) / 10).toFixed(1); // 起坐秒數：小數點後一位
-      // 平衡：一張圖三條線（並排、半並排、直線各自的秒數，0–10 秒）；點不標數值；圖下方圖例
+      // 平衡：一張圖三條線（並排、半並排、直線各自的秒數，0–10 秒）；每個點標數值；圖下方圖例
+      // text：數字與提示區塊的文字色（並排的線色太淺，文字改用較深的 --trend-side-text）
       const BAL_LINES = [
-        { field: "side", name: "trend.standSide", color: "--trend-side", dy: -3 },
-        { field: "semi", name: "trend.standSemi", color: "--brass", dy: 0 },
-        { field: "tandem", name: "trend.standTandem", color: "--forest", dy: 3 },
+        { field: "side", name: "trend.standSide", color: "--trend-side", text: "--trend-side-text", dy: -3 },
+        { field: "semi", name: "trend.standSemi", color: "--brass", text: "--brass", dy: 0 },
+        { field: "tandem", name: "trend.standTandem", color: "--forest", text: "--forest", dy: 3 },
       ];
+      // 起坐趨勢的基準（目標虛線、格線、摘要句）；SPPB 計分門檻仍是 ≤ 11.19 秒 4 分（getChairScore）
+      const CHAIR_GOAL = 12;
+      const fmtChairGrid = (v) => (Number.isInteger(v) ? String(v) : fmtChair(v));
       // 起坐、步行：一張圖一條線，每個點標數值
       const TREND_ITEMS = [
         {
@@ -566,8 +581,8 @@
           unit: () => t("trend.secShort"),
           fmt: fmtChair,
           // Y 軸反過來：秒數少的在上面（三張圖都是「越往上越好」）
-          opts: () => ({ lo: 10, hi: 18, pad: 1, invert: true, grid: [11.2, 13.7, 16.7], gridFmt: fmtChair, goal: 11.2, goalText: t("trend.goalChair"), unit: t("trend.axisSec") }),
-          sum: (v) => (v <= 11.2 ? [true, "trend.chairOk"] : [false, "trend.chairToGoal", fmtChair(v - 11.2)]),
+          opts: () => ({ lo: 10, hi: 18, pad: 1, invert: true, grid: [CHAIR_GOAL, 13.7, 16.7], gridFmt: fmtChairGrid, goal: CHAIR_GOAL, goalText: t("trend.goalChair"), unit: t("trend.axisSec") }),
+          sum: (v) => (v <= CHAIR_GOAL ? [true, "trend.chairOk"] : [false, "trend.chairToGoal", fmtChair(v - CHAIR_GOAL)]),
         },
         {
           key: "Walk",
@@ -587,51 +602,59 @@
         const v = (k, raw) => trendNum(has ? h[k] : h.balance?.[raw]) ?? 0;
         return { side: v("side", "sideBySide"), semi: v("semi", "semiTandem"), tandem: v("tandem", "tandem") };
       }
-      // 平衡圖的摘要句：最新一次三種都 ≥ 10 秒 → 都達 10 秒；否則第一個沒到 10 秒的站姿還差幾秒
-      function balTrendSum(el, h) {
-        const miss = BAL_LINES.find((b) => h[b.field] < 10);
-        if (!miss) return setTrendSum(el, true, "trend.balAll10");
-        setTrendSum(el, false, "trend.balStandToGoal", fmt1(10 - h[miss.field]), { name: t(miss.name) });
+      /* 平衡圖上方：這次秒數＋和上次比較（三行：並排、半並排、直線）
+       *   上次＝目前清單（預覽 1／3／6 次的範圍）裡的倒數第二筆；差值先四捨五入到 1 位小數再比
+       *   多：↗ 比上次多 {差值} 秒（深綠粗體）；一樣：和上次一樣；少：上次 {上次秒數} 秒（次要文字色，不寫「少」）
+       *   只有一次檢測：只顯示這次秒數，右側不放比較 */
+      function renderBalNow(last, prev) {
+        $("#balNowK").textContent = t("trend.balNow.k", { d: trendDateText(last.date) });
+        $("#balNowRows").innerHTML = BAL_LINES.map((b) => {
+          const v = last[b.field];
+          let cmp = "";
+          if (prev) {
+            const d = Math.round((v - prev[b.field]) * 10) / 10;
+            cmp =
+              d > 0
+                ? `<span class="bal-now-cmp is-up"><i class="ti ti-arrow-up-right" aria-hidden="true"></i>${t("trend.balNow.up", { v: fmt1(d) })}</span>`
+                : d === 0
+                  ? `<span class="bal-now-cmp">${t("trend.balNow.same")}</span>`
+                  : `<span class="bal-now-cmp">${t("trend.balNow.prev", { v: fmt1(prev[b.field]) })}</span>`;
+          }
+          return `<li><i class="bal-now-strip" style="background:var(${b.color})" aria-hidden="true"></i><span class="bal-now-name">${t(b.name)}</span><span class="bal-now-v">${fmt1(v)}<small>${t("trend.secShort")}</small></span>${cmp}</li>`;
+        }).join("");
       }
       const balText = (h) => BAL_LINES.map((b) => t(b.name) + " " + t("sec", { v: fmt1(h[b.field]) })).join("、");
 
       function renderSppbTrend(history, cur) {
         const src = Array.isArray(history) && history.length ? history : [cur];
         const list = trendList(src, (h) => {
-          const bal = isNum(h.balanceScore) ? Number(h.balanceScore) : h.balance ? getBalanceResult(h.balance).score : null;
           const stances = balanceStances(h);
           const sec = trendNum(h.chairSec ?? h.chairStand);
           const chair = sec !== null && sec <= 60 ? sec : null;
           const speed = trendNum(h.speed);
-          const total = isNum(h.total) ? Number(h.total) : (bal ?? 0) + getChairScore(chair) + getSppbScore(speed);
-          return { ...stances, bal, chair, speed, total };
+          return { ...stances, chair, speed };
         });
         const n = list.length;
         const single = n <= 1;
         $("#trendCount").hidden = single;
         $("#trendCount").textContent = t("trend.count", { n });
         $("#trendFirst").hidden = !single;
-        $("#trendItems").hidden = single;
-        // 總分一句話：最早一次 → 最新一次
-        const totals = list.map((h) => h.total).filter(isNum);
-        const totalEl = $("#trendTotal");
-        totalEl.hidden = single || totals.length < 2;
-        if (!totalEl.hidden) {
-          const a = totals[0];
-          const b = totals[totals.length - 1];
-          totalEl.textContent = t(b > a ? "trend.total" : b === a ? "trend.totalSame" : "trend.totalDown", { a, b });
-        }
-        // 平衡：三條線＋圖例；點不標數值
+        // 只有一次：平衡的標題列＋這次秒數照樣顯示（圖、起坐、步行隱藏），下面接「這是第一次檢測」
+        $("#trendItems").hidden = n === 0;
+        $("#trendItems").classList.toggle("is-single", single);
+        // 平衡：這次秒數＋和上次比較（三行）＋三條線（每個點標數值）＋圖例
         $("#trendSrBal").innerHTML = list.map((h) => "<li>" + t("test.balance") + " " + trendDateText(h.date) + "：" + balText(h) + "</li>").join("");
         const lastH = list[n - 1];
-        balTrendSum($("#trendSumBal"), lastH);
+        if (!lastH) return trendGroup.update([], false);
+        renderBalNow(lastH, single ? null : list[n - 2]);
         $("#trendCvBal").setAttribute("aria-label", t("trend.ariaBal", { n, v: balText(lastH) }));
         $("#trendLegendBal").innerHTML = BAL_LINES.map((b) => '<span><i style="background:var(' + b.color + ')"></i>' + t(b.name) + "</span>").join("");
         const balChart = {
           canvas: $("#trendCvBal"),
           opts: {
             pts: list.map((h) => ({ date: h.date })),
-            series: BAL_LINES.map((b) => ({ v: list.map((h) => h[b.field]), color: b.color, dy: b.dy })),
+            series: BAL_LINES.map((b) => ({ v: list.map((h) => h[b.field]), color: b.color, text: b.text, dy: b.dy })),
+            fmt: fmt1,
             lo: 0,
             hi: 10,
             grid: [0, 5, 10],

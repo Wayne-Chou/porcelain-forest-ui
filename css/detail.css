@@ -18,6 +18,7 @@
   --brass: #b08d57; /* 黃銅：重點色 */
   --brass-text: #8f6e3c; /* 淺底上的黃銅文字 */
   --trend-side: #8fae95; /* 趨勢圖：平衡「並排」那條線（半並排＝黃銅、直線＝森林綠） */
+  --trend-side-text: #5f8a68; /* 「並排」的文字色（線色太淺，圖上數字改用這個） */
   --ink: #1a2420; /* 主要文字 */
   --muted: #6f6656; /* 次要文字 */
   --faint: #9a8f7c; /* 未選中的標籤 */
@@ -1934,6 +1935,10 @@ button {
 .trend-chart.is-sm {
   height: 170px;
 }
+/* 平衡圖：每個點都標數字（點上、點下），比另外兩張高一些 */
+.trend-chart.is-bal {
+  height: 210px;
+}
 /* 平衡圖的圖例：三個色條＋站姿名稱，置中 */
 .trend-legend {
   display: flex;
@@ -1955,6 +1960,85 @@ button {
   height: 4px;
   border-radius: 2px;
 }
+/* 只有一次檢測：只留平衡的標題列＋提示區塊，下面接「這是第一次檢測」 */
+.trend-items.is-single .trend-chart,
+.trend-items.is-single .trend-legend,
+.trend-items.is-single .trend-item--more {
+  display: none;
+}
+
+/* 平衡圖上方：這次秒數＋和上次比較（SPPB ⑤）
+ *   小字「這次（日期）」＋三行（並排、半並排、直線）；每行上方 1px 細線、最後一行下方也有
+ *   每行：色條 12×4、站姿名稱（同一欄寬，秒數對齊）、這次秒數（大字＋小字「秒」）、靠右的比較文字 */
+.bal-now {
+  margin-top: 12px;
+}
+.bal-now-k {
+  margin-bottom: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.bal-now-rows {
+  display: grid;
+  grid-template-columns: 12px max-content max-content 1fr;
+  column-gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.bal-now-rows li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.bal-now-strip {
+  display: block;
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+}
+.bal-now-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.bal-now-v {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.bal-now-v small {
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.bal-now-cmp {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: right;
+}
+.bal-now-cmp.is-up {
+  font-weight: 700;
+  color: var(--forest);
+}
+.bal-now-cmp .ti {
+  font-size: 14px;
+}
 @media (min-width: 768px) {
   .trend {
     padding: 24px 28px 22px;
@@ -1964,6 +2048,9 @@ button {
   }
   .trend-chart.is-sm {
     height: 180px;
+  }
+  .trend-chart.is-bal {
+    height: 230px;
   }
 }
 

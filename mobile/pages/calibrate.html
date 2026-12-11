@@ -20,9 +20,11 @@
     />
     <!-- =========================================================
          行動版鏡頭校準頁：整頁是鏡頭畫面，右邊把手拉出「校準設定」抽屜
-         登入後先到這裡；校準完成（或沿用有效的校準紀錄）才進首頁。沒有導覽列
-         ?force=1（首頁、設定頁的「重新校準」）：抽屜自動展開，只有「開始校準」
-         ?back=home／settings：左上「返回」回到該頁；沒有 back（從登入頁進來）時回登入頁
+         從首頁鏡頭方塊、設定頁的「重新校準」，或首頁「開始測驗」時沒有有效校準（確認視窗「前往校準」）進來。沒有導覽列
+         ?force=1：抽屜自動展開，只有「開始校準」
+         ?back=home／settings：左上「返回」、校準完成後回到該頁；沒有 back 時回首頁
+         ?resume={測驗 id}（首頁「開始測驗」進來時帶）：校準完成後回 home.html?resume={測驗 id}，首頁自動打開那項測驗的選擇場域；
+           抽屜（已校準時）的按鈕是「繼續檢測」（沒有 resume 時是「返回」，回 back 那一頁）
          疊在鏡頭畫面上的東西都有兩層對比：把手（深藍底＋白框＋深色外圈）、提示字（深色半透明底＋白字）、線條（亮色＋深色描邊）
          抽屜、完成視窗是不透明白底
          只引用 mobile/ 自己的檔案；顏色都在 ../css/theme.css
@@ -788,8 +790,11 @@
       const $ = (s) => document.querySelector(s);
       const params = new URLSearchParams(location.search);
       const FORCE = params.get("force") === "1";
-      // 「返回」：back=home／settings（可帶 .html）回到該頁；沒有 back 就回登入頁
-      const BACK = { home: "home.html", settings: "settings.html" }[(params.get("back") || "").replace(/\.html$/, "")] || "login.html";
+      // 「返回」：back=home／settings（可帶 .html）回到該頁；沒有 back 就回首頁
+      const BACK = { home: "home.html", settings: "settings.html" }[(params.get("back") || "").replace(/\.html$/, "")] || "home.html";
+      // 校準完成後：有 resume → 首頁並接著打開那項測驗（測驗 id 由首頁檢查）；沒有 → 回 back（沒有 back 時回首頁）
+      const RESUME = params.get("resume") || "";
+      const NEXT = RESUME ? "home.html?resume=" + encodeURIComponent(RESUME) : BACK;
       const DEMO = KfmDevices.DEMO;
       const DEMO_DETECT_MS = 3000; // 展示：自動偵測成功
       const MISS_MS = 15000; // 偵測不到人
@@ -888,7 +893,7 @@
         $("#angL").textContent = `${TILT.lateral}°`;
         $("#drBtns").innerHTML =
           valid && !forced
-            ? btn("start", "重新校準", "secondary", "ti-refresh", true) + btn("home", "進入首頁", "primary", "ti-arrow-right")
+            ? btn("start", "重新校準", "secondary", "ti-refresh", true) + (RESUME ? btn("home", "繼續檢測", "primary", "ti-arrow-right") : btn("home", "返回", "primary", "ti-arrow-left"))
             : btn("start", "開始校準", "primary", "ti-player-play", true);
         $("#clear").disabled = !valid;
         renderHeight();
@@ -896,7 +901,7 @@
       $("#drBtns").addEventListener("click", (e) => {
         const act = e.target.closest("[data-act]")?.dataset.act;
         if (act === "start") startDetect();
-        else if (act === "home") location.replace("home.html");
+        else if (act === "home") location.replace(NEXT); // 繼續檢測（帶 resume 回首頁）／返回（回 back 那一頁）
         else if (act === "cancel") cancelDetect();
       });
 
@@ -1004,7 +1009,7 @@
         if (!reduceMotion.matches) {
           $("#doneFill").animate([{ width: "0%" }, { width: "100%" }], { duration: DONE_MS, easing: "linear", fill: "forwards" });
         }
-        setTimeout(() => location.replace("home.html"), DONE_MS);
+        setTimeout(() => location.replace(NEXT), DONE_MS);
       };
 
       /* ===== 清除校準紀錄 ===== */
@@ -1031,6 +1036,8 @@
       });
 
       /* ===== 進入頁面 ===== */
+      // 完成視窗的說明：依校準後要去的地方
+      $("#doneSub").textContent = RESUME ? "2 秒後繼續檢測" : BACK === "settings.html" ? "2 秒後回到設定" : "2 秒後回到首頁";
       if (cal.height != null) heightEl.value = String(cal.height); // 有紀錄：帶入上次身高
       renderChrome();
       renderDrawer();

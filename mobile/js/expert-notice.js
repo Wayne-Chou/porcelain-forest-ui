@@ -26,7 +26,7 @@
   }
 
   function check() {
-    if (window.KFM_REDIRECTING) return; // 沒有有效的鏡頭校準、正在轉到校準頁（../js/devices.js）：不跳聲明
+    if (window.KFM_REDIRECTING) return; // 只有不再使用的 KfmDevices.requireCalibration() 會設定（轉到校準頁時不跳聲明）；首頁、設定頁已不呼叫
     if (agreed() || ConfirmDialog.isOpen) return;
     ConfirmDialog.open("expertNotice", {
       onConfirm: agree,

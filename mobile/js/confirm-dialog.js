@@ -49,6 +49,31 @@
       ok: ["cal.clear.ok", "清除"],
       dismissible: true,
     },
+    // 開始檢測前需要校準（../js/devices.js 的 KfmDevices.ensureCalibrated）：沒有紀錄／過期兩種說明；右邊「前往校準」用 --primary
+    calibrateNeeded: {
+      tone: "notice",
+      icon: "ti-camera",
+      okIcon: "ti-arrow-right",
+      eyebrow: null,
+      title: ["cal.gate.title", "開始檢測前，需要先校準鏡頭"],
+      body: [["cal.gate.none", "校準只需要約 1 分鐘，完成後會自動回到這裡。"]],
+      hint: null,
+      cancel: ["cal.gate.later", "稍後"],
+      ok: ["cal.gate.go", "前往校準"],
+      dismissible: true,
+    },
+    calibrateExpired: {
+      tone: "notice",
+      icon: "ti-camera",
+      okIcon: "ti-arrow-right",
+      eyebrow: null,
+      title: ["cal.gate.title", "開始檢測前，需要先校準鏡頭"],
+      body: [["cal.gate.expired", "上次校準已超過 12 小時，請重新校準，量測才會準確。"]],
+      hint: null,
+      cancel: ["cal.gate.later", "稍後"],
+      ok: ["cal.gate.go", "前往校準"],
+      dismissible: true,
+    },
   };
 
   let root = null;

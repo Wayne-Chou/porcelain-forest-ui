@@ -50,62 +50,54 @@
       /* =========================================================
        * SPPB 鑑測結果頁：共用樣式在 css/result.css（含同齡比較位置尺）；這裡只有 SPPB 卡片內容（VIVIFRAIL、總分列、雷達圖、測量數據）
        * ========================================================= */
-      /* 「結果總覽」標題列：標題靠左、VIVIFRAIL 等級靠右，垂直置中；放不下時 JS 加 .is-stacked，改放在標題下方一行、靠左 */
-      .card-head--vivi {
-        align-items: center;
-        justify-content: space-between;
-        gap: calc(16 * var(--cu));
-      }
-      .card-head--vivi.is-stacked {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: calc(10 * var(--cu));
-      }
-      /* VIVIFRAIL 等級（沿用原本頁首標籤的設計，縮小到和標題列協調）：等級色外框、字母方塊、等級名稱 */
+      /* VIVIFRAIL 等級（總分列右側）：等級色外框；左邊字母方塊、右邊兩行文字（小字「VIVIFRAIL」＋等級名稱）；不換行
+       * 放不下時 JS（fitVivi）先縮名稱字級（--vv-fs，最小 13px），再縮字母方塊（--vv-box，最小 26px） */
       .vivi {
         flex: 0 0 auto;
         display: flex;
         align-items: center;
-        gap: calc(14 * var(--u));
-        padding: calc(4 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u)) calc(18 * var(--u));
-        border-radius: calc(22 * var(--u));
+        gap: calc(12 * var(--u));
+        padding: calc(4 * var(--u)) calc(16 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
+        border-radius: calc(20 * var(--u));
         background: var(--chip);
         border: max(2px, calc(3 * var(--u))) solid var(--level);
         white-space: nowrap;
       }
       .vivi-k {
-        font-size: max(12px, var(--fmin), calc(18 * var(--u))); /* 手機卡片內不強制 16px，但至少 12px 才讀得到 */
+        font-size: max(11px, calc(15 * var(--u)));
         font-weight: 700;
         line-height: 1.2;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.04em;
         color: var(--muted);
       }
       .vivi-v {
-        font-size: max(16px, calc(32 * var(--u)));
+        font-size: var(--vv-fs, max(15px, calc(26 * var(--u))));
         font-weight: 700;
         line-height: 1.25;
       }
       .vivi-letter {
         flex: 0 0 auto;
-        width: max(32px, calc(64 * var(--u)));
-        height: max(32px, calc(64 * var(--u)));
-        border-radius: calc(16 * var(--u));
+        width: var(--vv-box, max(30px, calc(54 * var(--u))));
+        height: var(--vv-box, max(30px, calc(54 * var(--u))));
+        border-radius: calc(14 * var(--u));
         background: var(--level);
         color: var(--letter, #fff);
         display: grid;
         place-items: center;
-        font-size: max(16px, calc(38 * var(--u)));
+        font-size: max(15px, calc(32 * var(--u)));
         font-weight: 700;
         line-height: 1;
       }
-      /* 結果總覽（SPPB）：半圓圖＋「風險等級：X」｜總分列｜同齡比較位置尺（css/result.css .peer）
+      /* 跌倒風險評估（SPPB）：標題（只有標題）→ 半圓圖＋「風險等級：X」｜總分列（左總分、右 VIVIFRAIL）｜同齡比較位置尺（css/result.css .peer）
        * 三塊之間平均分配剩餘空間：兩個間距各是「最少 28」＋同樣多的剩餘空間（總分列上方、位置尺上下都是 margin auto）
        * 放不下時只縮半圓圖（css/result.css .card > .gauge 可縮），文字不壓縮；位置尺下方到卡片底部最少 40（卡片的下內距） */
       .card--sppb .gauge-text {
         margin-bottom: calc(28 * var(--cu));
       }
       /* 多了總分列，13 吋直式也放不下原本大小的半圓圖：照常由半圓圖先縮（等比例），最低到 100（行走頁 150），文字不壓縮 */
+      /* 標題下方的副標（跌倒風險評估）已移除：半圓圖直接接在標題列下面，上方留 24 */
       .card--sppb > .gauge {
+        margin-top: calc(24 * var(--cu));
         min-height: calc(100 * var(--cu));
       }
       .score-row {
@@ -118,6 +110,13 @@
         justify-content: space-between;
         gap: calc(16 * var(--cu));
         white-space: nowrap;
+      }
+      /* 總分列左欄：「SPPB 總分」下面接大字分數＋「/12」；右欄 VIVIFRAIL 等級 */
+      .score-l {
+        display: flex;
+        flex-direction: column;
+        gap: calc(6 * var(--cu));
+        min-width: 0;
       }
       .score-k {
         font-size: max(var(--fmin), calc(30 * var(--cu)));
@@ -286,25 +285,26 @@
 
       <!-- 卡片舞台：六張排成一圈 -->
       <main class="stage" id="stage" aria-roledescription="輪播" data-i18n-attr="aria-roledescription:kiosk.carouselRole">
-        <!-- 卡片 1：結果總覽 -->
-        <section class="card card--sppb" data-i="0" aria-label="結果總覽" data-i18n-attr="aria-label:res.overview">
-          <div class="card-head card-head--vivi" id="viviHead">
-            <h2 class="card-title serif" data-i18n="res.overview">結果總覽</h2>
-            <div class="vivi" id="vivi">
-              <div>
-                <div class="vivi-k" data-i18n="res.viviK">VIVIFRAIL 等級</div>
-                <div class="vivi-v" id="viviText"></div>
-              </div>
-              <div class="vivi-letter" id="viviLetter"></div>
-            </div>
+        <!-- 卡片 1：跌倒風險評估（標題用 res.riskSub，與行走結果頁相同；右側 VIVIFRAIL 等級） -->
+        <section class="card card--sppb" data-i="0" aria-label="跌倒風險評估" data-i18n-attr="aria-label:res.riskSub">
+          <div class="card-head">
+            <h2 class="card-title serif" data-i18n="res.riskSub">跌倒風險評估</h2>
           </div>
-          <div class="sub" data-i18n="res.riskSub">跌倒風險評估</div>
           <svg class="gauge" id="gauge" viewBox="0 0 760 362" role="img" aria-label="跌倒風險半圓圖" data-i18n-attr="aria-label:res.gaugeAria"></svg>
           <div class="gauge-text" id="gaugeText"></div>
-          <!-- 總分列：上下細線，左「SPPB 總分」、右大字分數＋「/12」（靠基線對齊） -->
-          <div class="score-row">
-            <span class="score-k" data-i18n="res.scoreLabel">SPPB 總分</span>
-            <span class="score-v"><span class="score-num serif" id="score1"></span><span class="score-of">/12</span></span>
+          <!-- 總分列：上下細線；左欄「SPPB 總分」下面接大字分數＋「/12」（靠基線對齊），右欄 VIVIFRAIL 等級 -->
+          <div class="score-row" id="scoreRow">
+            <div class="score-l">
+              <span class="score-k" data-i18n="res.scoreLabel">SPPB 總分</span>
+              <span class="score-v"><span class="score-num serif" id="score1"></span><span class="score-of">/12</span></span>
+            </div>
+            <div class="vivi" id="vivi" role="img">
+              <div class="vivi-letter" id="viviLetter" aria-hidden="true"></div>
+              <div aria-hidden="true">
+                <div class="vivi-k" data-i18n="res.viviShort">VIVIFRAIL</div>
+                <div class="vivi-v" id="viviText"></div>
+              </div>
+            </div>
           </div>
           <!-- 同齡比較（B1 位置尺；樣式在 css/result.css、填入在 js/result-common.js renderPeerScale，兩頁共用） -->
           <div class="peer" id="peerBox" role="img">
@@ -554,8 +554,11 @@
         const vivi = $("#vivi");
         vivi.style.setProperty("--level", v.color);
         vivi.style.setProperty("--letter", v.letterColor || "#fff");
-        $("#viviText").textContent = sppbTerm(`vivi.${v.letter}`, AppI18n.lang);
+        // 名稱：去掉 js/risk.js 字串開頭的字母和空白（「C 衰弱前期者」→「衰弱前期者」）；讀屏念完整的「VIVIFRAIL 等級 C，衰弱前期者」
+        const viviName = sppbTerm(`vivi.${v.letter}`, AppI18n.lang).replace(/^[A-D]\s*/, "");
+        $("#viviText").textContent = viviName;
         $("#viviLetter").textContent = v.letter;
+        vivi.setAttribute("aria-label", t("res.viviAria", { l: v.letter, name: viviName }));
 
         // 跌倒風險：半圓圖、「風險等級：短名稱」
         drawGauge($("#gauge"));
@@ -599,11 +602,18 @@
       let recordSeed = "";
 
 
-      // 「結果總覽」標題列：標題＋VIVIFRAIL 放不下（標題會被擠壓）時，VIVIFRAIL 改放在標題下方一行、靠左
+      // 總分列放不下（左欄＋VIVIFRAIL 超出）時：先縮等級名稱字級（最小 13px），再縮字母方塊（最小 26px）；不換行
       function fitVivi() {
-        const head = $("#viviHead");
-        head.classList.remove("is-stacked");
-        if (head.scrollWidth > head.clientWidth + 1) head.classList.add("is-stacked");
+        const row = $("#scoreRow");
+        const vivi = $("#vivi");
+        vivi.style.removeProperty("--vv-fs");
+        vivi.style.removeProperty("--vv-box");
+        const over = () => row.scrollWidth > row.clientWidth + 1;
+        if (!over()) return;
+        let fs = parseFloat(getComputedStyle($("#viviText")).fontSize);
+        while (over() && fs > 13) vivi.style.setProperty("--vv-fs", (fs = Math.max(13, fs - 1)) + "px");
+        let box = $("#viviLetter").offsetWidth;
+        while (over() && box > 26) vivi.style.setProperty("--vv-box", (box = Math.max(26, box - 2)) + "px");
       }
 
       /* =========================================================

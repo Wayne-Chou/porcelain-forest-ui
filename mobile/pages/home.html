@@ -24,11 +24,8 @@
          主題「玻璃透光」：顏色都在 ../css/theme.css
          ========================================================= -->
     <link rel="stylesheet" href="../css/theme.css" />
-    <!-- 設備狀態（鏡頭校準、讀卡機）：沒有有效的鏡頭校準就帶回校準頁（要在專家聲明之前） -->
+    <!-- 設備狀態（鏡頭校準、讀卡機）：沒有校準紀錄也照常顯示；「開始測驗」前才檢查（KfmDevices.ensureCalibrated） -->
     <script src="../js/devices.js"></script>
-    <script>
-      KfmDevices.requireCalibration();
-    </script>
     <!-- 共用選擇場域面板 -->
     <link rel="stylesheet" href="../css/field-sheet.css" />
     <script src="../js/fields.js"></script>
@@ -906,6 +903,10 @@
       .dev-st.is-idle {
         color: var(--idle);
       }
+      /* 鏡頭尚未校準／需重新校準 */
+      .dev-st.is-warn {
+        color: var(--warn);
+      }
       /* 方塊下方的小視窗（點外面或按 Esc 關閉）；箭頭對準被點的方塊 */
       .dev-pop {
         position: absolute;
@@ -1434,23 +1435,42 @@
           .join("");
         renderTestTexts();
 
-        // 兩段式：點沒選中的卡 → 變成選中；點已選中的卡或「開始測驗」→ 開啟場域選擇
+        // 兩段式：點沒選中的卡 → 變成選中；點已選中的卡或「開始測驗」→ 先檢查鏡頭校準，通過才開啟場域選擇
         const cards = [...list.querySelectorAll(".test-card")];
         let active = 0;
+        selectCard = (i) => {
+          if (i === active) return;
+          cards[active].classList.remove("is-active");
+          cards[active].setAttribute("aria-pressed", "false");
+          cards[i].classList.add("is-active");
+          cards[i].setAttribute("aria-pressed", "true");
+          active = i;
+        };
         list.addEventListener("click", (e) => {
           const card = e.target.closest(".test-card");
           if (!card) return;
           const i = Number(card.dataset.index);
-          if (i !== active) {
-            cards[active].classList.remove("is-active");
-            cards[active].setAttribute("aria-pressed", "false");
-            card.classList.add("is-active");
-            card.setAttribute("aria-pressed", "true");
-            active = i;
-            return;
-          }
-          openFieldSheet(CONFIG.tests[i]);
+          if (i !== active) return selectCard(i);
+          startTest(CONFIG.tests[i]);
         });
+      }
+      let selectCard = () => {};
+      // 開始測驗：校準有效 → 選擇場域；沒有紀錄或過期 → 確認視窗（前往校準時帶 resume＝測驗 id，校準完回來自動接著打開）
+      function startTest(test) {
+        KfmDevices.ensureCalibrated(() => openFieldSheet(test), test.id);
+      }
+      // 校準完回來：home.html?resume={測驗 id}，校準有效就選中那張卡並打開選擇場域；打開後把 resume 從網址拿掉（重新整理不會再跳出）
+      // resume 不是合法的測驗 id 時忽略（一樣拿掉）
+      function resumeTest() {
+        const q = new URLSearchParams(location.search);
+        if (!q.has("resume")) return;
+        const id = q.get("resume");
+        q.delete("resume");
+        history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+        const i = CONFIG.tests.findIndex((t) => t.id === id);
+        if (i < 0 || KfmDevices.calibration().status !== "valid") return;
+        selectCard(i);
+        setTimeout(() => openFieldSheet(CONFIG.tests[i]), 450);
       }
 
       /* 卡片寬度：min((內容寬 − 間距) ÷ 2, 可用高度 × 4/5)；窄螢幕（< 600px）上下排列、滿寬，不設定 */
@@ -1827,13 +1847,16 @@
       // TODO：之後改成依場域從 API 取得名單
       const KNOWN_SUBJECTS = ["林淑芬", "王小明", "陳美玉", "張志明"];
 
+      // 鏡頭方塊：有效＝已校準（--ok）；沒有紀錄＝尚未校準、過期＝需重新校準（--warn＋警示圖示）
+      const CAM_ST = { valid: ["is-ok", "ti-check", "已校準"], none: ["is-warn", "ti-alert-triangle", "尚未校準"], expired: ["is-warn", "ti-alert-triangle", "需重新校準"] };
       function renderDevices() {
-        $("#camSt").className = "dev-st is-ok";
-        $("#camSt").innerHTML = '<i class="ti ti-check" aria-hidden="true"></i>已校準';
+        const [camCls, camIcon, camText] = CAM_ST[KfmDevices.calibration().status] || CAM_ST.none;
+        $("#camSt").className = "dev-st " + camCls;
+        $("#camSt").innerHTML = `<i class="ti ${camIcon}" aria-hidden="true"></i>${camText}`;
         const on = KfmDevices.readerConnected();
         $("#readerSt").className = `dev-st ${on ? "is-ok" : "is-idle"}`;
         $("#readerSt").innerHTML = on ? '<i class="ti ti-check" aria-hidden="true"></i>已連線' : '<i class="ti ti-plug-connected-x" aria-hidden="true"></i>未連線';
-        $("#devCam").setAttribute("aria-label", "鏡頭：已校準");
+        $("#devCam").setAttribute("aria-label", "鏡頭：" + camText);
         $("#devReader").setAttribute("aria-label", `讀卡機：${on ? "已連線" : "未連線"}`);
         // 展示按鈕
         $("#demoReaderText").textContent = on ? "模擬讀卡機斷線" : "模擬讀卡機連線";
@@ -1846,9 +1869,19 @@
       function renderPop() {
         const pop = $("#devPop");
         if (Pop.kind === "cam") {
+          // 有效：上次校準時間＋重新校準；沒有紀錄：開始校準；過期：上次校準時間（已超過 12 小時）＋重新校準
           const cal = KfmDevices.calibration();
-          pop.innerHTML = `<p class="dev-pop-text">上次校準：<b>${cal.at ? KfmDevices.whenText(cal.at) : "—"}</b></p>
-            <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" data-pop="recal"><i class="ti ti-refresh" aria-hidden="true"></i>重新校準</button></div>`;
+          const when = cal.at ? KfmDevices.whenText(cal.at) : "—";
+          const text =
+            cal.status === "valid"
+              ? `上次校準：<b>${when}</b>`
+              : cal.status === "expired"
+                ? `上次校準：<b>${when}</b>，已超過 ${KfmDevices.CONFIG.calibrationValidHours} 小時。`
+                : "尚未校準鏡頭，開始檢測前需要先校準。";
+          const btnText = cal.status === "none" ? "開始校準" : "重新校準";
+          const btnIcon = cal.status === "none" ? "ti-player-play" : "ti-refresh";
+          pop.innerHTML = `<p class="dev-pop-text">${text}</p>
+            <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" data-pop="recal"><i class="ti ${btnIcon}" aria-hidden="true"></i>${btnText}</button></div>`;
         } else if (Pop.detecting) {
           pop.innerHTML = `<p class="dev-pop-text">偵測中…</p>
             <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" disabled><i class="ti ti-loader-2 spin" aria-hidden="true"></i>偵測中…</button></div>`;
@@ -1966,7 +1999,9 @@
         $("#cardSheet").addEventListener("click", (e) => {
           const b = e.target.closest("[data-cs-test]");
           if (!b) return;
-          // TODO：之後帶這位受測者直接進測驗頁（assess.html?test=…&subject=…）
+          // TODO：之後帶這位受測者直接進測驗頁（assess.html?test=…&subject=…）；進測驗前一樣要先檢查鏡頭校準：
+          //   KfmDevices.ensureCalibrated(() => location.href = `assess.html?test=${b.dataset.csTest}&subject=…`, b.dataset.csTest);
+          //   （前往校準時帶 resume＝測驗 id；校準完回首頁後要接回這位受測者時，再一併帶受測者參數）
           showWip();
         });
         document.addEventListener("keydown", (e) => {
@@ -2001,6 +2036,7 @@
       initDemo();
       initFitCards();
       initUpload(); // 會一併更新導覽列的上傳徽章
+      resumeTest(); // 校準完回來（?resume=測驗 id）：自動打開那項測驗的選擇場域
       // 從設定頁的導覽列點「上傳」：home.html?upload=1 → 自動開啟上傳面板（開啟後把參數拿掉，重新整理不會再開）
       {
         const q = new URLSearchParams(location.search);

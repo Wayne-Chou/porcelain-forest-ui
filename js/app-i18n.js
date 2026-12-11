@@ -110,7 +110,9 @@
       "finish.yes": "是",
       "finish.submit": "送出結果",
       "finish.retake": "重測",
-      "finish.hint": "請先回答是否使用輔具", // 「送出結果」下方，還沒回答時顯示
+      "finish.hint": "請先回答是否使用輔具", // 「是／否」下方的狀態字：還沒回答時顯示
+      "finish.chosenYes": "已選擇「是」", // 狀態字：選了「是」
+      "finish.chosenNo": "已選擇「否」", // 狀態字：選了「否」
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - 個人資料蒐集與檢測同意",
@@ -152,10 +154,12 @@
       "res.pager": "頁面切換",
       "res.swipe": "左右滑動查看",
       "res.notFound": "找不到鑑測紀錄",
-      "res.overview": "結果總覽",
+      "res.overview": "結果總覽", // 不再使用（SPPB 結果頁第一張卡改用 res.riskSub）
       "res.riskSub": "跌倒風險評估",
       "res.gaugeAria": "跌倒風險半圓圖",
-      "res.viviK": "VIVIFRAIL 等級",
+      "res.viviK": "VIVIFRAIL 等級", // 不再使用（標籤上行改用 res.viviShort）
+      "res.viviShort": "VIVIFRAIL",
+      "res.viviAria": "VIVIFRAIL 等級 {l}，{name}",
       "res.scoreLabel": "SPPB 總分", // 結果總覽的總分列
       "res.outOf12": "滿分 12 分", // 不再使用（結果總覽改用 res.scoreLabel；卡片 2 只留「9 /12」）
       "res.peer.above": "優於 {n} 同齡長者",
@@ -293,7 +297,9 @@
       "finish.yes": "はい",
       "finish.submit": "結果を送信",
       "finish.retake": "やり直す",
-      "finish.hint": "補助具を使用したかどうか、先にお答えください",
+      "finish.hint": "補助具の使用を先にお答えください", // 狀態字一行放得下（390 寬 16px）
+      "finish.chosenYes": "「はい」を選択しました",
+      "finish.chosenNo": "「いいえ」を選択しました",
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - 個人情報の収集および検査への同意",
@@ -334,10 +340,12 @@
       "res.pager": "ページ切り替え",
       "res.swipe": "左右にスワイプ",
       "res.notFound": "測定記録が見つかりません",
-      "res.overview": "結果の概要",
+      "res.overview": "結果の概要", // 不再使用
       "res.riskSub": "転倒リスク評価",
       "res.gaugeAria": "転倒リスクの半円グラフ",
-      "res.viviK": "VIVIFRAIL レベル",
+      "res.viviK": "VIVIFRAIL レベル", // 不再使用
+      "res.viviShort": "VIVIFRAIL",
+      "res.viviAria": "VIVIFRAIL レベル {l}、{name}",
       "res.outOf12": "満点 12 点",
       "res.scoreLabel": "SPPB 合計点",
       "res.peer.above": "同年代の {n} より上",
@@ -476,6 +484,8 @@
       "finish.submit": "Submit Results",
       "finish.retake": "Retake",
       "finish.hint": "Please answer Yes or No first",
+      "finish.chosenYes": "You selected \u201cYes\u201d",
+      "finish.chosenNo": "You selected \u201cNo\u201d",
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - Consent to Data Collection and Testing",
@@ -516,10 +526,12 @@
       "res.pager": "Page navigation",
       "res.swipe": "Swipe to see more",
       "res.notFound": "Record not found",
-      "res.overview": "Results Overview",
+      "res.overview": "Results Overview", // 不再使用
       "res.riskSub": "Fall risk assessment",
       "res.gaugeAria": "Fall risk gauge",
-      "res.viviK": "VIVIFRAIL level",
+      "res.viviK": "VIVIFRAIL level", // 不再使用
+      "res.viviShort": "VIVIFRAIL",
+      "res.viviAria": "VIVIFRAIL level {l}: {name}",
       "res.outOf12": "Out of 12 points",
       "res.scoreLabel": "SPPB total score",
       "res.peer.above": "Better than {n} of peers",

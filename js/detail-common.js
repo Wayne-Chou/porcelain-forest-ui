@@ -953,9 +953,11 @@ function trendMonotone(ctx, P) {
 
 /* options：
  *   pts：[{ date: Date, v: 數值或 null（無法完成：不畫點、不標數字，曲線連到前後兩點；日期照常顯示） }]
- *   series：一張圖畫多條線時用（例：平衡三種站姿）；[{ v: [每一次的數值或 null], color: "--forest" 或色碼, dy: 重疊時上下錯開的 px }]
- *          有 series 時 pts 只用來給日期；白底圓點、外框同線色；不畫漸層、不標數值
- *   labels：每個點標數值（預設 true；有 series 時固定不標）
+ *   series：一張圖畫多條線時用（例：平衡三種站姿）；[{ v: [每一次的數值或 null], color: "--forest" 或色碼, text: 數字文字色（預設同 color）, dy: 重疊時上下錯開的 px }]
+ *          有 series 時 pts 只用來給日期；白底圓點、外框同線色；不畫漸層
+ *          每個點都標數值（fmt）：同一個日期數值相同的線只標一個、用 --ink；最高的放在點上方、其他放在點下方，框不重疊；
+ *          左右兩端的數字不超出畫布、不蓋到 Y 軸數字；下方的數字放不下時，把圖的下緣往上移
+ *   labels：單線時每個點標數值（預設 true）
  *   lo、hi：Y 軸預設範圍；pad：資料超出時往外擴的空間；round：擴大時取整數
  *   grid：Y 軸只標這幾條淡格線；gridFmt：格線數字格式；unit：Y 軸單位（畫在最上面的格線數字正上方，點上的數字不加單位）
  *   goal、goalText：黃銅目標虛線與圖內標籤（預設左端虛線上方；碰到點或數字改放下方，上下都碰到改放右端）
@@ -996,9 +998,33 @@ function drawTrend(canvas, o) {
   // 線：單線（預設森林綠＋漸層＋每點數字、最新一次大點）或多線（series）
   const multi = Array.isArray(o.series) && o.series.length > 0;
   const series = multi
-    ? o.series.map((s) => ({ v: pts.map((_, i) => trendNum(s.v?.[i])), color: C(s.color || "--forest"), dy: s.dy || 0 }))
+    ? o.series.map((s) => ({ v: pts.map((_, i) => trendNum(s.v?.[i])), color: C(s.color || "--forest"), text: C(s.text || s.color || "--forest"), dy: s.dy || 0 }))
     : [{ v: pts.map((x) => x.v), color: forest, dy: 0 }];
   const labels = !multi && o.labels !== false;
+  // 多線的數字：每一個日期，數值相同的線只標一個（深色字）；只有一條線是那個值時用該線的文字色
+  const ink = C("--ink");
+  const mFont = "700 11.5px " + sans;
+  const mH = 15;
+  const mGap = 8.5;
+  const colTags = multi
+    ? pts.map((_, i) => {
+        const groups = [];
+        series.forEach((s, k) => {
+          if (s.v[i] === null) return;
+          const txt = fmt(s.v[i]);
+          let g = groups.find((a) => a.txt === txt);
+          if (!g) groups.push((g = { txt, ks: [] }));
+          g.ks.push(k);
+        });
+        ctx.font = mFont;
+        groups.forEach((g) => {
+          g.w = Math.ceil(ctx.measureText(g.txt).width) + 8;
+          g.color = g.ks.length > 1 ? ink : series[g.ks[0]].text;
+        });
+        return groups;
+      })
+    : [];
+  const colW = (i) => Math.max(0, ...(colTags[i] || []).map((g) => g.w));
 
   // Y 範圍：預設 lo～hi，資料超出時往外擴並留空間
   const sp = series.flatMap((s) => s.v).filter((v) => v !== null);
@@ -1027,10 +1053,12 @@ function drawTrend(canvas, o) {
   const half = (i) => {
     let w = dotR(i) + 3;
     if (labels && series[0].v[i] !== null) w = Math.max(w, tagSpec(i).w / 2 + 1);
+    if (multi) w = Math.max(w, colW(i) / 2 + 1);
     ctx.font = "500 " + fs + "px " + sans;
     return Math.max(w, ctx.measureText(dateLbls[i]).width / 2 + 1);
   };
-  const x0 = L + Math.max(10, half(0) - L + 2);
+  // 多線：第一個日期的數字左緣不超過 L − 2（Y 軸數字右緣在 L − 8），不會蓋到 Y 軸數字
+  const x0 = Math.max(L + Math.max(10, half(0) - L + 2), multi ? L - 2 + colW(0) / 2 : 0);
   const x1 = W - Math.max(Math.round((14 * fs) / 12), half(n - 1));
   const X = (i) => x0 + ((x1 - x0) * i) / (n - 1);
   const PR = W - 1; // 格線、目標線畫到這裡
@@ -1047,7 +1075,7 @@ function drawTrend(canvas, o) {
     dfs = 10;
     tilt = widest(dfs) + 6 > stepX;
   }
-  const B = H - (tilt ? 40 : 28);
+  const B0 = H - (tilt ? 40 : 28); // 下緣（多線的數字放不下時往上移）
 
   // 目標標籤（圖內、黃銅字、墊卡片底色的圓角底）
   const goalText = o.goalText || "";
@@ -1063,7 +1091,7 @@ function drawTrend(canvas, o) {
   const unitFont = "500 11px " + sans;
   ctx.font = unitFont;
   const unitW = unitText ? Math.ceil(ctx.measureText(unitText).width) : 0;
-  const layout = (T) => {
+  const layout = (T, B) => {
     const Y = (v) => {
       const r = (v - lo) / (hi - lo);
       return o.invert ? T + r * (B - T) : B - r * (B - T);
@@ -1102,6 +1130,37 @@ function drawTrend(canvas, o) {
       });
       tags.forEach((g) => Object.assign(g, { box: rect(g) }));
     }
+    // 多線的數字：同一個日期，最高的放在點上方、其他放在點下方（由上往下排，框不重疊、避開其他線的點）
+    let needB = 0;
+    if (multi) {
+      const lim = tilt ? B0 - 2 : B0 + 5; // 數字下緣不能碰到 X 軸日期（日期位置固定，跟著原本的下緣）
+      colTags.forEach((groups, i) => {
+        if (!groups.length) return;
+        const ys = (g) => g.ks.map((k) => P[k][i][1]);
+        const sorted = [...groups].sort((a, b) => Math.min(...ys(a)) - Math.min(...ys(b)));
+        const x = X(i);
+        const colDots = dots.filter((d) => Math.abs(d.x + d.w / 2 - x) < 1);
+        let prev = null;
+        sorted.forEach((g, j) => {
+          const w = g.w;
+          const up = j === 0;
+          let y = up ? Math.min(...ys(g)) - mGap - mH : Math.max(...ys(g)) + mGap;
+          if (!up) {
+            if (prev) y = Math.max(y, prev.y + prev.h + 1);
+            // 碰到其他線的點：移到那個點的下方
+            const own = ys(g);
+            for (const d of colDots.slice().sort((a, b) => a.y - b.y)) {
+              if (own.some((oy) => Math.abs(oy - (d.y + d.h / 2)) < 0.01)) continue;
+              if (hit({ x: x - w / 2, y, w, h: mH }, d)) y = d.y + d.h + 1;
+            }
+          }
+          const box = { x: x - w / 2, y, w, h: mH };
+          needB = Math.max(needB, y + mH - lim);
+          tags.push({ txt: g.txt, color: g.color, side: up ? "up" : "down", col: i, x, y, box });
+          prev = box;
+        });
+      });
+    }
     // 目標標籤：左端上方 → 左端下方 → 右端上方 → 右端下方；都碰到時放在左端、所有點和數字的上方
     const gy = Math.round(Y(o.goal)) + 0.5;
     const obs = [...dots, ...tags.map((g) => g.box), ...(unitBox ? [unitBox] : [])];
@@ -1123,11 +1182,13 @@ function drawTrend(canvas, o) {
       need = Math.max(0, 1 - goal.y);
     }
     if (unitBox) need = Math.max(need, 1 - unitBox.y);
-    return { T, Y, P, tags, goal, gy, need, unitBox };
+    tags.forEach((g) => (need = Math.max(need, 1 - g.box.y)));
+    return { T, B, Y, P, tags, goal, gy, need, needB, unitBox };
   };
-  let G = layout(26);
-  if (G.need > 0) G = layout(26 + Math.ceil(G.need));
-  const { Y, P, tags, goal, gy, unitBox } = G;
+  // 上緣、下緣放不下時各自往內移，再算一次（多線最多再算幾次，直到放得下）
+  let G = layout(26, B0);
+  for (let k = 0; k < 4 && (G.need > 0 || G.needB > 0); k++) G = layout(G.T + Math.ceil(Math.max(0, G.need)), G.B - Math.ceil(Math.max(0, G.needB)));
+  const { Y, P, tags, goal, gy, unitBox, B } = G;
   // 單位文字（11px、次要文字色）
   if (unitBox) {
     ctx.font = unitFont;
@@ -1231,8 +1292,8 @@ function drawTrend(canvas, o) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(goalText, goal.x + goal.w / 2, goal.y + goal.h / 2 + 0.5);
-    // 數字（墊卡片底色）；最新一次較大、深綠色
-    tags.forEach((g) => {
+    // 數字（墊卡片底色）；最新一次較大、深綠色（多線的數字在點畫完後再畫）
+    if (!multi) tags.forEach((g) => {
       const b = g.box;
       ctx.fillStyle = card;
       ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -1256,9 +1317,24 @@ function drawTrend(canvas, o) {
         ctx.stroke();
       }),
     );
+    // 多線的數字：卡片底色圓角底＋線色（相同數值合併時用深色）
+    if (multi)
+      tags.forEach((g) => {
+        const b = g.box;
+        ctx.fillStyle = card;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, 5);
+        else ctx.rect(b.x, b.y, b.w, b.h);
+        ctx.fill();
+        ctx.font = mFont;
+        ctx.fillStyle = g.color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(g.txt, g.x, b.y + b.h / 2 + 1);
+      });
     ctx.restore();
   }
-  const out = tags.map((g) => ({ txt: g.txt, big: g.big, side: g.side, ...g.box }));
+  const out = tags.map((g) => ({ txt: g.txt, big: g.big, side: g.side, color: g.color, col: g.col, ...g.box }));
   return {
     tags: out,
     goal,

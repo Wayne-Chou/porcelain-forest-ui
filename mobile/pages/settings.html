@@ -23,11 +23,8 @@
          主題「玻璃透光」：顏色都在 ../css/theme.css
          ========================================================= -->
     <link rel="stylesheet" href="../css/theme.css" />
-    <!-- 設備狀態（鏡頭校準、讀卡機）：沒有有效的鏡頭校準就帶回校準頁（要在其他程式之前） -->
+    <!-- 設備狀態（鏡頭校準、讀卡機）：沒有校準紀錄也照常顯示（列上顯示「需要校準」） -->
     <script src="../js/devices.js"></script>
-    <script>
-      KfmDevices.requireCalibration();
-    </script>
     <!-- 底部導覽（鑑測｜紀錄｜上傳｜受測者｜設定） -->
     <link rel="stylesheet" href="../css/nav.css" />
     <!-- 多語系（導覽列文字也用它，要在 nav.js、confirm-dialog.js 之前） -->

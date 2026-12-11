@@ -321,14 +321,7 @@ button {
   font-weight: 700;
   color: var(--muted);
 }
-.sub {
-  margin-top: calc(18 * var(--cu));
-  font-size: max(var(--fmin), var(--fs-body));
-  font-weight: 700;
-  color: var(--muted);
-}
-
-/* 結果總覽：跌倒風險半圓圖（五色固定，見 js/result-common.js 的 RISK） */
+/* 跌倒風險評估：跌倒風險半圓圖（五色固定，見 js/result-common.js 的 RISK） */
 /* 半圓圖：650 × 310（SVG 已裁掉圓心下方的空白）；卡片放不下時由它先縮，最低 150 高 */
 .card > .gauge {
   display: block;
