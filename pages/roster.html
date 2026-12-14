@@ -589,15 +589,20 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .s-tag {
-        flex: 0 0 auto;
-        padding: 2px calc(12 * var(--u));
-        border: 1.5px solid var(--brass);
-        border-radius: calc(999 * var(--u));
-        font-size: max(16px, calc(var(--fs-small) - calc(4 * var(--u))));
-        font-weight: 700;
-        color: var(--brass-text);
+      /* 年齡後面的完成時間（· 14:05 完成）：只在手機版顯示，見檔案最後的 @media (max-width: 599px) */
+      .meta-done {
+        display: none;
       }
+      .meta-done b {
+        color: var(--forest);
+        font-weight: 700;
+      }
+      /* 「現場新增」標籤已移除（所有寬度）。之後要顯示時：
+       * 1. rowHTML() 的 .s-meta 內、.s-meta-text 後面加回
+       *    ${s.source === "onsite" ? '<span class="s-tag">現場新增</span>' : ""}
+       * 2. 這裡加回 .s-tag 樣式：flex: 0 0 auto; padding: 2px calc(12 * var(--u));
+       *    border: 1.5px solid var(--brass); border-radius: calc(999 * var(--u));
+       *    font-size: max(16px, calc(var(--fs-small) - calc(4 * var(--u)))); font-weight: 700; color: var(--brass-text); */
       mark {
         background: rgba(176, 141, 87, 0.22);
         color: var(--brass-text);
@@ -640,16 +645,6 @@
       }
       .done-tag i {
         font-size: 1.1538em;
-      }
-      /* 窄螢幕（手機）：已完成的列空間不夠，隱藏「已完成」文字標籤（頭像已是打勾圖示），保留完成時間和重測 */
-      @media (max-width: 599px) {
-        .done-tag {
-          display: none;
-        }
-        .srow,
-        .s-actions {
-          gap: 8px;
-        }
       }
       .done-time {
         font-size: max(16px, var(--fs-small));
@@ -1192,6 +1187,153 @@
         transform: translate(-50%, 0);
       }
 
+      /* =========================================================
+       * 手機版精簡（寬度 < 600px）：一體機和平板不受影響
+       * 放在樣式最後，覆蓋上面各區塊的預設尺寸
+       * ========================================================= */
+      @media (max-width: 599px) {
+        .roster {
+          padding: calc(12px + env(safe-area-inset-top)) 16px calc(calc(80 * var(--u)) + env(safe-area-inset-bottom));
+        }
+
+        /* 頁首：返回鈕、新增人員都是 44×44 圓形圖示鈕，垂直置中 */
+        .back-btn {
+          width: 44px;
+          height: 44px;
+          font-size: 22px;
+        }
+        .add-btn {
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          border-radius: 50%;
+          justify-content: center;
+          gap: 0;
+        }
+        .add-btn i {
+          font-size: 22px;
+        }
+        .add-label {
+          display: none; /* 文字只隱藏，按鈕用 aria-label「新增人員」 */
+        }
+
+        /* 標題 */
+        .eyebrow {
+          font-size: 14px;
+        }
+        .field-title {
+          margin-top: 4px;
+          font-size: 28px;
+        }
+
+        /* 進度卡（含「全部完成」狀態） */
+        .progress {
+          margin-top: 14px;
+          padding: 12px 16px;
+          border-radius: 18px;
+        }
+        .prog-done {
+          font-size: 32px;
+        }
+        .prog-total {
+          font-size: 15px;
+        }
+        .prog-normal,
+        .prog-complete {
+          font-size: 14px;
+        }
+        .prog-row {
+          height: 20px;
+        }
+        .bar,
+        .bar-fill {
+          height: 8px;
+          border-radius: 4px;
+        }
+
+        /* 搜尋列和分頁（字至少 16px，iOS 才不會自動放大） */
+        .search {
+          height: 46px;
+          border-radius: 14px;
+        }
+        .search-input {
+          font-size: 16px;
+        }
+        .tabs {
+          height: 46px;
+          margin-top: 10px;
+        }
+        .tabs .seg-btn {
+          font-size: 15px;
+        }
+
+        /* 名單列 */
+        .srow {
+          height: auto;
+          min-height: 64px;
+          padding: 10px 12px;
+          gap: 12px;
+        }
+        .s-actions {
+          gap: 8px;
+        }
+        .avatar {
+          width: 40px;
+          height: 40px;
+          font-size: 18px;
+        }
+        .srow.is-done .avatar {
+          font-size: 20px;
+        }
+        .s-name {
+          font-size: 18px;
+          line-height: 1.3;
+        }
+        .s-meta {
+          font-size: 14px;
+        }
+        .btn-start {
+          height: 40px;
+          padding: 0 16px;
+          font-size: 16px;
+        }
+        .btn-retest {
+          height: 40px;
+          padding: 0 14px;
+          font-size: 15px;
+          border-width: 1.5px;
+        }
+        /* 已完成的列：完成時間移到年齡後面（78 歲 · 女 · 14:05 完成），右側只留「重測」 */
+        .done-tag,
+        .done-time {
+          display: none;
+        }
+        .meta-done {
+          display: inline;
+        }
+
+        /* 預覽切換列（開發用）：移到底部置中、縮成一行 */
+        .preview-bar {
+          top: auto;
+          bottom: calc(14px + env(safe-area-inset-bottom));
+          padding: 3px;
+          font-size: 12px;
+          white-space: nowrap;
+        }
+        .preview-label {
+          padding: 0 6px 0 9px;
+        }
+        .preview-btn {
+          min-width: 0;
+          height: auto;
+          padding: 4px 9px;
+        }
+        /* 名單最後一列要能捲到預覽列上方 */
+        body.has-preview .list-wrap {
+          padding-bottom: 56px;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -1211,8 +1353,8 @@
           <button class="back-btn" id="backBtn" type="button" aria-label="返回">
             <i class="ti ti-chevron-left"></i>
           </button>
-          <button class="add-btn" id="addBtn" type="button">
-            <i class="ti ti-user-plus"></i>新增人員
+          <button class="add-btn" id="addBtn" type="button" aria-label="新增人員">
+            <i class="ti ti-user-plus"></i><span class="add-label">新增人員</span>
           </button>
         </header>
 
@@ -1728,17 +1870,22 @@
       }
 
       /* 預覽模式（CONFIG.devPreview 或 ?preview=1 時使用）：只改畫面上的資料，不寫入 sessionStorage（關閉分頁即清除）
-       * null：使用原本的資料；"idle"：所有人未完成；"complete"：所有人已完成 */
+       * null（進行中）：使用原本的資料；"idle"（尚未開始）：未完成；"complete"（全部完成）：已完成
+       * 預覽只套用在「切換預覽那一刻已經在名單裡的人」（previewIds）：之後新增的人照真實資料（沒有完成紀錄＝未完成）
+       *   例：「全部完成」下新增一位 → 進度卡變成進行中（4/5、80%），新的人在未完成那一群，可以按「開始」
+       * 每次按預覽按鈕（包含重新選同一個狀態）都重新記錄名單；重新選「全部完成」時，新加的人也會被套成完成 */
       // 顯示條件：CONFIG.devPreview 為 true，或網址有 preview=1，任一成立就顯示
       const PREVIEW =
         CONFIG.devPreview === true || params.get("preview") === "1";
       let previewState = null;
+      let previewIds = new Set(); // 切換預覽那一刻名單上所有人的 id
 
       // 畫面上使用的名單（套用預覽狀態）
       function viewSubjects() {
         const subjects = allSubjects();
         if (previewState === "idle") {
           return subjects.map((s) => {
+            if (!previewIds.has(s.id)) return s; // 切換預覽之後新增的人：照真實資料
             const done = { ...s.done };
             delete done[test.id];
             return { ...s, done };
@@ -1747,7 +1894,7 @@
         if (previewState === "complete") {
           let n = 0; // 沒有完成時間的人，依名單順序從 09:00 起每人加 6 分鐘
           return subjects.map((s) => {
-            if (s.done[test.id]) return s;
+            if (!previewIds.has(s.id) || s.done[test.id]) return s; // 之後新增的人照真實資料（未完成）
             const min = 9 * 60 + 6 * n++;
             const time = `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
             return { ...s, done: { ...s.done, [test.id]: time } };
@@ -1808,6 +1955,8 @@
         const done = isDone(s);
         // 「72 歲 · 男」：不顯示編號（s.code 保留在資料裡；之後要顯示時改回 `${s.code ? `${esc(s.code)} · ` : ""}` 開頭）
         const meta = `${subjectAge(s)} 歲 · ${esc(s.gender)}`;
+        // 手機版的完成時間接在年齡後面（.meta-done，桌面版隱藏）；桌面版仍顯示在右側的 .done-time
+        const metaDone = done ? `<span class="meta-done"> · <b>${esc(s.done[test.id])} 完成</b></span>` : "";
         const actions = done
           ? `<span class="done-tag"><i class="ti ti-circle-check"></i>已完成</span>
              <span class="done-time">${esc(s.done[test.id])}</span>
@@ -1818,7 +1967,7 @@
         <div class="avatar serif">${done ? '<i class="ti ti-check"></i>' : esc(s.name.slice(0, 1))}</div>
         <div class="s-main">
           <div class="s-name">${highlight(s.name, terms)}</div>
-          <div class="s-meta"><span class="s-meta-text">${meta}</span>${s.source === "onsite" ? '<span class="s-tag">現場新增</span>' : ""}</div>
+          <div class="s-meta"><span class="s-meta-text">${meta}${metaDone}</span></div>
         </div>
         <div class="s-actions">${actions}</div>
       </div>`;
@@ -2360,11 +2509,13 @@
             )
             .join("");
         document.body.appendChild(bar);
+        document.body.classList.add("has-preview"); // 手機版預覽列在底部，名單下方要留空間
         bar.addEventListener("click", (e) => {
           const btn = e.target.closest("[data-preview]");
           if (!btn) return;
           previewState =
             btn.dataset.preview === "active" ? null : btn.dataset.preview;
+          previewIds = new Set(allSubjects().map((s) => s.id)); // 記下這一刻的名單，預覽只套用在這些人
           bar.querySelectorAll(".preview-btn").forEach((b) => {
             b.classList.toggle("is-active", b === btn);
             b.setAttribute("aria-pressed", b === btn);

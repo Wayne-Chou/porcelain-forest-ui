@@ -500,15 +500,10 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .s-tag {
-        flex: 0 0 auto;
-        padding: 2px calc(12 * var(--u));
-        border: 1.5px solid var(--brass);
-        border-radius: calc(999 * var(--u));
-        font-size: max(16px, calc(var(--fs-small) - calc(4 * var(--u))));
-        font-weight: 700;
-        color: var(--brass-text);
-      }
+      /* 標籤膠囊 .s-tag 已刪除（列表的「現場新增」、編輯面板的「後台匯入」都不再顯示）。之後要顯示時加回：
+       * .s-tag { flex: 0 0 auto; padding: 2px calc(12 * var(--u)); border: 1.5px solid var(--brass);
+       *   border-radius: calc(999 * var(--u)); font-size: max(16px, calc(var(--fs-small) - calc(4 * var(--u))));
+       *   font-weight: 700; color: var(--brass-text); } */
       mark {
         background: rgba(176, 141, 87, 0.22);
         color: var(--brass-text);
@@ -696,19 +691,6 @@
         min-height: 0;
         overflow-y: auto;
         padding: calc(24 * var(--u)) calc(56 * var(--u)) calc(32 * var(--u));
-      }
-      /* 編輯有編號的人：唯讀的編號資訊 */
-      .f-code {
-        display: flex;
-        align-items: center;
-        gap: calc(14 * var(--u));
-        margin-bottom: calc(24 * var(--u));
-        font-size: max(16px, var(--fs-body));
-        line-height: 1.3;
-        color: var(--muted);
-      }
-      .f-code[hidden] {
-        display: none;
       }
       .f-field + .f-field {
         margin-top: calc(28 * var(--u));
@@ -1204,7 +1186,7 @@
                 class="search-input"
                 id="searchInput"
                 type="search"
-                placeholder="搜尋姓名或編號"
+                placeholder="搜尋姓名"
                 autocomplete="off"
                 autocorrect="off"
                 spellcheck="false"
@@ -1267,10 +1249,7 @@
       </div>
 
       <form class="sheet-body" id="addForm" novalidate autocomplete="off">
-        <!-- 編輯有編號的人時顯示（唯讀） -->
-        <div class="f-code" id="fCode" hidden>
-          <span id="fCodeText"></span><span class="s-tag">後台匯入</span>
-        </div>
+        <!-- 編輯面板不顯示編號（原本的「編號 A001 · 後台匯入」#fCode 已刪除，含 JS 與 .f-code、.s-tag 樣式） -->
 
         <div class="f-field" id="fName">
           <label class="f-label" for="inName">姓名</label>
@@ -1641,7 +1620,10 @@
       let field = resolveField();
       let local = field ? loadLocal(field.id) : null;
 
-      // 名單：現場新增（新增時間由新到舊）在前，接著後台匯入（依編號排序，套用 edits 的修改）
+      // 姓名筆畫排序（繁體中文筆畫，由少到多），和 roster.html 相同；筆畫相同時 Collator 會比下一個字
+      const strokeCollator = new Intl.Collator("zh-Hant-TW-u-co-stroke");
+      const byStroke = (a, b) => strokeCollator.compare(a.name, b.name);
+      // 名單：現場新增＋後台匯入（套用 edits 的修改），全部照姓名筆畫排序（不再照編號；新增的人也排進正確位置）
       function allSubjects() {
         if (!field) return [];
         const onsite = [...local.added]
@@ -1659,13 +1641,8 @@
               phone: e.phone ?? s.phone ?? "",
               updatedAt: e.updatedAt,
             };
-          })
-          .sort((a, b) =>
-            String(a.code).localeCompare(String(b.code), "en", {
-              numeric: true,
-            }),
-          );
-        return [...onsite, ...imported];
+          });
+        return [...onsite, ...imported].sort(byStroke);
       }
 
       /* =========================================================
@@ -1729,14 +1706,18 @@
       // 整列是一顆按鈕（點整列打開編輯）；讀屏唸「編輯 林淑芬」
       // iPad：右邊「編輯」膠囊只是外觀（不能單獨聚焦）；手機：右邊改成鉛筆圖示（css/list-phone.css）
       function rowHTML(s, terms) {
-        // 有編號：「A012 · 78 歲 · 男」；沒有編號（現場新增）：「78 歲 · 男」
-        const meta = `${s.code ? `${highlight(s.code, terms)} · ` : ""}${subjectAge(s)} 歲 · ${esc(s.gender)}`;
+        // 「78 歲 · 男」：不顯示編號（s.code 保留在資料裡；之後要顯示時改回
+        //   `${s.code ? `${highlight(s.code, terms)} · ` : ""}${subjectAge(s)} 歲 · ${esc(s.gender)}`，搜尋也要加回比對編號，見 renderList）
+        const meta = `${subjectAge(s)} 歲 · ${esc(s.gender)}`;
+        // 「現場新增」標籤已移除（資料的 source: "onsite" 保留）。之後要顯示時，.s-meta 內、.s-meta-text 後面加回
+        //   ${s.source === "onsite" ? '<span class="s-tag">現場新增</span>' : ""}
+        // 樣式 .s-tag 也要加回（見樣式區的註解），手機版尺寸見 css/list-phone.css
         return `
       <button class="srow" type="button" data-id="${esc(s.id)}" aria-label="編輯 ${esc(s.name)}">
         <span class="avatar serif">${esc(s.name.slice(0, 1))}</span>
         <span class="s-main">
           <span class="s-name">${highlight(s.name, terms)}</span>
-          <span class="s-meta"><span class="s-meta-text">${meta}</span>${s.source === "onsite" ? '<span class="s-tag">現場新增</span>' : ""}</span>
+          <span class="s-meta"><span class="s-meta-text">${meta}</span></span>
         </span>
         <span class="btn-edit"><i class="ti ti-pencil"></i>編輯</span>
         <i class="ti ti-pencil row-pencil"></i>
@@ -1759,7 +1740,7 @@
           const terms = termsOf(R.query);
           const all = allSubjects();
           const matched = all.filter((s) => {
-            const text = norm(`${s.name} ${s.code || ""}`); // 沒有編號只比對姓名
+            const text = norm(s.name); // 只比對姓名（之後要比對編號時改回 norm(`${s.name} ${s.code || ""}`)）
             return terms.every((t) => text.includes(t));
           });
           $("#count").textContent = terms.length
@@ -1794,7 +1775,7 @@
             list.innerHTML = emptyHTML(
               "ti-user-search",
               "找不到符合的人員",
-              "試試其他姓名或編號",
+              "試試其他姓名",
             );
           }
         }
@@ -1973,8 +1954,6 @@
           : `加入 ${field.name} 的受測名單`;
         $("#submitText").textContent = edit ? "儲存變更" : "確認新增";
         $("#submitIcon").className = `ti ${edit ? "ti-check" : "ti-plus"}`;
-        $("#fCode").hidden = !(edit && subject.code);
-        $("#fCodeText").textContent = edit && subject.code ? `編號 ${subject.code}` : "";
 
         if (edit) {
           A.orig = {

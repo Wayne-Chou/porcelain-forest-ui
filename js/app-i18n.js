@@ -13,6 +13,13 @@
  *       日文字型載入完成後觸發 "app:fontsready"（需要重新量測版面的頁面使用）
  * 樣式在 css/app-i18n.css
  * ========================================================= */
+// 清除殘留設定：設定頁上一版的「畫面版面」（自動／一體機版／手機版）存在 localStorage「kf.layoutMode」
+//   已移除（受測名單改回依螢幕寬度切換手機版），但選過「一體機版」的瀏覽器會一直留著這個值；
+//   受測名單、設定、首頁等頁面都會載入本檔，載入時順手清掉。之後可以連同這幾行一起刪除
+try {
+  localStorage.removeItem("kf.layoutMode");
+} catch (e) {}
+
 (function () {
   const DICT = {
     "zh-TW": {
@@ -82,6 +89,24 @@
       "set.about": "關於",
       "set.language": "語言",
       "set.version": "版本",
+      "set.style": "測驗畫面樣式",
+      "set.styleNote": "點選可預覽，手機和平板都適用",
+      "set.styleColumns": "三欄式",
+      "set.styleColumnsDesc": "鏡頭在中間／<wbr />人員和說明在兩側",
+      "set.styleStacked": "直式",
+      "set.styleStackedDesc": "鏡頭在上／<wbr />說明和按鈕在下",
+      "set.pvColumns": "預覽：三欄式（鏡頭在中間）",
+      "set.pvStacked": "預覽：直式（鏡頭在上）",
+      "set.pvFrame": "測驗畫面預覽",
+      "set.pvUse": "使用這個樣式",
+      "set.pvCurrent": "目前使用中",
+      "set.pvClose": "關閉",
+      "set.styleChanged": "已改為{name}",
+      "set.layout": "畫面版面", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutAuto": "自動", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutKiosk": "一體機版", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutPhone": "手機版", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutNote": "自動：依螢幕寬度切換。手機版目前套用在受測名單和測驗頁。", // 不再使用（設定頁「畫面版面」已移除）
       /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
       "dev.sleep": "待機",
       "dev.shutdown": "關機",
@@ -113,6 +138,7 @@
       "finish.hint": "請先回答是否使用輔具", // 「是／否」下方的狀態字：還沒回答時顯示
       "finish.chosenYes": "已選擇「是」", // 狀態字：選了「是」
       "finish.chosenNo": "已選擇「否」", // 狀態字：選了「否」
+      "assess.balNow": "{name}・維持 {n} 秒", // 手機版說明卡（平衡）：目前這一關；{name} 站姿名稱、{n} 秒數
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - 個人資料蒐集與檢測同意",
@@ -269,6 +295,24 @@
       "set.about": "情報",
       "set.language": "言語",
       "set.version": "バージョン",
+      "set.style": "測定画面のスタイル",
+      "set.styleNote": "タップでプレビュー。スマホとタブレットの両方に適用されます",
+      "set.styleColumns": "3カラム",
+      "set.styleColumnsDesc": "カメラは中央／<wbr />対象者と説明は両側",
+      "set.styleStacked": "縦並び",
+      "set.styleStackedDesc": "カメラは上／<wbr />説明とボタンは下",
+      "set.pvColumns": "プレビュー：3カラム（カメラは中央）",
+      "set.pvStacked": "プレビュー：縦並び（カメラは上）",
+      "set.pvFrame": "測定画面のプレビュー",
+      "set.pvUse": "このスタイルを使う",
+      "set.pvCurrent": "使用中",
+      "set.pvClose": "閉じる",
+      "set.styleChanged": "{name}に変更しました",
+      "set.layout": "画面レイアウト", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutAuto": "自動", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutKiosk": "キオスク版", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutPhone": "スマホ版", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutNote": "自動：画面の幅に合わせて切り替えます。スマホ版は現在、対象者リストと測定画面に適用されます。", // 不再使用（設定頁「畫面版面」已移除）
       /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
       "dev.sleep": "スリープ",
       "dev.shutdown": "電源オフ",
@@ -300,6 +344,7 @@
       "finish.hint": "補助具の使用を先にお答えください", // 狀態字一行放得下（390 寬 16px）
       "finish.chosenYes": "「はい」を選択しました",
       "finish.chosenNo": "「いいえ」を選択しました",
+      "assess.balNow": "{name}・{n} 秒キープ",
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - 個人情報の収集および検査への同意",
@@ -455,6 +500,24 @@
       "set.about": "About",
       "set.language": "Language",
       "set.version": "Version",
+      "set.style": "Test screen style",
+      "set.styleNote": "Tap to preview. Applies to both phones and tablets.",
+      "set.styleColumns": "Three-column",
+      "set.styleColumnsDesc": "Camera in the middle / person and guide on the sides",
+      "set.styleStacked": "Stacked",
+      "set.styleStackedDesc": "Camera on top / guide and buttons below",
+      "set.pvColumns": "Preview: Three-column (camera in the middle)",
+      "set.pvStacked": "Preview: Stacked (camera on top)",
+      "set.pvFrame": "Test screen preview",
+      "set.pvUse": "Use this style",
+      "set.pvCurrent": "Currently in use",
+      "set.pvClose": "Close",
+      "set.styleChanged": "Changed to {name}",
+      "set.layout": "Screen layout", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutAuto": "Auto", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutKiosk": "Kiosk", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutPhone": "Phone", // 不再使用（設定頁「畫面版面」已移除）
+      "set.layoutNote": "Auto switches by screen width. The phone layout currently applies to the subject list and test screens.", // 不再使用（設定頁「畫面版面」已移除）
       /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
       "dev.sleep": "Sleep",
       "dev.shutdown": "Shut Down",
@@ -486,6 +549,7 @@
       "finish.hint": "Please answer Yes or No first",
       "finish.chosenYes": "You selected \u201cYes\u201d",
       "finish.chosenNo": "You selected \u201cNo\u201d",
+      "assess.balNow": "{name} · hold {n} s",
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - Consent to Data Collection and Testing",

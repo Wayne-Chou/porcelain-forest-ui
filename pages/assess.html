@@ -11,6 +11,21 @@
     <link rel="icon" href="../img/logo.png" />
     <link rel="apple-touch-icon" href="../img/logo.png" />
     <title>建豐健康科技 - SPPB 測驗</title>
+    <!-- 測驗畫面樣式：盡早同步設定 <html data-style>，第一次繪製前就決定，畫面不會閃
+         localStorage「kf.assessStyle」："columns"＝三欄式（預設；沒有值或不認得的值也是）、"stacked"＝直式（設定頁「測驗畫面樣式」）
+         網址 ?preview-style=columns|stacked：暫時套用指定樣式、不寫入設定（設定頁預覽用）
+         其他分頁改了設定：見下方程式的 storage 事件（applyStyle） -->
+    <script>
+      (function () {
+        var p = new URLSearchParams(location.search).get("preview-style");
+        var v = null;
+        try {
+          v = localStorage.getItem("kf.assessStyle");
+        } catch (e) {}
+        var s = p === "columns" || p === "stacked" ? p : v;
+        document.documentElement.setAttribute("data-style", s === "stacked" ? "stacked" : "columns");
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet" />
@@ -79,6 +94,8 @@
         --fs-small: max(16px, calc(24 * var(--u))); /* 輔助小字：日期、編號・年齡・性別、時間、徽章、小標籤、錯誤訊息 */
 
         --side: calc(220 * var(--u)); /* 左右側欄寬 */
+        /* 直式（data-style="stacked"）的尺寸單位：手機 1px；平板（≥ 600px）改成依 --u 放大，見直式平板的 @media */
+        --m: 1px;
         --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
         --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
       }
@@ -1509,6 +1526,783 @@
         outline-offset: 3px;
       }
 
+      /* 一體機訪客：受測者卡片在三欄式平板不顯示（和原本移除卡片的效果相同）；直式顯示成膠囊、三欄式手機顯示「訪客」直書（見下方規則） */
+      .who.is-kiosk {
+        display: none;
+      }
+      /* 只有三欄式手機用到（見下方 @media (max-width: 599px)）：說明條切換鈕、鏡頭下緣說明條、平衡小卡的「第 N 關」 */
+      .note-btn,
+      .cam-note,
+      .bal-no {
+        display: none;
+      }
+
+      /* =========================================================
+       * 直式（<html data-style="stacked">，設定頁「測驗畫面樣式」選直式；手機、平板都套用）：單欄，由上到下
+       *   頁首（首頁鈕＋受測者膠囊）→ 鏡頭（填滿剩下的高度，最小 300）→ 進度列（上一關＋關卡進度）
+       *   → 說明卡（項目標題、示範動畫或平衡三關）→ 底部三顆按鈕（重新開始、開始測試、下一關）
+       * 不搬動 HTML：左右欄、按鈕群、示範區用 display: contents 攤平，子元素直接排進 .stage 的 grid
+       * grid 欄：12｜12｜74｜12｜剩下｜12｜12 → 鏡頭、說明卡貼齊左右 12；說明卡內距 12、示範動畫框 74
+       * 尺寸寫成 calc(N * var(--m))：手機 --m = 1px（N 就是 px）；平板放大倍數見下方「直式在平板」；1px、1.5px 的細線不放大
+       * grid 列：1 上方留白｜2 頁首｜3 間距｜4 鏡頭｜5 間距｜6 進度列｜7 間距｜8–12 說明卡（上內距、標題、說明、切換、下內距）｜13 間距｜14 按鈕｜15 下方留白
+       * 鏡頭裡的疊加：--u 改成依鏡頭大小計算（寬 ÷ 592、高 ÷ 1000 取小），全部等比縮放
+       * 三欄式（data-style="columns"）完全不受影響
+       * 選擇器前綴用 :where(html[data-style="stacked"])：權重為 0，不會蓋掉原本權重較高的規則（覆蓋順序和寫在 @media 裡時相同）
+       * ========================================================= */
+      :where(html[data-style="stacked"]) .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: calc(12 * var(--m)) calc(12 * var(--m)) calc(74 * var(--m)) calc(12 * var(--m)) minmax(0, 1fr) calc(12 * var(--m)) calc(12 * var(--m));
+        grid-template-rows:
+          calc(calc(12 * var(--m)) + env(safe-area-inset-top)) auto calc(10 * var(--m)) minmax(calc(300 * var(--m)), 1fr) calc(12 * var(--m)) auto calc(12 * var(--m))
+          calc(10 * var(--m)) auto auto auto calc(10 * var(--m)) calc(14 * var(--m)) auto calc(calc(22 * var(--m)) + env(safe-area-inset-bottom));
+        overflow-x: hidden;
+        overflow-y: auto; /* 很矮的螢幕（鏡頭已到最小 300）才捲動 */
+      }
+      :where(html[data-style="stacked"]) .side,
+      :where(html[data-style="stacked"]) .actions,
+      :where(html[data-style="stacked"]) .sit-demo:not([hidden]) {
+        display: contents;
+      }
+
+      /* 頁首：首頁鈕（左）＋受測者膠囊（右） */
+      :where(html[data-style="stacked"]) .home-btn {
+        grid-area: 2 / 2 / 3 / 5;
+        justify-self: start;
+        align-self: center;
+        width: calc(44 * var(--m));
+        height: calc(44 * var(--m));
+        font-size: calc(20 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .who,
+      :where(html[data-style="stacked"]) .who.is-kiosk {
+        grid-area: 2 / 4 / 3 / 7;
+        justify-self: end;
+        align-self: center;
+        width: auto;
+        max-width: 100%;
+        min-width: 0;
+        margin: 0;
+        padding: calc(4 * var(--m)) calc(14 * var(--m)) calc(4 * var(--m)) calc(4 * var(--m));
+        display: grid;
+        grid-template-columns: calc(30 * var(--m)) minmax(0, auto);
+        column-gap: calc(8 * var(--m));
+        align-items: center;
+        text-align: left;
+        border: 1px solid var(--line);
+        border-radius: calc(999 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .who-avatar {
+        grid-row: 1 / 3;
+        width: calc(30 * var(--m));
+        height: calc(30 * var(--m));
+        font-size: calc(15 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .who-name {
+        margin: 0;
+        font-size: calc(14.5 * var(--m));
+        line-height: 1.25;
+      }
+      :where(html[data-style="stacked"]) .who-meta {
+        margin: 0;
+        font-size: calc(12 * var(--m));
+        line-height: 1.25;
+      }
+
+      /* 鏡頭：貼齊左右 12、圓角 24；疊加依鏡頭大小縮放（容器查詢單位） */
+      :where(html[data-style="stacked"]) .camera {
+        position: relative;
+        inset: auto;
+        grid-area: 4 / 2 / 5 / 7;
+        border-radius: calc(24 * var(--m));
+        container-type: size;
+        --u: min(100cqw / 592, 100cqh / 1000);
+      }
+      :where(html[data-style="stacked"]) .ov-eyebrow,
+      :where(html[data-style="stacked"]) .ov-eyebrow--chair {
+        font-size: max(calc(13 * var(--m)), calc(30 * var(--u)));
+        letter-spacing: 0.2em;
+        padding-left: 0.2em;
+      }
+      :where(html[data-style="stacked"]) .ov-done-word {
+        font-size: min(calc(408 * var(--u)), calc((100cqw - 80 * var(--u)) / 2.15));
+      }
+      /* 平衡腳位圖（footIcon）、倒數秒數：依鏡頭高度（cqh）決定大小，一定放得進定位文字上方
+       * （手機版不使用 fitBalance 算出的 --feet-k／--cnt-k：鏡頭大小隨說明卡改變，量測容易晚一步） */
+      :where(html[data-style="stacked"]) .cam-ov--balance > #ovBal {
+        gap: 3cqh;
+      }
+      :where(html[data-style="stacked"]) .ov-feet svg {
+        width: auto;
+        height: 21cqh;
+      }
+      :where(html[data-style="stacked"]) .ov-count {
+        height: 17cqh;
+        gap: calc(4 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .ov-count-num {
+        font-size: 17cqh;
+      }
+      :where(html[data-style="stacked"]) .ov-count-unit {
+        font-size: max(calc(13 * var(--m)), 3.6cqh);
+      }
+      :where(html[data-style="stacked"]) .ov-count.is-flash .ti {
+        font-size: 8cqh;
+      }
+      :where(html[data-style="stacked"]) .ov-count.is-flash span {
+        font-size: max(calc(13 * var(--m)), 5.5cqh);
+      }
+      /* 平衡三關完成：打勾＋「完成」縮小，放進定位文字上方的空間 */
+      :where(html[data-style="stacked"]) .bal-done {
+        gap: calc(12 * var(--u));
+      }
+      :where(html[data-style="stacked"]) .bal-done .ov-check {
+        font-size: calc(150 * var(--u));
+      }
+      :where(html[data-style="stacked"]) .bal-done .ov-done-word {
+        font-size: calc(200 * var(--u));
+      }
+
+      /* 進度列：左「‹ 上一關」小膠囊（沿用 #prevAct／#prevBtn）、右關卡進度 */
+      :where(html[data-style="stacked"]) .actions > .act + .act,
+      :where(html[data-style="stacked"]) .actions > .act.prev-act {
+        margin: 0;
+      }
+      :where(html[data-style="stacked"]) .prev-act,
+      :where(html[data-style="stacked"]) .stage.is-single .prev-act {
+        grid-area: 6 / 2 / 7 / 7;
+        justify-self: start;
+        align-self: center;
+        margin-left: calc(2 * var(--m));
+        position: relative;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: calc(3 * var(--m));
+        height: calc(30 * var(--m));
+        padding: 0 calc(12 * var(--m)) 0 calc(9 * var(--m));
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: calc(999 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .prev-btn {
+        position: static;
+        width: auto;
+        height: auto;
+        background: none;
+        border: 0;
+        box-shadow: none;
+        font-size: calc(14 * var(--m));
+        color: var(--forest);
+      }
+      /* 點擊範圍：整顆膠囊，上下再延伸到 46px 高 */
+      :where(html[data-style="stacked"]) .prev-btn::after {
+        content: "";
+        position: absolute;
+        inset: calc(-8 * var(--m)) calc(-2 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .prev-btn:active {
+        transform: none;
+      }
+      :where(html[data-style="stacked"]) .prev-act:has(.prev-btn:active) {
+        transform: scale(0.96);
+      }
+      :where(html[data-style="stacked"]) #prevLabel {
+        font-size: calc(12.5 * var(--m));
+        color: var(--forest);
+      }
+      :where(html[data-style="stacked"]) .m-steps {
+        grid-area: 6 / 2 / 7 / 7;
+        justify-self: end;
+        align-self: center;
+        margin: 0 calc(2 * var(--m)) 0 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: calc(5 * var(--m));
+        font-size: calc(13 * var(--m));
+        line-height: 1;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      :where(html[data-style="stacked"]) .stage.is-single .m-steps {
+        display: none;
+      }
+      :where(html[data-style="stacked"]) .m-step {
+        display: flex;
+        align-items: center;
+        gap: calc(5 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .m-step + .m-step::before {
+        content: "";
+        width: calc(10 * var(--m));
+        height: 1px;
+        background: var(--line-soft);
+      }
+      :where(html[data-style="stacked"]) .m-dot {
+        width: calc(18 * var(--m));
+        height: calc(18 * var(--m));
+        border-radius: 50%;
+        border: 1px solid var(--line-soft);
+        display: grid;
+        place-items: center;
+        font-size: calc(11 * var(--m));
+        font-weight: 700;
+      }
+      :where(html[data-style="stacked"]) .m-step.is-cur {
+        color: var(--forest);
+        font-weight: 700;
+      }
+      :where(html[data-style="stacked"]) .m-step.is-cur .m-dot {
+        background: var(--brass);
+        border-color: var(--brass);
+        color: #fff;
+      }
+      :where(html[data-style="stacked"]) .m-step.is-done .m-dot {
+        background: rgba(176, 141, 87, 0.2);
+        border-color: transparent;
+        color: var(--brass-text);
+        font-size: calc(12 * var(--m));
+      }
+
+      /* 說明卡：底框用 .stage::before（第 8–12 列），內容直接排進同一區 */
+      :where(html[data-style="stacked"]) .stage::before {
+        content: "";
+        grid-area: 8 / 2 / 13 / 7;
+        background: var(--card);
+        border: 1px solid #e4dccd;
+        border-radius: calc(18 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .item-head {
+        grid-area: 9 / 5 / 10 / 6;
+        justify-self: start;
+        flex-direction: row;
+        align-items: center;
+        gap: calc(8 * var(--m));
+        min-width: 0;
+      }
+      :where(html[data-style="stacked"]) .item-icon {
+        font-size: calc(20 * var(--m));
+        color: var(--brass);
+      }
+      :where(html[data-style="stacked"]) .item-name {
+        margin: 0;
+        font-size: calc(23 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .item-rule {
+        flex: none;
+        width: calc(18 * var(--m));
+        height: calc(2 * var(--m));
+        margin: 0 0 0 calc(2 * var(--m));
+      }
+      /* 起坐、行走：左示範動畫框（74 × 84）、右標題→說明→側面／正面切換 */
+      :where(html[data-style="stacked"]) .sf-stage,
+      :where(html[data-style="stacked"]) .wf-stage {
+        grid-area: 9 / 3 / 12 / 4;
+        align-self: center;
+        flex: none;
+        width: calc(74 * var(--m));
+        height: calc(84 * var(--m));
+        min-height: 0;
+        background: #fffdf8;
+        border-radius: calc(12 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .sit-figure,
+      :where(html[data-style="stacked"]) .walk-figure {
+        inset: calc(6 * var(--m));
+        width: calc(100% - calc(12 * var(--m)));
+        height: calc(100% - calc(12 * var(--m)));
+      }
+      :where(html[data-style="stacked"]) .sit-cap {
+        grid-area: 10 / 5 / 11 / 6;
+        margin-top: calc(3 * var(--m));
+        font-size: calc(13.5 * var(--m));
+        line-height: 1.4;
+        text-align: left;
+      }
+      :where(html[data-style="stacked"]) .sf-toggle {
+        grid-area: 11 / 5 / 12 / 6;
+        justify-self: start;
+        width: auto;
+        margin-top: calc(7 * var(--m));
+        gap: calc(2 * var(--m));
+        padding: calc(2 * var(--m));
+        border-width: 1px;
+      }
+      :where(html[data-style="stacked"]) .sf-toggle button {
+        position: relative;
+        flex: none;
+        min-height: 0;
+        height: calc(26 * var(--m));
+        padding: 0 calc(13 * var(--m));
+        font-size: calc(13 * var(--m));
+      }
+      /* 點擊範圍延伸到 44px 高 */
+      :where(html[data-style="stacked"]) .sf-toggle button::after {
+        content: "";
+        position: absolute;
+        inset: calc(-9 * var(--m)) 0;
+      }
+      /* 平衡：左標題＋這一關說明、右三關小卡橫排 */
+      :where(html[data-style="stacked"]) .stage[data-item="balance"] .item-head {
+        grid-area: 9 / 3 / 10 / 6;
+      }
+      :where(html[data-style="stacked"]) .stage[data-item="balance"] .bal-now {
+        grid-area: 10 / 3 / 11 / 6;
+        display: block;
+        max-width: calc(100% - 3 * calc(62 * var(--m)) - 2 * calc(5 * var(--m)) - calc(10 * var(--m)));
+        margin: calc(4 * var(--m)) 0 0;
+        font-size: calc(12.5 * var(--m));
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      :where(html[data-style="stacked"]) .bal-stages,
+      :where(html[data-style="stacked"]) .bal-stages.is-compact {
+        grid-area: 9 / 3 / 12 / 6;
+        justify-self: end;
+        align-self: center;
+        width: auto;
+        margin: 0;
+        flex-direction: row;
+        gap: calc(5 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .bal-stages .bal-card,
+      :where(html[data-style="stacked"]) .bal-stages.is-compact .bal-card {
+        width: calc(62 * var(--m));
+        gap: calc(2 * var(--m));
+        padding: calc(6 * var(--m)) calc(2 * var(--m));
+        border-radius: calc(12 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .bal-stages .bal-card svg,
+      :where(html[data-style="stacked"]) .bal-stages.is-compact .bal-card svg {
+        width: calc(24 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .bal-name {
+        font-size: calc(14 * var(--m));
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+      :where(html[data-style="stacked"]) .bal-sec {
+        font-size: calc(11 * var(--m));
+      }
+
+      /* 底部按鈕：重新開始（左）、開始測試（中）、下一關（右），標籤對齊底部 */
+      :where(html[data-style="stacked"]) .act {
+        gap: calc(5 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .actions > .act:first-child {
+        grid-area: 14 / 2 / 15 / 5;
+        justify-self: start;
+        align-self: end;
+      }
+      :where(html[data-style="stacked"]) .actions > .act:nth-child(2) {
+        grid-area: 14 / 2 / 15 / 7;
+        justify-self: center;
+        align-self: end;
+      }
+      :where(html[data-style="stacked"]) .act.next {
+        grid-area: 14 / 5 / 15 / 7;
+        justify-self: end;
+        align-self: end;
+        margin: 0;
+      }
+      :where(html[data-style="stacked"]) .restart-btn,
+      :where(html[data-style="stacked"]) .next-btn {
+        width: calc(54 * var(--m));
+        height: calc(54 * var(--m));
+        font-size: calc(24 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .restart-label,
+      :where(html[data-style="stacked"]) .next .next-label {
+        font-size: calc(13.5 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .start-btn {
+        width: calc(78 * var(--m));
+        height: calc(78 * var(--m));
+        padding: calc(4 * var(--m));
+        border-width: calc(3 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .start-core {
+        font-size: calc(30 * var(--m));
+      }
+      :where(html[data-style="stacked"]) .start-label {
+        font-size: calc(14 * var(--m));
+      }
+
+      /* =========================================================
+       * 直式在平板（≥ 600px）：版面和直式手機相同，用滿整個畫面寬度（左右留 --gutter，不置中縮成手機寬）
+       *   --m 改成 1.9 個 --u：1032 × 1376 時上面的手機尺寸約放大 1.9 倍
+       *   （首頁鈕約 84、膠囊姓名約 28、說明卡標題約 44、重新開始／下一關約 103、開始測試約 148）
+       *   說明卡：示範動畫框 150 × 170、說明文字 26（以 --u 計）
+       * ========================================================= */
+      @media (min-width: 600px) {
+        html[data-style="stacked"] {
+          --m: calc(1.9 * var(--u));
+        }
+        :where(html[data-style="stacked"]) .stage {
+          left: var(--gutter);
+          right: var(--gutter);
+          grid-template-columns:
+            calc(12 * var(--m)) calc(12 * var(--m)) calc(150 * var(--u)) calc(12 * var(--m)) minmax(0, 1fr)
+            calc(12 * var(--m)) calc(12 * var(--m));
+        }
+        :where(html[data-style="stacked"]) .sf-stage,
+        :where(html[data-style="stacked"]) .wf-stage {
+          width: calc(150 * var(--u));
+          height: calc(170 * var(--u));
+        }
+        :where(html[data-style="stacked"]) .sit-figure,
+        :where(html[data-style="stacked"]) .walk-figure {
+          inset: calc(12 * var(--u));
+          width: calc(100% - 24 * var(--u));
+          height: calc(100% - 24 * var(--u));
+        }
+        :where(html[data-style="stacked"]) .sit-cap,
+        :where(html[data-style="stacked"]) .stage[data-item="balance"] .bal-now {
+          font-size: calc(26 * var(--u));
+        }
+      }
+
+      /* =========================================================
+       * 三欄式在手機（data-style="columns"，寬度 < 600px）：保留左欄、鏡頭、右欄
+       *   左右欄各 74 寬；鏡頭在中間，上下左右各留 12、圓角 20；鏡頭裡的疊加依鏡頭大小縮放（容器查詢單位，同直式）
+       *   左欄：首頁鈕 → 受測者（頭像、直書姓名、年齡／性別兩行）→ 彈性空白 → 重新開始 → 開始測試 → 上一關
+       *   右欄：項目圖示 → 直書項目名稱 → 金色短線 → 起坐／行走：側面／正面（上下兩格）、示範動畫、「ⓘ 說明」；平衡：三關小卡直排 → 彈性空白 → 下一關
+       *   起坐、行走的說明（.sit-cap）移到鏡頭下緣的說明條；說明條顯示時，腳踝位置框、GOAL 帶往上讓（--note-h，見 fitNote）
+       * 平板（≥ 600px）的三欄式完全不受影響；選擇器前綴用 :where() 包住，權重和原本的規則相同
+       * ========================================================= */
+      @media (max-width: 599px) {
+        :root:where([data-style="columns"]) {
+          --side: 74px;
+        }
+        :where(html[data-style="columns"]) .side {
+          padding: calc(12px + env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom));
+        }
+
+        /* 鏡頭 */
+        :where(html[data-style="columns"]) .camera {
+          top: calc(12px + env(safe-area-inset-top));
+          bottom: calc(12px + env(safe-area-inset-bottom));
+          left: calc(var(--gutter) + var(--side) + 12px);
+          right: calc(var(--gutter) + var(--side) + 12px);
+          border-radius: 20px;
+          container-type: size;
+          --u: min(100cqw / 592, 100cqh / 1000);
+        }
+        :where(html[data-style="columns"]) .cam-label {
+          font-size: max(12px, calc(24 * var(--u)));
+        }
+        :where(html[data-style="columns"]) .ov-eyebrow,
+        :where(html[data-style="columns"]) .ov-eyebrow--chair {
+          font-size: max(12px, calc(30 * var(--u)));
+        }
+        :where(html[data-style="columns"]) .ov-done-word {
+          font-size: min(calc(408 * var(--u)), calc((100cqw - 80 * var(--u)) / 2.15));
+        }
+        :where(html[data-style="columns"]) .target-label,
+        :where(html[data-style="columns"]) .start-box,
+        :where(html[data-style="columns"]) .walk-go,
+        :where(html[data-style="columns"]) .walk-cd-sub {
+          font-size: max(12px, calc(26 * var(--u)));
+        }
+        :where(html[data-style="columns"]) .goal-band {
+          font-size: max(12px, calc(40 * var(--u)));
+          bottom: max(calc(100 * var(--u)), var(--note-h, 0px));
+        }
+        /* 說明條顯示時：腳踝位置框（和上方的文字）往上讓 */
+        :where(html[data-style="columns"]) .target {
+          bottom: max(calc(140 * var(--u)), calc(var(--note-h, 0px) + 6px));
+        }
+        :where(html[data-style="columns"]) .target-label {
+          bottom: calc(max(calc(140 * var(--u)), calc(var(--note-h, 0px) + 6px)) + calc(120 * var(--u)));
+        }
+
+        /* 左欄：首頁鈕、受測者 */
+        :where(html[data-style="columns"]) .home-btn {
+          align-self: center;
+          width: 44px;
+          height: 44px;
+          border-width: 1.5px;
+          font-size: 20px;
+        }
+        :where(html[data-style="columns"]) .who,
+        :where(html[data-style="columns"]) .who.is-kiosk {
+          display: flex;
+          width: 100%;
+          margin-top: 14px;
+          padding: 0 2px;
+          background: none;
+          border: 0;
+          border-radius: 0;
+        }
+        :where(html[data-style="columns"]) .who-avatar {
+          width: 44px;
+          height: 44px;
+          border: 2px solid #fff;
+          box-shadow: 0 0 0 1px var(--line);
+          font-size: 18px;
+        }
+        :where(html[data-style="columns"]) .who-name {
+          max-width: none;
+          margin-top: 8px;
+          writing-mode: vertical-rl;
+          font-size: 14px;
+          font-weight: 700;
+          letter-spacing: 2px;
+          line-height: 1.2;
+          overflow: visible;
+          text-overflow: clip;
+        }
+        /* 超過 4 個字：縮小字級（直書，不截斷） */
+        :where(html[data-style="columns"]) .who-name.is-long {
+          font-size: 12px;
+          letter-spacing: 1px;
+        }
+        /* 訪客編號：不顯示，留在讀屏文字裡 */
+        :where(html[data-style="columns"]) .who-serial {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+        :where(html[data-style="columns"]) .who-meta {
+          max-width: 100%;
+          margin-top: 6px;
+          font-size: 10.5px;
+          line-height: 1.35;
+          white-space: normal;
+          overflow: visible;
+        }
+        :where(html[data-style="columns"]) .who-age,
+        :where(html[data-style="columns"]) .who-gender {
+          display: block;
+        }
+        :where(html[data-style="columns"]) .who-dot {
+          display: none;
+        }
+
+        /* 左欄：重新開始 46、開始測試 60（金色雙圈）、上一關 40（外框；第一關隱藏但保留位置） */
+        :where(html[data-style="columns"]) .actions > .act + .act,
+        :where(html[data-style="columns"]) .actions > .act.prev-act {
+          margin-top: 12px;
+        }
+        :where(html[data-style="columns"]) .act {
+          gap: 4px;
+        }
+        :where(html[data-style="columns"]) .restart-btn {
+          width: 46px;
+          height: 46px;
+          font-size: 20px;
+          box-shadow: 0 3px 8px rgba(181, 71, 58, 0.3);
+        }
+        :where(html[data-style="columns"]) .restart-label {
+          font-size: 11.5px;
+        }
+        :where(html[data-style="columns"]) .start-btn {
+          width: 60px;
+          height: 60px;
+          padding: 3px;
+          border-width: 2.5px;
+        }
+        :where(html[data-style="columns"]) .start-core {
+          font-size: 24px;
+          box-shadow: 0 4px 10px rgba(31, 59, 51, 0.35);
+        }
+        :where(html[data-style="columns"]) .start-label {
+          font-size: 12px;
+        }
+        :where(html[data-style="columns"]) .prev-btn {
+          position: relative;
+          width: 40px;
+          height: 40px;
+          border-width: 1.5px;
+          font-size: 18px;
+          box-shadow: none;
+        }
+        /* 點擊範圍：圓形外再延伸 3px（44 × 44） */
+        :where(html[data-style="columns"]) .prev-btn::after {
+          content: "";
+          position: absolute;
+          inset: -3.5px;
+          border-radius: 50%;
+        }
+        :where(html[data-style="columns"]) .prev-act .next-label {
+          font-size: 11.5px;
+        }
+
+        /* 右欄：項目圖示、直書名稱、金色短線 */
+        :where(html[data-style="columns"]) .item-icon {
+          font-size: 20px;
+          color: var(--brass);
+        }
+        :where(html[data-style="columns"]) .item-name {
+          margin-top: 6px;
+          writing-mode: vertical-rl;
+          font-size: 20px;
+          letter-spacing: 4px;
+          line-height: 1.1;
+        }
+        :where(html[data-style="columns"]) .item-rule {
+          width: 18px;
+          height: 2px;
+          margin-top: 8px;
+        }
+
+        /* 右欄：起坐、行走（側面／正面上下兩格 → 示範動畫 64 × 74 → 「ⓘ 說明」） */
+        :where(html[data-style="columns"]) .sit-demo {
+          flex: none;
+          margin: 14px 0 0;
+          gap: 8px;
+        }
+        :where(html[data-style="columns"]) .sf-toggle {
+          width: 60px;
+          flex-direction: column;
+          gap: 2px;
+          padding: 2px;
+          border-width: 1px;
+          border-radius: 14px;
+        }
+        :where(html[data-style="columns"]) .sf-toggle button {
+          position: relative;
+          flex: none;
+          min-height: 0;
+          height: 34px;
+          padding: 0;
+          border-radius: 11px;
+          font-size: 11.5px;
+        }
+        /* 點擊範圍：各自往外延伸 10，達到 44 高（兩格之間不重疊） */
+        :where(html[data-style="columns"]) .sf-toggle button::after {
+          content: "";
+          position: absolute;
+          inset: -10px -4px 0;
+        }
+        :where(html[data-style="columns"]) .sf-toggle button + button::after {
+          inset: 0 -4px -10px;
+        }
+        :where(html[data-style="columns"]) .sf-stage,
+        :where(html[data-style="columns"]) .wf-stage {
+          flex: none;
+          width: 64px;
+          height: 74px;
+          min-height: 0;
+          background: #fffdf8;
+          border-radius: 10px;
+        }
+        :where(html[data-style="columns"]) .sit-figure,
+        :where(html[data-style="columns"]) .walk-figure {
+          inset: 5px;
+          width: calc(100% - 10px);
+          height: calc(100% - 10px);
+        }
+        /* 右欄的說明文字不顯示，改成鏡頭下緣的說明條（左右離鏡頭邊 8、離鏡頭底 8；預設顯示，「ⓘ 說明」切換） */
+        :where(html[data-style="columns"]) .sit-cap {
+          display: none;
+        }
+        :where(html[data-style="columns"]) .stage[data-item="chair"] .cam-note,
+        :where(html[data-style="columns"]) .stage[data-item="walk"] .cam-note {
+          display: block;
+          position: absolute;
+          left: 8px;
+          right: 8px;
+          bottom: 8px;
+          margin: 0;
+          padding: 6px 10px;
+          border-radius: 12px;
+          background: color-mix(in srgb, var(--card) 92%, transparent);
+          font-size: 12.5px;
+          line-height: 1.4;
+          color: var(--ink);
+          text-align: center;
+          text-wrap: balance;
+          pointer-events: none;
+          z-index: 8; /* 在行走的金角框（7）上面 */
+        }
+        :where(html[data-style="columns"]) .stage.is-note-off .cam-note {
+          display: none;
+        }
+        :where(html[data-style="columns"]) .stage[data-item="chair"] .note-btn,
+        :where(html[data-style="columns"]) .stage[data-item="walk"] .note-btn {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+          height: 28px;
+          margin-top: 8px;
+          padding: 0 9px;
+          border: 1px solid var(--line);
+          border-radius: 999px;
+          background: var(--card);
+          font-size: 11.5px;
+          font-weight: 700;
+          color: var(--forest);
+          white-space: nowrap;
+        }
+        :where(html[data-style="columns"]) .note-btn .ti {
+          font-size: 13px;
+        }
+        :where(html[data-style="columns"]) .note-btn[aria-pressed="false"] {
+          color: var(--muted);
+          background: transparent;
+        }
+        /* 點擊範圍延伸到 44 高 */
+        :where(html[data-style="columns"]) .note-btn::after {
+          content: "";
+          position: absolute;
+          inset: -8px -4px;
+        }
+        :where(html[data-style="columns"]) .note-btn:focus-visible {
+          outline: 3px solid var(--brass);
+          outline-offset: 2px;
+        }
+
+        /* 右欄：平衡三關小卡直排（寬 64；「第 N 關」10、站姿名稱 12；三種狀態樣式照舊） */
+        :where(html[data-style="columns"]) .bal-stages,
+        :where(html[data-style="columns"]) .bal-stages.is-compact {
+          width: 64px;
+          margin-top: 14px;
+          gap: 6px;
+        }
+        :where(html[data-style="columns"]) .bal-stages .bal-card,
+        :where(html[data-style="columns"]) .bal-stages.is-compact .bal-card {
+          gap: 2px;
+          padding: 6px 2px;
+          border-radius: 10px;
+        }
+        :where(html[data-style="columns"]) .bal-stages .bal-card svg,
+        :where(html[data-style="columns"]) .bal-stages.is-compact .bal-card svg {
+          width: 22px;
+        }
+        :where(html[data-style="columns"]) .bal-no {
+          display: block;
+          font-size: 10px;
+          font-weight: 700;
+          line-height: 1.2;
+        }
+        :where(html[data-style="columns"]) .bal-name {
+          font-size: 12px;
+          line-height: 1.25;
+          text-wrap: balance;
+        }
+        :where(html[data-style="columns"]) .bal-sec {
+          font-size: 10px;
+        }
+
+        /* 右欄：下一關 50（黃銅底；最後一關「完成測驗」＋打勾） */
+        :where(html[data-style="columns"]) .next-btn {
+          width: 50px;
+          height: 50px;
+          font-size: 22px;
+          box-shadow: 0 3px 8px rgba(176, 141, 87, 0.4);
+        }
+        :where(html[data-style="columns"]) .next .next-label {
+          font-size: 11.5px;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         /* 完成彈窗：只淡入 */
         .fin-mask,
@@ -1574,6 +2368,8 @@
         </div>
         <!-- 行走：終點 GOAL 帶（鏡頭畫面底部的紅色漸層） -->
         <div class="goal-band" aria-hidden="true" lang="en">GOAL&nbsp;<span lang="zh-Hant">終點位置</span></div>
+        <!-- 三欄式手機（< 600px）才顯示：鏡頭下緣的說明條（起坐、行走；文字取自右欄的 .sit-cap，renderItem 設定；「ⓘ 說明」切換）；讀屏不重複念 -->
+        <p class="cam-note" id="camNote" aria-hidden="true"></p>
         <!-- 行走：按開始測試後的倒數遮罩（3 → 2 → 1） -->
         <div class="walk-cd" id="walkCd" hidden>
           <div class="walk-cd-num" id="walkCdNum" aria-hidden="true"></div>
@@ -1582,6 +2378,9 @@
         <!-- 讀屏：起坐「第 N 下」；平衡只在每關開始和完成時（不每秒唸） -->
         <p class="sr-only" id="ovLive" aria-live="polite"></p>
       </section>
+
+      <!-- 手機版（< 600px）才顯示：鏡頭下方的關卡進度「① 起坐 — ② 平衡 — ③ 步行」（renderSteps）；讀屏已有項目名稱，所以 aria-hidden -->
+      <ol class="m-steps" id="mSteps" aria-hidden="true" hidden></ol>
 
       <!-- 左側欄：返回、受測者、進度、重新開始／開始測試 -->
       <aside class="side left">
@@ -1628,6 +2427,8 @@
           <h1 class="item-name serif" id="itemName"></h1>
           <span class="item-rule"></span>
         </div>
+        <!-- 手機版（< 600px）、平衡項目才顯示：目前這一關的說明「半並排站立・維持 10 秒」（renderBalance）；讀屏由三關小卡負責 -->
+        <p class="bal-now" id="balNow" aria-hidden="true" hidden></p>
         <!-- 平衡三關小卡：只有平衡項目顯示（renderBalance()） -->
         <ol class="bal-stages" id="balStages" aria-label="平衡三關" hidden></ol>
         <!-- 起坐示範動畫：只有起坐項目顯示（js/sit-stand-figure.js）；上方切換側面／正面，兩張 SVG 疊在 #sitStage -->
@@ -1637,7 +2438,8 @@
             <button type="button" role="radio" data-view="front" aria-checked="false" tabindex="-1">正面</button>
           </div>
           <div class="sf-stage" id="sitStage"></div>
-          <p class="sit-cap" aria-hidden="true">雙手交叉搭肩，連續起坐 5 次</p>
+          <!-- 說明：三欄式平板在動畫下方；直式在說明卡；三欄式手機移到鏡頭下緣的說明條（「ⓘ 說明」切換） -->
+          <p class="sit-cap" id="sitCap" aria-hidden="true">雙手交叉搭肩，連續起坐 5 次</p>
         </div>
         <!-- 行走示範動畫：SPPB 步行、行走測驗（含一體機）顯示（js/walk-figure.js）；上方切換側面／正面，兩張 SVG 疊在 #walkStage -->
         <div class="sit-demo walk-demo" id="walkDemo" hidden>
@@ -1646,8 +2448,12 @@
             <button type="button" role="radio" data-view="front" aria-checked="false" tabindex="-1">正面</button>
           </div>
           <div class="sf-stage wf-stage" id="walkStage"></div>
-          <p class="sit-cap" aria-hidden="true">以平常的速度，從起點走到終點</p>
+          <p class="sit-cap" id="walkCap" aria-hidden="true">以平常的速度，從起點走到終點</p>
         </div>
+        <!-- 三欄式手機（< 600px）、起坐和行走才顯示：切換鏡頭下緣的說明條（預設顯示）；其他樣式 display: none -->
+        <button class="note-btn" id="noteBtn" type="button" aria-pressed="true" aria-label="顯示說明">
+          <i class="ti ti-info-circle" aria-hidden="true"></i><span aria-hidden="true">說明</span>
+        </button>
 
         <div class="act next">
           <button class="round next-btn" id="nextBtn" type="button" aria-label="下一關">
@@ -1837,6 +2643,9 @@
       //   訪客：受測者是 sessionStorage「kf.kioskVisitor」
       //   健保卡（src=card）：受測者是 sessionStorage「kf.kioskCard」
       const KIOSK = params.get("kiosk") === "1";
+      // 設定頁預覽（iframe）：preview-style＝暫時套用的樣式（<head> 已設定 data-style）；demo=1＝平衡第 2 關的靜態畫面，不需要場域
+      const PREVIEW_STYLE = ["columns", "stacked"].includes(params.get("preview-style"));
+      const DEMO = params.get("demo") === "1";
       const FROM_CARD = KIOSK && params.get("src") === "card";
       const field = KIOSK ? null : KFFields.byId(params.get("field")); // 含自訂場域；改名後顯示新名稱
       const LOCAL_KEY = field ? `kf.subjects.${field.id}` : "";
@@ -1918,14 +2727,25 @@
        * ========================================================= */
       const T = { items: [], index: 0, subject: null, enterStage: null }; // enterStage：換項目進入平衡時直接到第幾關（goLap）
 
-      // 一體機訪客（kiosk=1）：測驗頁不顯示受測者卡片（資料仍會存進紀錄、帶到結果頁）
+      // 受測者卡片；一體機訪客（kiosk=1）也填入（「訪客 V-…」），但只有手機版顯示（.who.is-kiosk，見 init）
       function renderSubject() {
-        if (KIOSK) return;
         const s = T.subject;
         $("#whoAvatar").textContent = s.name.slice(0, 1);
-        $("#whoName").textContent = s.name;
+        // 姓名：一體機訪客分成「訪客」＋編號（.who-serial）；三欄式手機只顯示「訪客」直書，編號留給讀屏（直式膠囊照舊顯示「訪客 V-…」）
+        const nm = $("#whoName");
+        const serial = KIOSK && !FROM_CARD ? s.name.replace(/^訪客\s*/, "") : "";
+        if (serial) {
+          const sr = document.createElement("span");
+          sr.className = "who-serial";
+          sr.textContent = ` ${serial}`;
+          nm.replaceChildren("訪客", sr);
+        } else nm.textContent = s.name;
+        nm.classList.toggle("is-long", !serial && [...s.name].length > 4); // 三欄式手機：超過 4 個字縮小字級
         // 人名下方一律顯示「78 歲 · 男」（不顯示編號；起坐、平衡、行走都一樣）
-        $("#whoMeta").textContent = `${subjectAge(s)} 歲 · ${s.gender}`;
+        // 分成三段：三欄式手機把「78 歲」「男」排成兩行、隱藏「 · 」；其他樣式看起來和原本相同
+        const meta = $("#whoMeta");
+        const part = (cls, text) => Object.assign(document.createElement("span"), { className: cls, textContent: text });
+        meta.replaceChildren(part("who-age", `${subjectAge(s)} 歲`), part("who-dot", " · "), part("who-gender", s.gender));
       }
 
       // 目前項目：右側標題、鏡頭中央圖示、定位框文字、上一項／下一項的名稱
@@ -1936,8 +2756,23 @@
         $("#camIcon").className = `ti cam-icon ${it.icon}`;
         $("#camIcon").style.setProperty("--icon-dx", `${it.iconOffsetX || 0}px`); // 只調整鏡頭中央的大圖示
         $("#targetLabel").textContent = it.guide;
+        // 三欄式手機的鏡頭下緣說明條：沿用右欄示範動畫下方的說明文字
+        $("#camNote").textContent = it.id === "chair" ? $("#sitCap").textContent : it.id === "walk" ? $("#walkCap").textContent : "";
+        $("#stage").dataset.item = it.id; // 手機版說明卡依項目排版（起坐、行走：示範動畫＋說明；平衡：說明＋三關小卡）
         applyItemView(it); // 起坐、平衡的遮罩與小卡（會一併更新上一關／下一關）
         updateNav();
+        renderSteps();
+        fitNote();
+      }
+      // 手機版關卡進度：前面的項目＝已完成（打勾）、目前＝黃銅圓點、後面＝未開始（細框）；一體機、平板不顯示（CSS）
+      function renderSteps() {
+        $("#mSteps").innerHTML = T.items
+          .map((it, i) => {
+            const state = i < T.index ? " is-done" : i === T.index ? " is-cur" : "";
+            const dot = i < T.index ? '<i class="ti ti-check"></i>' : i + 1;
+            return `<li class="m-step${state}"><span class="m-dot">${dot}</span><span class="m-name">${it.name}</span></li>`;
+          })
+          .join("");
       }
 
       /* =========================================================
@@ -2029,7 +2864,7 @@
           // 連按兩次（上一次的淡出還沒結束就又切換）：上一次的淡出被取消（AbortError），交給新的這一次更新畫面
         });
       }
-      const swapTargets = () => [$("#itemHead"), $("#camIcon"), $("#targetLabel"), $("#walkStart"), $("#camOv"), $("#balStages"), $("#sitDemo"), $("#walkDemo")];
+      const swapTargets = () => [$("#itemHead"), $("#camIcon"), $("#targetLabel"), $("#walkStart"), $("#camOv"), $("#balStages"), $("#sitDemo"), $("#walkDemo"), $("#camNote")];
 
       // 上一關
       function prev() {
@@ -2285,7 +3120,7 @@
                 ? footIcon(st.id, "var(--on-forest)", "#e6cd9c", 64)
                 : footIcon(st.id, "#b5ab98", "#b5ab98", 64);
             return `<li class="bal-card${done ? " is-done" : cur ? " is-current" : ""}"${cur ? ' aria-current="step"' : ""}>
-              ${feet}<span class="bal-name">${done ? "✓ " : ""}${st.name}</span>${cur ? `<span class="bal-sec">${st.hold} 秒</span>` : ""}</li>`;
+              <span class="bal-no">第 ${i + 1} 關</span>${feet}<span class="bal-name">${done ? "✓ " : ""}${st.name}</span>${cur ? `<span class="bal-sec">${st.hold} 秒</span>` : ""}</li>`;
           })
           .join("");
         // 鏡頭畫面
@@ -2302,6 +3137,7 @@
           d.classList.add("ov-done-in");
         }
         $("#balFeet").innerHTML = footIcon(st.id, "var(--on-forest)", "#e6cd9c", 210);
+        $("#balNow").textContent = AppI18n.t("assess.balNow", { name: st.name, n: st.hold }); // 手機版說明卡
         renderBalanceCount();
         fitStages();
         fitBalance();
@@ -2494,6 +3330,38 @@
         if (!Fin.open) return;
         let fs = parseFloat(getComputedStyle(b).fontSize);
         while (b.scrollWidth > b.clientWidth + 1 && fs > 16) b.style.fontSize = (fs = Math.max(16, fs - 1)) + "px";
+      }
+      /* ===== 三欄式手機：鏡頭下緣的說明條（#camNote，起坐、行走） =====
+       * 「ⓘ 說明」切換顯示／隱藏（預設顯示；這次測驗中記住，換項目不重設）
+       * 說明條的高度（含離鏡頭底的 8）寫進 --note-h：鏡頭裡的腳踝位置框、GOAL 帶往上讓，不被蓋住；說明條沒顯示時 --note-h = 0 */
+      function fitNote() {
+        const n = $("#camNote");
+        $("#stage").style.setProperty("--note-h", n.offsetParent ? `${n.offsetHeight + 8}px` : "0px");
+      }
+      function toggleNote() {
+        const on = $("#stage").classList.toggle("is-note-off");
+        $("#noteBtn").setAttribute("aria-pressed", String(!on));
+        $("#noteBtn").setAttribute("aria-label", on ? "顯示說明" : "隱藏說明");
+        fitNote();
+      }
+      // 版面改變（視窗大小、測驗畫面樣式）：重新量平衡小卡、平衡遮罩、完成彈窗按鈕、說明條
+      function refit() {
+        fitStages();
+        fitBalance();
+        fitFinSubmit();
+        fitNote();
+      }
+      // 測驗畫面樣式：其他分頁（設定頁）改了 kf.assessStyle 時跟著換；網址有 preview-style（設定頁預覽）時不換
+      function applyStyle() {
+        if (PREVIEW_STYLE) return;
+        let v = null;
+        try {
+          v = localStorage.getItem("kf.assessStyle");
+        } catch (e) {}
+        const st = v === "stacked" ? "stacked" : "columns";
+        if (document.documentElement.dataset.style === st) return;
+        document.documentElement.dataset.style = st;
+        refit();
       }
       function toggleFinish(v) {
         Fin.open = v;
@@ -2716,7 +3584,7 @@
        * ========================================================= */
       function init() {
         const visitor = KIOSK ? (FROM_CARD ? kioskCard() : kioskVisitor()) : null;
-        if (!test || (!field && !KIOSK) || !ITEMS[test.id] || (KIOSK && !visitor)) {
+        if (!test || (!field && !KIOSK && !DEMO) || !ITEMS[test.id] || (KIOSK && !visitor)) {
           showToast(KIOSK && !visitor ? (FROM_CARD ? "找不到健保卡資料" : "找不到訪客資料") : "找不到測驗資料");
           // 少了健保卡資料：回到一體機歡迎頁；少了訪客資料：從同意頁重新開始
           setTimeout(() => (location.href = KIOSK ? (FROM_CARD ? "kiosk.html" : "kiosk-consent.html?next=guest") : "home.html"), 1500);
@@ -2725,12 +3593,19 @@
         T.items = ITEMS[test.id];
         T.subject = KIOSK ? visitor : findSubject();
         // 一體機訪客：移除受測者卡片（不渲染、讀螢幕軟體也不唸）；下方按鈕以 margin-top: auto 貼齊側欄底部，位置不變
-        if (KIOSK) document.querySelector(".side.left .who")?.remove();
+        // 一體機、平板：.who.is-kiosk 不顯示（display: none，讀屏也不唸；和原本移除一樣，下方按鈕位置不變）；手機版顯示成受測者膠囊
+        if (KIOSK) document.querySelector(".side.left .who")?.classList.add("is-kiosk");
         // 「SPPB 測驗」；名稱已含「測驗」的不再重複（行走測驗）
         document.title = `建豐健康科技 - ${test.name.endsWith("測驗") ? test.name : test.name + " 測驗"}`;
         $("#stage").classList.toggle("is-single", T.items.length < 2);
         $("#stage").hidden = false;
         renderSubject();
+        // 預覽（demo=1）：直接到平衡第 2 關（第 1 關已完成，有「上一關」、三關小卡）；不開始計時
+        if (DEMO && T.items[1]?.id === "balance") {
+          T.index = 1;
+          T.enterStage = 1;
+          Bal.results = [{ held: 10, passed: true }];
+        }
         renderItem();
 
         $("#homeBtn").addEventListener("click", goHome);
@@ -2740,6 +3615,13 @@
         $("#prevBtn").addEventListener("click", prev);
         addEventListener("resize", fitStages); // 平衡小卡：右側欄高度不夠時縮小
         addEventListener("resize", fitBalance); // 平衡遮罩：放不下時縮小腳位圖、秒數
+        addEventListener("resize", fitNote); // 說明條換行時高度會變
+        $("#noteBtn").addEventListener("click", toggleNote);
+        // 其他分頁改了測驗畫面樣式
+        addEventListener("storage", (e) => {
+          if (e.key === "kf.assessStyle" || e.key === null) applyStyle();
+        });
+        document.fonts?.ready.then(fitNote);
         initFinish();
         document.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && dialogResolve) closeDialog(false);
