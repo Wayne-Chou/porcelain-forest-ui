@@ -2420,7 +2420,7 @@
         <div class="fin-in">
           <h2 class="fin-title" id="finTitle" data-i18n="finish.title">完成檢測</h2>
           <div class="fin-ask">
-            <p class="fin-q" id="finQ" data-i18n="finish.question">行走時是否使用輔具？</p>
+            <p class="fin-q" id="finQ" data-i18n="finish.question">步行時是否使用輔具？</p>
           </div>
           <div class="fin-discs" id="finDiscs" role="radiogroup" aria-labelledby="finQ">
             <!-- 是在前、否在後；data-aid：是 = true、否 = false（存進紀錄的 assistiveDevice） -->
@@ -3367,7 +3367,7 @@
         goLap(1);
       }
 
-      // 送出結果：存紀錄、進入結果頁；assistiveDevice：行走時是否使用輔具（true 是／false 否）
+      // 送出結果：存紀錄、進入結果頁；assistiveDevice：步行時是否使用輔具（true 是／false 否）
       function finish(assistiveDevice) {
         finishing = true;
         const now = new Date();

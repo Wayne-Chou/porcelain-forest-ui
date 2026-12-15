@@ -521,9 +521,10 @@
       }
       function drawRadar(items) {
         const cx = 260, cy = 272, R = 196;
+        // 從頂端順時針：起坐（頂端）、平衡（右下）、步行（左下），和下方三列分數同順序
         const axes = [
-          { key: "balance", deg: 90 },
-          { key: "chair", deg: -30 },
+          { key: "chair", deg: 90 },
+          { key: "balance", deg: -30 },
           { key: "walk", deg: 210 },
         ];
         const poly = (r) => axes.map((a) => pt(cx, cy, r, a.deg).map((v) => v.toFixed(1)).join(",")).join(" ");
@@ -571,9 +572,10 @@
 
         drawRadar(data.items);
         $("#score2").innerHTML = `${score} <small>/12</small>`;
+        // 順序：起坐、平衡、步行（讀屏依這個順序念）
         const ITEMS = [
-          { key: "balance", name: t("res.balance"), icon: "ti-stretching" },
           { key: "chair", name: t("res.chair"), icon: "ti-armchair" },
+          { key: "balance", name: t("res.balance"), icon: "ti-stretching" },
           { key: "walk", name: t("res.gait"), icon: "ti-walk" },
         ];
         $("#itemRows").innerHTML = ITEMS.map(

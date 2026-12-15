@@ -130,7 +130,7 @@ try {
 
       /* 測驗完成彈窗（assess.html） */
       "finish.title": "完成檢測",
-      "finish.question": "行走時\n是否使用輔具？",
+      "finish.question": "步行時\n是否使用輔具？",
       "finish.no": "否",
       "finish.yes": "是",
       "finish.submit": "送出結果",
