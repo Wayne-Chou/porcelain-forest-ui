@@ -226,7 +226,7 @@
         color: var(--muted);
       }
 
-      /* ===== 提示訊息（導覽列「紀錄」「受測者」：行動版此頁面製作中） ===== */
+      /* ===== 提示訊息（導覽列還沒有頁面的項目：行動版此頁面製作中） ===== */
       .toast {
         position: fixed;
         left: 50%;
@@ -337,7 +337,7 @@
     <script>
       const $ = (s) => document.querySelector(s);
 
-      // 提示訊息：導覽列「紀錄」「受測者」顯示「行動版此頁面製作中」（../js/nav.js 會呼叫 window.showToast）
+      // 提示訊息：導覽列還沒有頁面的項目顯示「行動版此頁面製作中」（../js/nav.js 會呼叫 window.showToast）
       let toastTimer;
       function showToast(msg) {
         const el = $("#toast");

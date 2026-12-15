@@ -48,7 +48,7 @@
     <style>
       /* =========================================================
        * 行動版首頁（玻璃透光）：版面與一體機版 pages/home.html 相同，顏色只用 ../css/theme.css 的變數
-       * 與一體機版的差異：沒有「首頁」膠囊（回一體機）；還沒有的頁面（受測名單、紀錄、受測者）顯示「行動版此頁面製作中」
+       * 與一體機版的差異：沒有「首頁」膠囊（回一體機）；還沒有的頁面（受測名單等）顯示「行動版此頁面製作中」
        * ========================================================= */
 
       /* 進場動畫：只在開始前套用起始狀態（backwards），結束後不留 opacity／transform，裡面的毛玻璃才看得到後面 */
@@ -951,14 +951,15 @@
         margin: 0;
         font-weight: 500;
       }
-      .dev-pop-text b {
-        font-variant-numeric: tabular-nums;
-      }
       .dev-pop-btns {
         margin-top: calc(18 * var(--u));
         display: flex;
         flex-wrap: wrap;
         gap: calc(12 * var(--u));
+      }
+      /* 鏡頭小視窗只有按鈕（上方沒有說明文字）：不留上方間距 */
+      .dev-pop-btns:first-child {
+        margin-top: 0;
       }
       .pop-btn {
         flex: 1 1 auto;
@@ -976,11 +977,6 @@
       .pop-btn.is-primary {
         background: var(--primary);
         color: var(--on-primary);
-      }
-      .pop-btn.is-secondary {
-        background: var(--surface);
-        border: 2px solid var(--primary);
-        color: var(--primary);
       }
       .pop-btn:disabled {
         opacity: 0.6;
@@ -1840,7 +1836,9 @@
       }
 
       /* =========================================================
-       * 設備方塊：鏡頭（已校準、上次校準時間）、讀卡機（已連線／未連線）；整個方塊可以點，下方跳出小視窗
+       * 設備方塊：鏡頭（已校準／尚未校準／需重新校準）、讀卡機（已連線／未連線）；整個方塊可以點，下方跳出小視窗
+       *   鏡頭小視窗只有一顆按鈕（開始校準／重新校準），不顯示上次校準時間等說明文字（狀態看方塊上的文字）
+       *   讀卡機小視窗：偵測中、已連線（知道了）、未連線（請確認讀卡機已接上 iPad＋重新偵測）
        * 鏡頭校準、讀卡機狀態在 ../js/devices.js（KfmDevices）
        * ========================================================= */
       // 受測者名單（假資料：判斷插入的健保卡是不是名單裡的人）
@@ -1865,23 +1863,15 @@
       }
 
       // 小視窗：kind = "cam" | "reader"；detecting：讀卡機「偵測中…」
+      // 鏡頭：只有按鈕（沒有紀錄：開始校準；有效、過期：重新校準）；讀卡機：說明文字＋按鈕
       const Pop = { kind: null, detecting: false };
       function renderPop() {
         const pop = $("#devPop");
         if (Pop.kind === "cam") {
-          // 有效：上次校準時間＋重新校準；沒有紀錄：開始校準；過期：上次校準時間（已超過 12 小時）＋重新校準
           const cal = KfmDevices.calibration();
-          const when = cal.at ? KfmDevices.whenText(cal.at) : "—";
-          const text =
-            cal.status === "valid"
-              ? `上次校準：<b>${when}</b>`
-              : cal.status === "expired"
-                ? `上次校準：<b>${when}</b>，已超過 ${KfmDevices.CONFIG.calibrationValidHours} 小時。`
-                : "尚未校準鏡頭，開始檢測前需要先校準。";
           const btnText = cal.status === "none" ? "開始校準" : "重新校準";
           const btnIcon = cal.status === "none" ? "ti-player-play" : "ti-refresh";
-          pop.innerHTML = `<p class="dev-pop-text">${text}</p>
-            <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" data-pop="recal"><i class="ti ${btnIcon}" aria-hidden="true"></i>${btnText}</button></div>`;
+          pop.innerHTML = `<div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" data-pop="recal"><i class="ti ${btnIcon}" aria-hidden="true"></i>${btnText}</button></div>`;
         } else if (Pop.detecting) {
           pop.innerHTML = `<p class="dev-pop-text">偵測中…</p>
             <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" disabled><i class="ti ti-loader-2 spin" aria-hidden="true"></i>偵測中…</button></div>`;
@@ -1889,8 +1879,8 @@
           pop.innerHTML = `<p class="dev-pop-text">讀卡機已連線，請插入健保卡。</p>
             <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" data-pop="close">知道了</button></div>`;
         } else {
-          pop.innerHTML = `<p class="dev-pop-text">請確認讀卡機已接上 iPad。沒有讀卡機也可以從受測者名單選人。</p>
-            <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" data-pop="detect"><i class="ti ti-refresh" aria-hidden="true"></i>重新偵測</button><button class="pop-btn is-secondary" type="button" data-pop="list"><i class="ti ti-users" aria-hidden="true"></i>從名單選人</button></div>`;
+          pop.innerHTML = `<p class="dev-pop-text">請確認讀卡機已接上 iPad。</p>
+            <div class="dev-pop-btns"><button class="pop-btn is-primary" type="button" data-pop="detect"><i class="ti ti-refresh" aria-hidden="true"></i>重新偵測</button></div>`;
         }
       }
       function openPop(kind) {
@@ -1928,11 +1918,7 @@
           const act = e.target.closest("[data-pop]")?.dataset.pop;
           if (act === "recal") location.href = "calibrate.html?force=1&back=home.html";
           else if (act === "detect") detectReader();
-          else if (act === "list") {
-            // TODO：之後前往受測者名單（mobile/pages/subjects.html 或 roster.html）
-            closePop();
-            showWip();
-          } else if (act === "close") closePop();
+          else if (act === "close") closePop();
         });
         // 點小視窗外面、按 Esc：關閉
         document.addEventListener("pointerdown", (e) => {

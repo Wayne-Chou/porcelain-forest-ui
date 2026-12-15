@@ -1,0 +1,2470 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="icon" href="../img/logo.png" />
+    <link rel="apple-touch-icon" href="../img/logo.png" />
+    <title>建豐健康科技 - 受測者管理</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css"
+    />
+    <!-- 行動版主題「玻璃透光」：顏色、字型、尺寸都在 ../css/theme.css -->
+    <link rel="stylesheet" href="../css/theme.css" />
+    <!-- 共用選擇場域面板（新增／編輯自訂場域）：與行動版首頁共用；場域存在 sessionStorage「kfm.*」（../js/fields.js） -->
+    <link rel="stylesheet" href="../css/field-sheet.css" />
+    <script src="../js/fields.js"></script>
+    <script src="../js/field-sheet.js"></script>
+    <!-- 底部導覽（鑑測｜紀錄｜上傳｜受測者｜設定） -->
+    <link rel="stylesheet" href="../css/nav.css" />
+    <!-- 多語系（導覽列文字也用它，要在 nav.js、confirm-dialog.js 之前）；這頁內容只有中文，<html> 沒有 data-app-i18n -->
+    <link rel="stylesheet" href="../css/app-i18n.css" />
+    <script src="../js/app-i18n.js"></script>
+    <script src="../js/nav.js"></script>
+    <!-- 語系選擇（地球鈕＋滾輪彈窗）：與首頁、設定頁共用 -->
+    <link rel="stylesheet" href="../css/wheel.css" />
+    <link rel="stylesheet" href="../css/lang-picker.css" />
+    <script src="../js/wheel.js"></script>
+    <script src="../js/lang-picker.js"></script>
+    <!-- 專家模式「聲明」：這次還沒同意就跳出（../js/expert-notice.js，同意紀錄 sessionStorage「kfm.expertNotice」） -->
+    <link rel="stylesheet" href="../css/confirm-dialog.css" />
+    <script src="../js/confirm-dialog.js"></script>
+    <script src="../js/expert-notice.js"></script>
+    <!-- 健保卡自動帶入（新增人員面板）：由一體機版複製，顏色換成行動版 -->
+    <link rel="stylesheet" href="../css/card-fill.css" />
+    <script src="../js/card-fill.js"></script>
+    <!-- 手機欄位（選填）：由一體機版複製，顏色換成行動版 -->
+    <link rel="stylesheet" href="../css/phone-field.css" />
+    <script src="../js/phone-field.js"></script>
+    <style>
+      /* =========================================================
+       * 行動版受測者頁（玻璃透光）：版面、功能、互動與一體機版 pages/subjects.html 相同，顏色只用 ../css/theme.css 的變數
+       * 與一體機版的差異：頁首右邊加語系地球鈕；場域卡、沒有場域的大卡片、清單卡改成玻璃卡（--glass＋毛玻璃）
+       * ========================================================= */
+      body {
+        overflow: hidden;
+      }
+      input {
+        user-select: text;
+        -webkit-user-select: text;
+      }
+
+      /* 進場動畫：只在開始前套用起始狀態（backwards），結束後不留 opacity／transform，玻璃卡的毛玻璃才看得到後面 */
+      .rise {
+        animation: rise 0.9s calc(var(--d, 0) * 1s) var(--ease-out) backwards;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(calc(40 * var(--u)));
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* ===== App 外層：開啟面板時整個退到後面（iOS 卡片式視窗） ===== */
+      body.sheet-open {
+        background: var(--ink);
+      }
+      .app {
+        position: fixed;
+        inset: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        background: var(--page-bg); /* 底色＋三團光暈（固定不動，內容在上面捲動） */
+        transform-origin: 50% 50%;
+        transition:
+          transform 0.5s var(--ease-out),
+          border-radius 0.5s var(--ease-out),
+          filter 0.5s var(--ease-out);
+      }
+      body.sheet-open .app {
+        transform: scale(0.94);
+        border-radius: calc(40 * var(--u));
+        filter: brightness(0.9);
+        overflow: hidden;
+      }
+
+      /* 底部留 --nav-clear（css/nav.css：導覽列＋往上浮起的選中大圓）再加間距，名單最後一列不會被蓋住 */
+      .page {
+        padding: calc(calc(56 * var(--u)) + env(safe-area-inset-top)) calc(var(--pad) + var(--gutter)) /* 左右加上 --gutter：橫式時內容置中 */
+          calc(var(--nav-clear) + max(24px, calc(36 * var(--u))));
+      }
+
+      /* ===== 標題列 ===== */
+      .titlebar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: calc(24 * var(--u));
+      }
+      /* 頁面標題：和行動版設定頁相同（無襯線粗體） */
+      .page-title {
+        margin: 0;
+        font-size: max(16px, calc(var(--fs-display) + calc(4 * var(--u))));
+        font-weight: 700;
+        line-height: 1.22;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      /* 右邊：語系地球鈕（玻璃圓鈕，樣式在 ../css/lang-picker.css 的 .lp-btn--light） */
+      .hero-actions {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
+      }
+      .add-btn {
+        flex: 0 0 auto;
+        height: max(44px, calc(88 * var(--u)));
+        padding: 0 calc(36 * var(--u));
+        border-radius: calc(999 * var(--u));
+        background: var(--glass-strong);
+        -webkit-backdrop-filter: var(--blur);
+        backdrop-filter: var(--blur);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--shadow-soft);
+        display: inline-flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
+        font-size: max(18px, var(--fs-button));
+        font-weight: 700;
+        color: var(--primary);
+        transition: transform 0.2s var(--ease-out);
+      }
+      .add-btn i {
+        font-size: 1.2667em;
+      }
+      .add-btn:active {
+        transform: scale(0.95);
+      }
+
+      /* ===== 場域卡：點整張卡打開場域面板 ===== */
+      .field-card {
+        margin-top: calc(36 * var(--u));
+        width: 100%;
+        height: calc(120 * var(--u));
+        padding: 0 calc(36 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(24 * var(--u));
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: calc(36 * var(--u));
+        text-align: left;
+        transition:
+          transform 0.2s var(--ease-out),
+          border-color 0.3s;
+      }
+      .field-card:active {
+        transform: scale(0.99);
+      }
+      .field-card:focus-visible {
+        outline: calc(3 * var(--u)) solid var(--primary);
+        outline-offset: calc(4 * var(--u));
+      }
+      .fc-icon {
+        flex: 0 0 auto;
+        width: calc(72 * var(--u));
+        height: calc(72 * var(--u));
+        border-radius: calc(22 * var(--u));
+        background: var(--primary-soft);
+        display: grid;
+        place-items: center;
+        font-size: max(16px, calc(var(--fs-lead) * 1.125));
+        color: var(--accent);
+      }
+      .fc-main {
+        flex: 1;
+        min-width: 0;
+      }
+      .fc-label,
+      .fc-name {
+        display: block;
+      }
+      .fc-label {
+        font-size: max(16px, var(--fs-small));
+        line-height: 1.3;
+        color: var(--muted);
+      }
+      .fc-name {
+        font-size: max(16px, calc(var(--fs-lead) + 2px));
+        font-weight: 700;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .fc-switch {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: calc(6 * var(--u));
+        font-size: max(16px, calc(var(--fs-button) - 2px));
+        font-weight: 700;
+        color: var(--primary);
+      }
+      .fc-switch i {
+        font-size: 1.0714em;
+      }
+      /* ===== 沒有場域：大卡片 ===== */
+      .nofield {
+        margin-top: calc(36 * var(--u));
+        padding: calc(96 * var(--u)) calc(64 * var(--u));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: calc(48 * var(--u));
+      }
+      .nofield[hidden] {
+        display: none;
+      }
+      /* 選好場域後：淡出並縮小，之後移除 */
+      .nofield.is-leaving {
+        opacity: 0;
+        transform: scale(0.96);
+        transition:
+          opacity 0.3s var(--ease-out),
+          transform 0.3s var(--ease-out);
+      }
+      .nf-icon {
+        width: calc(140 * var(--u));
+        height: calc(140 * var(--u));
+        border-radius: 50%;
+        background: var(--primary-soft);
+        display: grid;
+        place-items: center;
+        font-size: max(16px, calc(var(--fs-lead) * 2.25));
+        color: var(--accent);
+      }
+      .nf-title {
+        margin: calc(36 * var(--u)) 0 0;
+        font-size: max(16px, calc(var(--fs-title) + calc(8 * var(--u))));
+        line-height: 1.25;
+        font-weight: 600;
+      }
+      .nf-sub {
+        margin-top: calc(12 * var(--u));
+        font-size: max(16px, calc(var(--fs-body) + 2px));
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .nf-btn {
+        margin-top: calc(48 * var(--u));
+        height: max(44px, calc(104 * var(--u)));
+        padding: 0 calc(72 * var(--u));
+        border-radius: calc(999 * var(--u));
+        background: var(--primary);
+        color: var(--on-primary);
+        box-shadow: var(--shadow-button);
+        font-size: max(18px, calc(var(--fs-button) + 2px));
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
+        transition: transform 0.2s var(--ease-out);
+      }
+      .nf-btn i {
+        font-size: 1.125em;
+      }
+      .nf-btn:active {
+        transform: scale(0.97);
+      }
+
+      /* ===== 搜尋列：捲到頂部時黏住 ===== */
+      .sticky {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        padding: calc(28 * var(--u)) 0 calc(16 * var(--u));
+      }
+      .search {
+        height: max(48px, calc(96 * var(--u)));
+        display: flex;
+        align-items: center;
+        border-radius: calc(28 * var(--u));
+        background: var(--surface);
+        border: 2px solid var(--line);
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .search:focus-within {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 calc(6 * var(--u)) var(--focus-ring);
+      }
+      .search > .ti-search {
+        margin-left: calc(28 * var(--u));
+        font-size: max(16px, calc((var(--fs-body) + calc(4 * var(--u))) * 1.2));
+        color: var(--accent);
+      }
+      .search-input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        padding: 0 calc(20 * var(--u));
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: max(16px, calc(var(--fs-body) + calc(4 * var(--u))));
+      }
+      .search-input::placeholder {
+        color: var(--muted);
+        opacity: 0.7;
+      }
+      .search-input::-webkit-search-cancel-button {
+        display: none;
+      }
+      .search-clear {
+        width: max(44px, calc(72 * var(--u)));
+        height: max(44px, calc(72 * var(--u)));
+        margin-right: calc(10 * var(--u));
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: max(16px, var(--fs-lead));
+        color: var(--muted);
+      }
+      .search-clear[hidden] {
+        display: none;
+      }
+      .search-clear:active {
+        background: var(--primary-soft);
+      }
+      .count {
+        margin-top: calc(12 * var(--u));
+        text-align: right;
+        font-size: max(16px, var(--fs-small));
+        line-height: 1.3;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ===== 人員名單 ===== */
+      .list-wrap {
+        margin-top: calc(16 * var(--u));
+      }
+      .list.is-updating {
+        animation: listIn 0.3s var(--ease-out);
+      }
+      @keyframes listIn {
+        from {
+          opacity: 0;
+          transform: translateY(calc(12 * var(--u)));
+        }
+      }
+      .list-card {
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: calc(40 * var(--u));
+        overflow: hidden;
+      }
+      .srow {
+        height: calc(132 * var(--u));
+        padding: 0 calc(32 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(26 * var(--u));
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .srow + .srow {
+        border-top: 2px solid var(--line);
+      }
+      .srow:active {
+        background: var(--primary-soft);
+      }
+      .srow:focus-visible {
+        outline: calc(3 * var(--u)) solid var(--primary);
+        outline-offset: calc(-3 * var(--u));
+      }
+      /* 新增或編輯後：淡強調色底閃一次 */
+      .srow.flash {
+        animation: flash 1.2s var(--ease-out);
+      }
+      @keyframes flash {
+        from {
+          background: var(--accent-soft-strong);
+        }
+        to {
+          background: transparent;
+        }
+      }
+      .avatar {
+        flex: 0 0 auto;
+        width: calc(76 * var(--u));
+        height: calc(76 * var(--u));
+        border-radius: 50%;
+        background: var(--primary-soft);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+        font-size: max(16px, calc(var(--fs-lead) + 2px));
+        font-weight: 600;
+      }
+      .s-main {
+        flex: 1;
+        min-width: 0;
+      }
+      .s-name {
+        font-size: max(16px, calc(var(--fs-lead) + 2px));
+        font-weight: 700;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .s-meta {
+        margin-top: calc(4 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
+        font-size: max(16px, var(--fs-small));
+        color: var(--muted);
+      }
+      .s-meta-text {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      /* 標籤膠囊 .s-tag 已刪除（列表的「現場新增」、編輯面板的「後台匯入」都不再顯示）。之後要顯示時加回：
+       * .s-tag { flex: 0 0 auto; padding: 2px calc(12 * var(--u)); border: 1.5px solid var(--accent);
+       *   border-radius: calc(999 * var(--u)); font-size: max(16px, calc(var(--fs-small) - calc(4 * var(--u))));
+       *   font-weight: 700; color: var(--accent); } */
+      mark {
+        background: var(--accent-soft-strong);
+        color: var(--accent);
+        border-radius: calc(6 * var(--u));
+        padding: 0;
+      }
+      .btn-edit {
+        flex: 0 0 auto;
+        height: max(44px, calc(64 * var(--u)));
+        padding: 0 calc(26 * var(--u));
+        border-radius: calc(999 * var(--u));
+        background: transparent;
+        border: 2px solid var(--line-strong);
+        font-size: max(18px, calc(var(--fs-button) - calc(4 * var(--u))));
+        font-weight: 700;
+        color: var(--ink);
+        display: inline-flex;
+        align-items: center;
+        gap: calc(8 * var(--u));
+        transition: transform 0.2s var(--ease-out);
+      }
+      .btn-edit i {
+        font-size: 1.0769em;
+      }
+      .btn-edit:active {
+        transform: scale(0.95);
+      }
+
+      /* 空狀態 */
+      .empty {
+        padding: calc(96 * var(--u)) 0;
+        text-align: center;
+      }
+      .empty > i {
+        font-size: max(16px, calc(var(--fs-lead) * 2));
+        color: var(--line-strong);
+      }
+      .empty-title {
+        margin-top: calc(16 * var(--u));
+        font-size: max(16px, calc(var(--fs-body) + calc(4 * var(--u))));
+        font-weight: 700;
+      }
+      .empty-sub {
+        margin-top: calc(8 * var(--u));
+        font-size: max(16px, var(--fs-small));
+        color: var(--muted);
+      }
+
+      /* =========================================================
+       * 底部面板共用（切換場域、新增／編輯人員）
+       * --vh：可見高度；--kb：鍵盤高度（皆由 visualViewport 更新）
+       * ========================================================= */
+      .mask {
+        position: fixed;
+        inset: 0;
+        background: var(--mask);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.35s var(--ease-out);
+        z-index: 200;
+      }
+      .mask.is-open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .sheet {
+        position: fixed;
+        left: var(--gutter); /* 橫式時面板寬度和內容一致，置中 */
+        right: var(--gutter);
+        bottom: var(--kb, 0px);
+        max-height: calc(var(--vh, 100dvh) - calc(120 * var(--u)));
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        border-radius: calc(48 * var(--u)) calc(48 * var(--u)) 0 0;
+        box-shadow: var(--shadow-dialog);
+        transform: translateY(calc(100% + var(--kb, 0px) + calc(40 * var(--u))));
+        visibility: hidden;
+        transition:
+          transform 0.5s var(--ease-out),
+          visibility 0s 0.5s;
+        z-index: 210;
+      }
+      .sheet.is-open {
+        transform: translateY(0);
+        visibility: visible;
+        transition:
+          transform 0.5s var(--ease-out),
+          visibility 0s;
+      }
+      .sheet.is-dragging {
+        transition: none;
+      }
+      .sheet-grab {
+        flex: 0 0 auto;
+        padding: calc(16 * var(--u)) calc(56 * var(--u)) calc(8 * var(--u));
+        touch-action: none;
+        cursor: grab;
+      }
+      .grab-bar {
+        display: block;
+        width: calc(64 * var(--u));
+        height: calc(8 * var(--u));
+        margin: 0 auto;
+        border-radius: calc(4 * var(--u));
+        background: var(--line-strong);
+      }
+      .sheet-head {
+        margin-top: calc(16 * var(--u));
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: calc(24 * var(--u));
+      }
+      .sheet-title {
+        margin: 0;
+        font-size: max(16px, calc(var(--fs-title) + calc(12 * var(--u))));
+        line-height: 1.2;
+        font-weight: 600;
+      }
+      .sheet-sub {
+        margin-top: calc(4 * var(--u));
+        font-size: max(16px, var(--fs-body));
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .sheet-close {
+        flex: 0 0 auto;
+        width: max(44px, calc(72 * var(--u)));
+        height: max(44px, calc(72 * var(--u)));
+        border-radius: 50%;
+        background: var(--surface);
+        border: 2px solid var(--line);
+        display: grid;
+        place-items: center;
+        font-size: max(16px, calc(var(--fs-lead) * 1.125));
+        transition: transform 0.2s var(--ease-out);
+      }
+      .sheet-close:active {
+        transform: scale(0.92);
+      }
+      .sheet-foot {
+        flex: 0 0 auto;
+        padding: calc(24 * var(--u)) calc(56 * var(--u)) calc(calc(24 * var(--u)) + env(safe-area-inset-bottom));
+        background: var(--bg);
+        border-top: 1px solid var(--line);
+      }
+      .primary-btn {
+        width: 100%;
+        height: max(48px, calc(112 * var(--u)));
+        border-radius: calc(999 * var(--u));
+        background: var(--primary);
+        color: var(--on-primary);
+        box-shadow: var(--shadow-button);
+        font-size: max(18px, calc(var(--fs-button) + calc(6 * var(--u))));
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(14 * var(--u));
+        transition: transform 0.2s var(--ease-out);
+      }
+      .primary-btn:active {
+        transform: scale(0.98);
+      }
+
+      /* =========================================================
+       * 切換場域面板外框（單一固定高度；內容由共用的 js/field-sheet.js 產生）
+       * ========================================================= */
+      .field-sheet {
+        height: calc(var(--vh, 100dvh) - calc(120 * var(--u)));
+        max-height: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      /* 場域面板開啟時 toast 稍微上移，停在面板頂端（calc(120 * var(--u))）上方，不與面板重疊 */
+      body.field-open .toast {
+        top: calc(calc(20 * var(--u)) + env(safe-area-inset-top));
+      }
+
+/* =========================================================
+       * 新增／編輯人員面板
+       * ========================================================= */
+      .sheet-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: calc(24 * var(--u)) calc(56 * var(--u)) calc(32 * var(--u));
+      }
+      .f-field + .f-field {
+        margin-top: calc(28 * var(--u));
+      }
+      .f-label {
+        display: block;
+        margin-bottom: calc(10 * var(--u));
+        font-size: max(16px, var(--fs-body));
+        line-height: 1.25;
+        font-weight: 700;
+      }
+      .f-input-wrap {
+        height: max(48px, calc(104 * var(--u)));
+        display: flex;
+        align-items: center;
+        border-radius: calc(28 * var(--u));
+        background: var(--surface);
+        border: 2px solid var(--line);
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .f-input-wrap:focus-within {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 calc(6 * var(--u)) var(--focus-ring);
+      }
+      .f-input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        padding: 0 calc(28 * var(--u));
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: max(16px, var(--fs-lead));
+      }
+      .f-input::placeholder {
+        color: var(--line-strong);
+      }
+
+      /* 分段切換（性別） */
+      .seg {
+        --n: 2;
+        --i: 0;
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(var(--n), 1fr);
+        height: max(60px, calc(96 * var(--u)));
+        padding: calc(8 * var(--u));
+        border-radius: calc(999 * var(--u));
+        background: var(--primary-soft);
+        transition: box-shadow 0.2s;
+      }
+      .seg-thumb {
+        position: absolute;
+        top: calc(8 * var(--u));
+        bottom: calc(8 * var(--u));
+        left: calc(8 * var(--u));
+        width: calc((100% - calc(16 * var(--u))) / var(--n));
+        border-radius: calc(999 * var(--u));
+        background: var(--primary);
+        box-shadow: 0 calc(6 * var(--u)) calc(16 * var(--u)) var(--line-strong);
+        transform: translateX(calc(var(--i) * 100%));
+        transition:
+          transform 0.4s var(--ease-spring),
+          opacity 0.2s;
+      }
+      .seg-btn {
+        position: relative;
+        z-index: 1;
+        border-radius: calc(999 * var(--u));
+        font-size: max(18px, calc(var(--fs-body) + calc(4 * var(--u))));
+        font-weight: 700;
+        color: var(--ink);
+        transition: color 0.3s;
+      }
+      .seg-btn.is-active {
+        color: var(--on-primary);
+      }
+
+      /* 出生年月日：按鈕形式的欄位，點擊打開滾輪選擇器 */
+      .birth-btn {
+        width: 100%;
+        padding: 0 calc(28 * var(--u));
+        gap: calc(16 * var(--u));
+        font-size: max(18px, var(--fs-lead));
+        text-align: left;
+        cursor: pointer;
+      }
+      .birth-btn:focus-visible {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 calc(6 * var(--u)) var(--focus-ring);
+      }
+      .birth-ico {
+        flex: 0 0 auto;
+        font-size: 1.125em;
+        color: var(--accent);
+      }
+      .birth-text {
+        flex: 1;
+        min-width: 0;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .birth-btn.has-value {
+        border-color: var(--primary);
+      }
+      .birth-btn.has-value .birth-text {
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .birth-text em,
+      .picker-preview em {
+        font-style: normal;
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .birth-chev {
+        flex: 0 0 auto;
+        font-size: 1em;
+        color: var(--muted);
+      }
+      .f-error {
+        display: none;
+        margin-top: calc(10 * var(--u));
+        font-size: max(16px, var(--fs-small));
+        line-height: calc(30 * var(--u));
+        font-weight: 700;
+        color: var(--danger);
+        align-items: center;
+        gap: calc(8 * var(--u));
+      }
+      .has-error .f-error {
+        display: flex;
+      }
+      .has-error .f-input-wrap {
+        border-color: var(--danger);
+        box-shadow: none;
+      }
+
+      /* =========================================================
+       * 確認對話框
+       * ========================================================= */
+      .dialog-mask {
+        z-index: 400;
+      }
+      .dialog {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: calc(640 * var(--u));
+        padding: calc(56 * var(--u));
+        background: var(--surface);
+        border-radius: calc(44 * var(--u));
+        box-shadow: var(--shadow-dialog);
+        text-align: center;
+        opacity: 0;
+        visibility: hidden;
+        transform: translate(-50%, -50%) scale(0.92);
+        transition:
+          opacity 0.35s var(--ease-spring),
+          transform 0.35s var(--ease-spring),
+          visibility 0s 0.35s;
+        z-index: 410;
+      }
+      .dialog.is-open {
+        opacity: 1;
+        visibility: visible;
+        transform: translate(-50%, -50%) scale(1);
+        transition:
+          opacity 0.35s var(--ease-spring),
+          transform 0.35s var(--ease-spring),
+          visibility 0s;
+      }
+      .dlg-icon {
+        width: calc(88 * var(--u));
+        height: calc(88 * var(--u));
+        margin: 0 auto;
+        border-radius: 50%;
+        background: var(--primary-soft);
+        color: var(--accent);
+        display: grid;
+        place-items: center;
+        font-size: max(16px, var(--fs-title));
+      }
+      .dlg-title {
+        margin: calc(24 * var(--u)) 0 0;
+        font-size: max(16px, var(--fs-title));
+        line-height: 1.25;
+        font-weight: 600;
+      }
+      .dlg-desc {
+        margin: calc(14 * var(--u)) 0 0;
+        font-size: max(16px, var(--fs-body));
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .dlg-actions {
+        margin-top: calc(40 * var(--u));
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: calc(20 * var(--u));
+      }
+      .dlg-btn {
+        height: max(48px, calc(96 * var(--u)));
+        border-radius: calc(999 * var(--u));
+        font-size: max(18px, calc(var(--fs-button) + 2px));
+        font-weight: 700;
+        transition: transform 0.2s var(--ease-out);
+      }
+      .dlg-btn:active {
+        transform: scale(0.97);
+      }
+      .dlg-btn.secondary {
+        border: 2px solid var(--line-strong);
+        color: var(--ink);
+      }
+      .dlg-btn.primary {
+        background: var(--primary);
+        color: var(--on-primary);
+      }
+
+      /* =========================================================
+       * 出生日期選擇視窗（民國年滾輪）：疊在人員面板上面
+       * ========================================================= */
+      .picker-mask {
+        z-index: 300;
+      }
+      .picker {
+        --wheel-item: max(44px, calc(80 * var(--u))); /* 滾輪每個選項的高度（觸控至少 44px） */
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: calc(720 * var(--u));
+        padding: calc(48 * var(--u)) calc(56 * var(--u));
+        background: var(--surface);
+        border-radius: calc(44 * var(--u));
+        box-shadow: var(--shadow-dialog);
+        opacity: 0;
+        visibility: hidden;
+        transform: translate(-50%, -50%) scale(0.92);
+        transition:
+          opacity 0.35s var(--ease-spring),
+          transform 0.35s var(--ease-spring),
+          visibility 0s 0.35s;
+        z-index: 310;
+      }
+      .picker.is-open {
+        opacity: 1;
+        visibility: visible;
+        transform: translate(-50%, -50%) scale(1);
+        transition:
+          opacity 0.35s var(--ease-spring),
+          transform 0.35s var(--ease-spring),
+          visibility 0s;
+      }
+      .picker-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(24 * var(--u));
+      }
+      .picker-title {
+        margin: 0;
+        font-size: max(16px, var(--fs-title));
+        line-height: 1.25;
+        font-weight: 600;
+      }
+      .picker-close {
+        flex: 0 0 auto;
+        width: max(44px, calc(64 * var(--u)));
+        height: max(44px, calc(64 * var(--u)));
+        border-radius: 50%;
+        background: var(--bg);
+        display: grid;
+        place-items: center;
+        font-size: max(16px, var(--fs-lead));
+        transition: transform 0.2s var(--ease-out);
+      }
+      .picker-close:active {
+        transform: scale(0.92);
+      }
+      .picker-preview {
+        margin-top: calc(12 * var(--u));
+        font-size: max(16px, calc(var(--fs-lead) - 2px));
+        font-weight: 700;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      /* 三欄滾輪：年:月:日 = 1.3:1:1；可見 5 個選項，每個選項高 --wheel-item（最小 44px） */
+      .wheels {
+        position: relative;
+        margin-top: calc(32 * var(--u));
+        height: calc(var(--wheel-item) * 5);
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 1fr;
+        gap: calc(8 * var(--u));
+        -webkit-mask-image: linear-gradient(
+          transparent,
+          #000 calc(var(--wheel-item) * 1.5),
+          #000 calc(var(--wheel-item) * 3.5),
+          transparent
+        );
+        mask-image: linear-gradient(
+          transparent,
+          #000 calc(var(--wheel-item) * 1.5),
+          #000 calc(var(--wheel-item) * 3.5),
+          transparent
+        );
+      }
+      .wheel-band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(var(--wheel-item) * 2);
+        height: var(--wheel-item);
+        background: var(--bg);
+        border-radius: calc(24 * var(--u));
+        border-top: 2px solid var(--line);
+        border-bottom: 2px solid var(--line);
+        pointer-events: none;
+      }
+      .wheel {
+        position: relative;
+        height: calc(var(--wheel-item) * 5);
+        overflow-y: auto;
+        scroll-snap-type: y mandatory;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .wheel::-webkit-scrollbar {
+        display: none;
+      }
+      .wheel-pad {
+        height: calc(var(--wheel-item) * 2);
+      }
+      .wheel-item {
+        height: var(--wheel-item);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        scroll-snap-align: center;
+        font-size: max(16px, calc(var(--fs-lead) - 2px));
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        transition:
+          font-size 0.15s,
+          color 0.15s;
+      }
+      .wheel-item.is-center {
+        font-size: max(16px, calc(var(--fs-lead) + calc(4 * var(--u))));
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .wheel-item.is-disabled {
+        color: var(--line-strong);
+      }
+      .picker-actions {
+        margin-top: calc(40 * var(--u));
+      }
+
+      /* ===== 提示訊息（高於面板與對話框） ===== */
+      .toast {
+        position: fixed;
+        left: 50%;
+        top: calc(calc(36 * var(--u)) + env(safe-area-inset-top));
+        max-width: calc(100vw - 32px);
+        transform: translate(-50%, calc(-24 * var(--u)));
+        padding: calc(22 * var(--u)) calc(40 * var(--u));
+        border-radius: calc(999 * var(--u));
+        background: var(--primary);
+        color: var(--on-primary);
+        box-shadow: var(--shadow-button);
+        font-size: max(18px, var(--fs-button));
+        font-weight: 700;
+        text-align: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.35s var(--ease-spring);
+        z-index: 600;
+        white-space: nowrap;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      /* 窄螢幕：放不下時換行 */
+      @media (max-width: 599px) {
+        .toast {
+          white-space: normal;
+          width: max-content;
+          border-radius: 24px;
+        }
+      }
+
+      /* =========================================================
+       * 玻璃卡：場域卡、沒有場域的大卡片、清單卡（和行動版首頁測驗卡、設定頁的卡片同樣的質感）
+       * ========================================================= */
+      .field-card,
+      .nofield,
+      .list-card {
+        background: var(--glass);
+        -webkit-backdrop-filter: var(--blur);
+        backdrop-filter: var(--blur);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--shadow);
+      }
+      @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .field-card,
+        .nofield,
+        .list-card {
+          background: var(--surface);
+        }
+      }
+
+      /* 黏在上方的搜尋列（.day-head 是鑑測紀錄頁的日期小標，這頁沒有）：平常透明，看得到後面的光暈；
+       * 真的黏住時（.is-stuck，由 updateStuck() 判斷）才出現整排的半透明底色＋毛玻璃，左右延伸到畫面邊緣 */
+      .sticky::before,
+      .day-head::before {
+        content: "";
+        position: absolute;
+        inset: 0 calc(-1 * (var(--pad) + var(--gutter)));
+        z-index: -1;
+        background: color-mix(in srgb, var(--bg) 80%, transparent);
+        -webkit-backdrop-filter: var(--blur);
+        backdrop-filter: var(--blur);
+        box-shadow: 0 1px 0 var(--line);
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+      }
+      .sticky.is-stuck::before,
+      .day-head.is-stuck::before {
+        opacity: 1;
+      }
+
+
+      /* =========================================================
+       * 手機（599px 以下）：受測者管理專用（兩頁共用的部分在 css/list-phone.css）
+       * 600px 以上完全不受影響
+       * ========================================================= */
+      @media (max-width: 599px) {
+        /* 新增人員：44px 主色圓形按鈕，只放圖示（aria-label「新增人員」） */
+        .add-btn {
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          justify-content: center;
+          border-radius: 50%;
+          background: var(--primary);
+          border-color: var(--primary);
+          color: var(--on-primary);
+        }
+        .add-btn i {
+          font-size: 22px;
+        }
+        .add-text {
+          display: none;
+        }
+        .add-btn:focus-visible {
+          outline: 3px solid var(--primary);
+          outline-offset: 3px;
+        }
+        /* 每列右邊：鉛筆圖示（取代「編輯」按鈕；點整列就打開編輯） */
+        .row-pencil {
+          display: block;
+          flex: none;
+          font-size: 20px;
+          color: var(--accent);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+    <!-- 手機版面（599px 以下）：與鑑測紀錄頁共用（../css/list-phone.css），要在上面的 <style> 之後 -->
+    <link rel="stylesheet" href="../css/list-phone.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <main class="page">
+        <!-- 標題列 -->
+        <header class="titlebar rise" style="--d: 0.05">
+          <h1 class="page-title">受測者管理</h1>
+          <div class="hero-actions">
+            <!-- 新增人員：手機寬度改成只有圖示的圓形按鈕（文字藏起來，aria-label 唸「新增人員」） -->
+            <button class="add-btn" id="addBtn" type="button" aria-label="新增人員">
+              <i class="ti ti-user-plus" aria-hidden="true"></i><span class="add-text">新增人員</span>
+            </button>
+            <!-- 語系選擇（../js/lang-picker.js，僅圖示） -->
+            <div id="hdrLang"></div>
+          </div>
+        </header>
+
+        <!-- 沒有場域：一張大卡片（有場域時隱藏） -->
+        <section class="nofield rise" style="--d: 0.11" id="noField" hidden>
+          <span class="nf-icon"><i class="ti ti-map-pin"></i></span>
+          <h2 class="nf-title serif">請先選擇場域</h2>
+          <div class="nf-sub">選擇場域後即可管理該場域的受測者</div>
+          <button class="nf-btn" id="nfBtn" type="button">
+            <i class="ti ti-map-pin"></i>選擇場域
+          </button>
+        </section>
+
+        <!-- 有場域：場域卡＋搜尋列＋名單（沒有場域時隱藏） -->
+        <div id="fieldView" hidden>
+        <!-- 目前場域：點整張卡打開切換場域面板 -->
+        <button
+          class="field-card rise"
+          style="--d: 0.11"
+          id="fieldCard"
+          type="button"
+        >
+          <span class="fc-icon"><i class="ti ti-map-pin"></i></span>
+          <span class="fc-main">
+            <span class="fc-label">目前場域</span>
+            <span class="fc-name" id="fcName"></span>
+          </span>
+          <span class="fc-switch"
+            ><span>切換</span
+            ><i class="ti ti-chevron-right"></i
+          ></span>
+        </button>
+        <!-- 手機（599px 以下）：場域膠囊，取代上面的場域卡；點了打開場域選單 -->
+        <button class="field-pill rise" style="--d: 0.11" id="fieldPill" type="button">
+          <i class="ti ti-map-pin" aria-hidden="true"></i><span class="fp-name" id="fpName"></span><i class="ti ti-chevron-down" aria-hidden="true"></i>
+        </button>
+
+        <!-- 搜尋列（捲動時黏在頂部） -->
+        <div class="sticky">
+          <div class="rise" style="--d: 0.17" id="searchRise">
+            <label class="search">
+              <i class="ti ti-search"></i>
+              <input
+                class="search-input"
+                id="searchInput"
+                type="search"
+                placeholder="搜尋姓名"
+                autocomplete="off"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="search"
+              />
+              <button
+                class="search-clear"
+                id="searchClear"
+                type="button"
+                aria-label="清除搜尋"
+                hidden
+              >
+                <i class="ti ti-x"></i>
+              </button>
+            </label>
+            <div class="count" id="count" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <!-- 人員名單 -->
+        <section class="list-wrap rise" style="--d: 0.23" id="listRise">
+          <div class="list" id="list"></div>
+        </section>
+        </div>
+      </main>
+
+      <nav class="nav" id="nav"></nav>
+    </div>
+
+    <!-- 切換場域：底部面板（內容由 ../js/field-sheet.js 產生） -->
+    <div class="mask" id="fieldMask"></div>
+    <section class="sheet field-sheet" id="fieldSheet" role="dialog" aria-modal="true" aria-hidden="true"></section>
+
+    <!-- 新增／編輯人員：底部面板 -->
+    <div class="mask" id="sheetMask"></div>
+    <section
+      class="sheet"
+      id="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sheetTitle"
+      aria-hidden="true"
+    >
+      <div class="sheet-grab" id="sheetGrab">
+        <span class="grab-bar"></span>
+        <header class="sheet-head">
+          <div>
+            <h2 class="sheet-title serif" id="sheetTitle">新增人員</h2>
+            <div class="sheet-sub" id="sheetSub"></div>
+          </div>
+          <button
+            class="sheet-close"
+            id="sheetClose"
+            type="button"
+            aria-label="關閉"
+          >
+            <i class="ti ti-x"></i>
+          </button>
+        </header>
+      </div>
+
+      <form class="sheet-body" id="addForm" novalidate autocomplete="off">
+        <!-- 編輯面板不顯示編號（原本的「編號 A001 · 後台匯入」#fCode 已刪除，含 JS 與 .f-code、.s-tag 樣式） -->
+
+        <div class="f-field" id="fName">
+          <label class="f-label" for="inName">姓名</label>
+          <div class="f-input-wrap">
+            <input
+              class="f-input"
+              id="inName"
+              type="text"
+              placeholder="請輸入姓名"
+              enterkeyhint="next"
+            />
+          </div>
+          <div class="f-error">
+            <i class="ti ti-alert-circle"></i>請輸入姓名
+          </div>
+        </div>
+
+        <div class="f-field">
+          <span class="f-label" id="genderLabel">性別</span>
+          <!-- 新增：預設「男」；編輯：依資料選取 -->
+          <div
+            class="seg gender"
+            id="genderSeg"
+            role="radiogroup"
+            aria-labelledby="genderLabel"
+          >
+            <span class="seg-thumb"></span>
+            <button
+              class="seg-btn is-active"
+              type="button"
+              role="radio"
+              aria-checked="true"
+              data-gender="男"
+            >
+              男
+            </button>
+            <button
+              class="seg-btn"
+              type="button"
+              role="radio"
+              aria-checked="false"
+              data-gender="女"
+            >
+              女
+            </button>
+          </div>
+        </div>
+
+        <div class="f-field" id="fBirth">
+          <span class="f-label" id="birthLabel">出生年月日</span>
+          <button
+            class="f-input-wrap birth-btn"
+            id="birthBtn"
+            type="button"
+            aria-haspopup="dialog"
+            aria-labelledby="birthLabel birthText"
+          >
+            <i class="ti ti-calendar-event birth-ico"></i>
+            <span class="birth-text" id="birthText">請選擇出生日期</span>
+            <i class="ti ti-chevron-down birth-chev"></i>
+          </button>
+          <div class="f-error">
+            <i class="ti ti-alert-circle"></i>請選擇出生日期
+          </div>
+        </div>
+        <!-- 手機（選填）：規則與一體機讀卡頁相同（js/phone-field.js）；健保卡沒有手機資料，帶入時不動這一欄 -->
+        <div class="f-field" id="fPhone">
+          <label class="f-label" for="inPhone">手機<span class="f-opt">選填</span></label>
+          <div class="f-input-wrap">
+            <input
+              class="f-input"
+              id="inPhone"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="09xxxxxxxx"
+              enterkeyhint="done"
+            />
+          </div>
+          <div class="f-error">
+            <i class="ti ti-alert-circle"></i>請輸入 09 開頭的 10 碼手機號碼
+          </div>
+        </div>
+      </form>
+
+      <footer class="sheet-foot">
+        <button class="primary-btn" id="addSubmit" type="submit" form="addForm">
+          <span id="submitText">確認新增</span> <i class="ti ti-plus" id="submitIcon"></i>
+        </button>
+      </footer>
+    </section>
+
+    <!-- 出生日期選擇視窗 -->
+    <div class="mask picker-mask" id="pickerMask"></div>
+    <div
+      class="picker"
+      id="picker"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pickerTitle"
+      aria-hidden="true"
+    >
+      <div class="picker-head">
+        <h2 class="picker-title serif" id="pickerTitle">選擇出生日期</h2>
+        <button
+          class="picker-close"
+          id="pickerClose"
+          type="button"
+          aria-label="關閉"
+        >
+          <i class="ti ti-x"></i>
+        </button>
+      </div>
+      <div class="picker-preview" id="pickerPreview" aria-live="polite"></div>
+      <div class="wheels">
+        <div class="wheel-band"></div>
+        <div class="wheel" id="wheelY" aria-label="民國年"></div>
+        <div class="wheel" id="wheelM" aria-label="月"></div>
+        <div class="wheel" id="wheelD" aria-label="日"></div>
+      </div>
+      <div class="dlg-actions picker-actions">
+        <button class="dlg-btn secondary" id="pickerCancel" type="button">
+          取消
+        </button>
+        <button class="dlg-btn primary" id="pickerOk" type="button">
+          確定
+        </button>
+      </div>
+    </div>
+
+    <!-- 確認對話框 -->
+    <div class="mask dialog-mask" id="dlgMask"></div>
+    <div
+      class="dialog"
+      id="dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="dlgTitle"
+      aria-describedby="dlgDesc"
+      aria-hidden="true"
+    >
+      <div class="dlg-icon"><i class="ti" id="dlgIcon"></i></div>
+      <h2 class="dlg-title serif" id="dlgTitle"></h2>
+      <p class="dlg-desc" id="dlgDesc"></p>
+      <div class="dlg-actions">
+        <button class="dlg-btn secondary" id="dlgCancel" type="button"></button>
+        <button class="dlg-btn primary" id="dlgOk" type="button"></button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      /* =========================================================
+       * 設定區
+       * ========================================================= */
+      const CONFIG = {
+
+
+        // 受測人員（假資料）
+        // TODO：之後改成依 field 從 API 取得名單，例如 fetch(`/api/fields/${field.id}/subjects`)
+        // birth：西元 "YYYY-MM-DD"；code：現場新增的人為 null
+        // source："import" 後台匯入／"onsite" 現場新增；done：{ 測驗 id: 完成時間 }
+        subjects: [
+          {
+            id: "s001",
+            code: "A001",
+            name: "林淑芬",
+            birth: "1948-03-12",
+            gender: "女",
+            source: "import",
+            done: { sppb: "14:05" },
+          },
+          {
+            id: "s002",
+            code: "A002",
+            name: "王小明",
+            birth: "1954-07-21",
+            gender: "男",
+            source: "import",
+            done: {},
+          },
+          {
+            id: "s003",
+            code: "A003",
+            name: "陳美玉",
+            birth: "1945-01-30",
+            gender: "女",
+            source: "import",
+            done: { sppb: "13:52" },
+          },
+          {
+            id: "s004",
+            code: "A004",
+            name: "張志明",
+            birth: "1957-05-08",
+            gender: "男",
+            source: "import",
+            done: {},
+          },
+        ],
+      };
+
+      /* =========================================================
+       * 共用功能
+       * ========================================================= */
+      const $ = (sel) => document.querySelector(sel);
+      // 1 個 --u 實際是幾 px（iPad 13 吋直式 = 1）；拖曳關閉距離等 JS 裡的尺寸用它換算
+      function unitPx() {
+        let probe = document.getElementById("__unit");
+        if (!probe) {
+          probe = document.createElement("div");
+          probe.id = "__unit";
+          probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;width:calc(1000 * var(--u));height:0";
+          document.body.appendChild(probe);
+        }
+        return probe.offsetWidth / 1000;
+      }
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+
+      let toastTimer;
+      function showToast(msg) {
+        const el = $("#toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+      }
+
+      // 底部導覽：../js/nav.js（renderNav、setNavBadge、setUploadPending）
+
+      // 搜尋：不分大小寫，「臺」視同「台」，空白分隔的多個關鍵字都要符合
+      const norm = (s) => String(s).toLowerCase().replace(/臺/g, "台");
+      const termsOf = (q) => norm(q).split(/\s+/).filter(Boolean);
+      // 符合關鍵字的部分用 <mark> 標出（norm 不改變字數，位置可直接對應原文）
+      function highlight(text, terms) {
+        text = String(text);
+        if (!terms.length) return esc(text);
+        const n = norm(text);
+        const hit = new Array(text.length).fill(false);
+        terms.forEach((t) => {
+          for (let i = n.indexOf(t); i !== -1; i = n.indexOf(t, i + 1)) {
+            for (let k = i; k < i + t.length; k++) hit[k] = true;
+          }
+        });
+        let html = "";
+        for (let i = 0; i < text.length; ) {
+          let j = i;
+          while (j < text.length && hit[j] === hit[i]) j++;
+          const part = esc(text.slice(i, j));
+          html += hit[i] ? `<mark>${part}</mark>` : part;
+          i = j;
+        }
+        return html;
+      }
+
+      // 分段切換：移動滑塊到第 i 個
+      function setSeg(seg, i) {
+        seg.style.setProperty("--i", i);
+        [...seg.querySelectorAll(".seg-btn")].forEach((b, k) => {
+          b.classList.toggle("is-active", k === i);
+          b.setAttribute("aria-checked", k === i);
+        });
+      }
+
+      // 鍵盤彈出時：--vh 為可見高度、--kb 為被鍵盤蓋住的高度，讓面板與底部按鈕保持可見
+      (() => {
+        const vv = window.visualViewport;
+        if (!vv) return;
+        const sync = () => {
+          const root = document.documentElement.style;
+          root.setProperty("--vh", `${vv.height}px`);
+          root.setProperty(
+            "--kb",
+            `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px`,
+          );
+        };
+        vv.addEventListener("resize", sync);
+        vv.addEventListener("scroll", sync);
+        sync();
+      })();
+
+      // 黏在上方的搜尋列（受測者頁沒有日期小標，.day-head 的判斷用不到）：真的黏住（捲動後碰到頂端）才加 .is-stuck，顯示毛玻璃底
+      function updateStuck() {
+        const app = $("#app");
+        const bar = document.querySelector(".sticky");
+        if (!bar) return;
+        const top = app.getBoundingClientRect().top;
+        const stuck = app.scrollTop > 0 && !!bar.offsetParent && bar.getBoundingClientRect().top <= top + 0.5;
+        bar.classList.toggle("is-stuck", stuck);
+        const below = top + bar.offsetHeight + 0.5;
+        document.querySelectorAll(".day-head").forEach((h) => h.classList.toggle("is-stuck", stuck && h.getBoundingClientRect().top <= below));
+      }
+      $("#app").addEventListener("scroll", updateStuck, { passive: true });
+      addEventListener("resize", updateStuck);
+
+      // 年齡：依今天日期計算，未滿生日減 1；birth 為西元 "YYYY-MM-DD"
+      function ageFrom(iso) {
+        const [y, m, d] = iso.split("-").map(Number);
+        const now = new Date();
+        const beforeBirthday =
+          now.getMonth() + 1 < m ||
+          (now.getMonth() + 1 === m && now.getDate() < d);
+        return now.getFullYear() - y - (beforeBirthday ? 1 : 0);
+      }
+      const subjectAge = (s) => (s.birth ? ageFrom(s.birth) : s.age);
+
+      /* =========================================================
+       * sessionStorage（關閉分頁即清除；讀寫都包 try/catch）
+       * 行動版的 key 都是 kfm. 開頭，和一體機版（kf.*）分開；場域的 key 在 ../js/fields.js
+       * kfm.currentField  { id, date }：date 不是今天就當作沒有目前場域（與首頁相同）
+       * kfm.recentFields  [{ id, usedAt }]：最近使用，最新在前，最多 20 筆
+       * kfm.subjects.<fieldId>（與鑑測紀錄頁共用）
+       *   { added: [現場新增的人員], done: {...}, edits: { 人員 id: { name, gender, birth, updatedAt } } }
+       *   後台匯入的人被編輯 → 存在 edits；現場新增的人被編輯 → 直接更新 added 裡那一筆
+       * ========================================================= */
+
+      function readJSON(key, fallback) {
+        try {
+          const v = JSON.parse(sessionStorage.getItem(key));
+          return v ?? fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+      function writeJSON(key, val) {
+        try {
+          sessionStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {}
+      }
+      function todayStr() {
+        const d = new Date();
+        const p = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+      }
+
+
+      const subjectKey = (fieldId) => `kfm.subjects.${fieldId}`;
+      function loadLocal(fieldId) {
+        try {
+          const v = JSON.parse(sessionStorage.getItem(subjectKey(fieldId)));
+          const obj = (x) => (x && typeof x === "object" ? x : {});
+          return {
+            added: Array.isArray(v?.added) ? v.added : [],
+            done: obj(v?.done),
+            edits: obj(v?.edits),
+          };
+        } catch (e) {
+          return { added: [], done: {}, edits: {} };
+        }
+      }
+      function saveLocal(fieldId, data) {
+        try {
+          sessionStorage.setItem(subjectKey(fieldId), JSON.stringify(data));
+        } catch (e) {}
+      }
+
+      /* 這頁要管理的場域（只用來顯示，不改寫 kfm.currentField）：
+       * a. kfm.currentField 日期是今天 → 用它
+       * b. 否則用 kfm.recentFields 第一筆（最近使用，不論日期）
+       * c. 再否則 kfm.currentField 有值但不是今天 → 也用它
+       * d. 都沒有 → 沒有場域
+       * 不存在的場域 id（js/fields.js 找不到）視為沒有，繼續往下一條找 */
+      function resolveField() {
+        const today = KFFields.getCurrent();
+        if (today) return today; // a
+        const recent = KFFields.getRecent(); // 已排除不存在的 id
+        if (recent.length) return KFFields.byId(recent[0].id); // b
+        return KFFields.getCurrentAnyDay(); // c；沒有就是 null（d）
+      }
+
+      let field = resolveField();
+      let local = field ? loadLocal(field.id) : null;
+
+      // 姓名筆畫排序（繁體中文筆畫，由少到多）；筆畫相同時 Collator 會比下一個字
+      const strokeCollator = new Intl.Collator("zh-Hant-TW-u-co-stroke");
+      const byStroke = (a, b) => strokeCollator.compare(a.name, b.name);
+      // 名單：現場新增＋後台匯入（套用 edits 的修改），全部照姓名筆畫排序（不再照編號；新增的人也排進正確位置）
+      function allSubjects() {
+        if (!field) return [];
+        const onsite = [...local.added]
+          .reverse()
+          .map((s) => ({ ...s, source: "onsite" }));
+        const imported = CONFIG.subjects
+          .map((s) => {
+            const e = local.edits[s.id];
+            if (!e) return s;
+            return {
+              ...s,
+              name: e.name ?? s.name,
+              gender: e.gender ?? s.gender,
+              birth: e.birth ?? s.birth,
+              phone: e.phone ?? s.phone ?? "",
+              updatedAt: e.updatedAt,
+            };
+          });
+        return [...onsite, ...imported].sort(byStroke);
+      }
+
+      /* =========================================================
+       * 場域卡＋名單
+       * ========================================================= */
+      const list = $("#list");
+      const searchInput = $("#searchInput");
+      const searchClear = $("#searchClear");
+      const R = { query: "" };
+      // 最近 10 秒內新增或編輯的人閃一次；記住已閃過的時間戳，重新渲染不會重複閃
+      const FLASH_WINDOW = 10000;
+      const flashed = new Map();
+      const touchedAt = (s) =>
+        Math.max(Number(s.updatedAt) || 0, Number(s.createdAt) || 0);
+
+      // 有場域：顯示場域卡＋搜尋列＋名單；沒有場域：只顯示大卡片
+      function renderView() {
+        $("#noField").hidden = Boolean(field);
+        $("#fieldView").hidden = !field;
+        if (field) renderFieldCard();
+      }
+
+      function renderFieldCard() {
+        $("#fcName").textContent = field.name;
+        $("#fieldCard").setAttribute(
+          "aria-label",
+          `目前場域 ${field.name}，切換場域`,
+        );
+        // 手機：場域膠囊
+        $("#fpName").textContent = field.name;
+        $("#fieldPill").setAttribute("aria-label", `目前場域 ${field.name}，切換場域`);
+      }
+
+      // 從「沒有場域」變成「有場域」：大卡片淡出縮小後移除，場域卡、搜尋列、名單依序浮現
+      function enterFieldView() {
+        renderFieldCard();
+        renderList({ animate: false });
+        const card = $("#noField");
+        card.classList.remove("rise"); // 先拿掉進場動畫，淡出的過場才會生效
+        void card.offsetWidth;
+        card.classList.add("is-leaving");
+        setTimeout(() => {
+          card.hidden = true;
+          card.classList.remove("is-leaving");
+          $("#fieldView").hidden = false;
+          [
+            ["#fieldCard", 0],
+            ["#fieldPill", 0],
+            ["#searchRise", 0.06],
+            ["#listRise", 0.12],
+          ].forEach(([sel, d]) => {
+            const el = $(sel);
+            el.classList.remove("rise");
+            el.style.setProperty("--d", d);
+            void el.offsetWidth; // 重新觸發 .rise
+            el.classList.add("rise");
+          });
+        }, 300);
+      }
+
+      // 整列是一顆按鈕（點整列打開編輯）；讀屏唸「編輯 林淑芬」
+      // iPad：右邊「編輯」膠囊只是外觀（不能單獨聚焦）；手機：右邊改成鉛筆圖示（css/list-phone.css）
+      function rowHTML(s, terms) {
+        // 「78 歲 · 男」：不顯示編號（s.code 保留在資料裡；之後要顯示時改回
+        //   `${s.code ? `${highlight(s.code, terms)} · ` : ""}${subjectAge(s)} 歲 · ${esc(s.gender)}`，搜尋也要加回比對編號，見 renderList）
+        const meta = `${subjectAge(s)} 歲 · ${esc(s.gender)}`;
+        // 「現場新增」標籤已移除（資料的 source: "onsite" 保留）。之後要顯示時，.s-meta 內、.s-meta-text 後面加回
+        //   ${s.source === "onsite" ? '<span class="s-tag">現場新增</span>' : ""}
+        // 樣式 .s-tag 也要加回（見樣式區的註解），手機版尺寸見 css/list-phone.css
+        return `
+      <button class="srow" type="button" data-id="${esc(s.id)}" aria-label="編輯 ${esc(s.name)}">
+        <span class="avatar serif">${esc(s.name.slice(0, 1))}</span>
+        <span class="s-main">
+          <span class="s-name">${highlight(s.name, terms)}</span>
+          <span class="s-meta"><span class="s-meta-text">${meta}</span></span>
+        </span>
+        <span class="btn-edit"><i class="ti ti-pencil"></i>編輯</span>
+        <i class="ti ti-pencil row-pencil"></i>
+      </button>`;
+      }
+
+      function emptyHTML(icon, title, sub) {
+        return `
+      <div class="empty">
+        <i class="ti ${icon}"></i>
+        <div class="empty-title">${title}</div>
+        ${sub ? `<div class="empty-sub">${sub}</div>` : ""}
+      </div>`;
+      }
+
+      function renderList({ animate = true } = {}) {
+        if (!field) {
+          list.innerHTML = ""; // 沒有場域時名單區整個隱藏（見 renderView）
+        } else {
+          const terms = termsOf(R.query);
+          const all = allSubjects();
+          const matched = all.filter((s) => {
+            const text = norm(s.name); // 只比對姓名（之後要比對編號時改回 norm(`${s.name} ${s.code || ""}`)）
+            return terms.every((t) => text.includes(t));
+          });
+          $("#count").textContent = terms.length
+            ? `找到 ${matched.length} 位`
+            : `共 ${all.length} 位`;
+
+          if (!all.length) {
+            list.innerHTML = emptyHTML(
+              "ti-users",
+              "目前沒有受測人員",
+              "點右上角「新增人員」加入名單",
+            );
+          } else if (matched.length) {
+            list.innerHTML = `<div class="list-card">${matched.map((s) => rowHTML(s, terms)).join("")}</div>`;
+            const now = Date.now();
+            matched.forEach((s) => {
+              const t = touchedAt(s);
+              if (!t || now - t > FLASH_WINDOW || flashed.get(s.id) === t)
+                return;
+              flashed.set(s.id, t);
+              const row = list.querySelector(
+                `[data-id="${CSS.escape(s.id)}"]`,
+              );
+              row.classList.add("flash");
+              row.addEventListener(
+                "animationend",
+                () => row.classList.remove("flash"),
+                { once: true },
+              );
+            });
+          } else {
+            list.innerHTML = emptyHTML(
+              "ti-user-search",
+              "找不到符合的人員",
+              "試試其他姓名",
+            );
+          }
+        }
+
+        if (animate) {
+          list.classList.remove("is-updating");
+          void list.offsetWidth; // 重新觸發淡入
+          list.classList.add("is-updating");
+        }
+      }
+
+      function clearSearch() {
+        R.query = "";
+        searchInput.value = "";
+        searchClear.hidden = true;
+      }
+
+      // 新增或編輯後：捲到那一列
+      function revealRow(id) {
+        const row = list.querySelector(`[data-id="${CSS.escape(id)}"]`);
+        if (row)
+          setTimeout(
+            () => row.scrollIntoView({ block: "center", behavior: "smooth" }),
+            300,
+          );
+      }
+
+      /* =========================================================
+       * 切換場域：共用面板（js/field-sheet.js；場域資料 js/fields.js）
+       * 確認場域（或新增場域成功）→ 寫入目前場域與最近使用，切換到這個場域
+       * 自訂場域改名 → 場域卡即時顯示新名稱（不改變目前的選取）
+       * ========================================================= */
+      const fieldSheet = FieldSheet.create({
+        sheet: $("#fieldSheet"),
+        mask: $("#fieldMask"),
+        app: $("#app"),
+        bodyClasses: ["sheet-open", "field-open"],
+        title: "切換場域",
+        confirmLabel: "確認場域",
+        confirmIcon: "ti-check",
+        toast: showToast,
+        onConfirm(next) {
+          // 確認場域：照原本規則寫入 kfm.currentField 和 kfm.recentFields
+          KFFields.setCurrent(next.id);
+          // 與目前場域相同：直接關閉，不顯示 toast
+          if (field && next.id === field.id) return fieldSheet.close();
+
+          const wasEmpty = !field;
+          field = next;
+          local = loadLocal(field.id);
+          fieldSheet.close();
+          clearSearch();
+          if (wasEmpty) {
+            enterFieldView(); // 大卡片 → 場域卡、搜尋列、名單
+          } else {
+            renderFieldCard();
+            renderList();
+          }
+          showToast(`已切換至 ${field.name}`);
+        },
+        onRename(f) {
+          if (field && f.id === field.id) {
+            field = KFFields.byId(f.id);
+            renderFieldCard();
+          }
+        },
+      });
+      function openFieldSheet() {
+        fieldSheet.open({ sub: "選擇要管理的場域", selectedId: field ? field.id : null }); // 目前場域自動選取
+      }
+      function closeFieldSheet() {
+        fieldSheet.close();
+      }
+      function initFieldSheet() {
+        $("#fieldCard").addEventListener("click", openFieldSheet);
+        $("#fieldPill").addEventListener("click", openFieldSheet);
+      }
+
+      /* =========================================================
+       * 確認對話框：confirmDialog({...}) → Promise<boolean>
+       * 點遮罩或按 Esc 等同按次要按鈕
+       * ========================================================= */
+      const dialog = $("#dialog");
+      let dialogResolve = null;
+      function confirmDialog({ icon, title, desc, cancel, ok }) {
+        document.activeElement?.blur?.(); // 先收起鍵盤，避免對話框被蓋住
+        $("#dlgIcon").className = `ti ${icon}`;
+        $("#dlgTitle").textContent = title;
+        $("#dlgDesc").textContent = desc;
+        $("#dlgCancel").textContent = cancel;
+        $("#dlgOk").textContent = ok;
+        dialog.classList.add("is-open");
+        dialog.setAttribute("aria-hidden", "false");
+        $("#dlgMask").classList.add("is-open");
+        $("#dlgOk").focus({ preventScroll: true });
+        return new Promise((resolve) => (dialogResolve = resolve));
+      }
+      function closeDialog(result) {
+        if (!dialogResolve) return;
+        dialog.classList.remove("is-open");
+        dialog.setAttribute("aria-hidden", "true");
+        $("#dlgMask").classList.remove("is-open");
+        const resolve = dialogResolve;
+        dialogResolve = null;
+        resolve(result);
+      }
+      $("#dlgCancel").addEventListener("click", () => closeDialog(false));
+      $("#dlgMask").addEventListener("click", () => closeDialog(false));
+      $("#dlgOk").addEventListener("click", () => closeDialog(true));
+
+      /* =========================================================
+       * 新增／編輯人員：底部面板
+       * mode："add" 新增（性別預設「男」）／"edit" 編輯（帶入現有資料）
+       * ========================================================= */
+      const sheet = $("#sheet");
+      const form = $("#addForm");
+      const inName = $("#inName");
+      const inPhone = $("#inPhone");
+      const genderSeg = $("#genderSeg");
+      const DEFAULT_GENDER = "男";
+      // birth：西元 "YYYY-MM-DD"，未選擇為 null；orig：編輯前的資料（用來判斷有沒有修改）
+      const A = {
+        open: false,
+        mode: "add",
+        subject: null,
+        orig: null,
+        gender: DEFAULT_GENDER,
+        birth: null,
+        lastFocus: null,
+      };
+
+      // 新增：只看姓名、出生年月日、手機（性別有預設值，不算）；編輯：任何欄位和原本不同
+      function isDirty() {
+        const name = inName.value.trim();
+        const phone = KFPhone.digits(inPhone.value);
+        if (A.mode === "add") return Boolean(name || A.birth || phone);
+        return (
+          name !== A.orig.name ||
+          A.gender !== A.orig.gender ||
+          A.birth !== A.orig.birth ||
+          phone !== A.orig.phone
+        );
+      }
+
+      // 性別直接定位：暫時關掉滑塊與文字顏色的過場，避免看到滑動動畫
+      function setGenderInstant(g) {
+        A.gender = g;
+        const btns = [...genderSeg.querySelectorAll(".seg-btn")];
+        const animated = [genderSeg.querySelector(".seg-thumb"), ...btns];
+        animated.forEach((el) => (el.style.transition = "none"));
+        setSeg(
+          genderSeg,
+          Math.max(
+            0,
+            btns.findIndex((b) => b.dataset.gender === g),
+          ),
+        );
+        void genderSeg.offsetWidth; // 強制套用位置後再恢復過場
+        animated.forEach((el) => (el.style.transition = ""));
+      }
+
+      function openSheet(mode, subject = null) {
+        form.reset();
+        form
+          .querySelectorAll(".has-error")
+          .forEach((f) => f.classList.remove("has-error"));
+        A.mode = mode;
+        A.subject = subject;
+        const edit = mode === "edit";
+        cardFill.reset();
+        cardFill.show(!edit); // 編輯人員不顯示健保卡帶入
+
+        $("#sheetTitle").textContent = edit ? "編輯人員" : "新增人員";
+        $("#sheetSub").textContent = edit
+          ? field.name
+          : `加入 ${field.name} 的受測名單`;
+        $("#submitText").textContent = edit ? "儲存變更" : "確認新增";
+        $("#submitIcon").className = `ti ${edit ? "ti-check" : "ti-plus"}`;
+
+        if (edit) {
+          A.orig = {
+            name: subject.name,
+            gender: subject.gender,
+            birth: subject.birth || null,
+            phone: subject.phone || "", // 舊資料沒有 phone
+          };
+          inName.value = subject.name;
+          inPhone.value = A.orig.phone;
+          setGenderInstant(subject.gender);
+          A.birth = A.orig.birth;
+        } else {
+          A.orig = null;
+          setGenderInstant(DEFAULT_GENDER);
+          A.birth = null;
+        }
+        renderBirthField();
+
+        A.open = true;
+        A.lastFocus = document.activeElement;
+        sheet.style.transform = "";
+        sheet.classList.add("is-open");
+        sheet.setAttribute("aria-hidden", "false");
+        $("#sheetMask").classList.add("is-open");
+        document.body.classList.add("sheet-open");
+        $("#app").inert = true;
+        form.scrollTop = 0;
+        if (!edit) inName.focus({ preventScroll: true }); // 新增：自動聚焦姓名
+      }
+
+      function closeSheet() {
+        if (!A.open) return;
+        A.open = false;
+        cardFill.reset();
+        document.activeElement?.blur?.();
+        sheet.style.transform = "";
+        sheet.classList.remove("is-open");
+        sheet.setAttribute("aria-hidden", "true");
+        $("#sheetMask").classList.remove("is-open");
+        document.body.classList.remove("sheet-open");
+        $("#app").inert = false;
+      }
+
+      // ✕、遮罩、往下拖、Esc：有輸入或修改時先確認
+      async function requestCloseSheet() {
+        if (!A.open) return;
+        if (!isDirty()) return closeSheet();
+        const discard = await confirmDialog(
+          A.mode === "edit"
+            ? {
+                icon: "ti-alert-circle",
+                title: "要放棄變更嗎？",
+                desc: "修改的內容不會保存",
+                cancel: "繼續編輯",
+                ok: "放棄",
+              }
+            : {
+                icon: "ti-alert-circle",
+                title: "要放棄新增嗎？",
+                desc: "已輸入的資料不會保存",
+                cancel: "繼續填寫",
+                ok: "放棄",
+              },
+        );
+        if (discard) closeSheet();
+      }
+
+      // 新增「新增人員」：沒有目前場域時先打開場域面板
+      function onAddClick() {
+        if (!field) {
+          openFieldSheet();
+          showToast("請先選擇場域");
+          return;
+        }
+        openSheet("add");
+      }
+
+      function submitSheet(e) {
+        e.preventDefault();
+        const name = inName.value.trim();
+        const phone = KFPhone.digits(inPhone.value);
+        const errors = {
+          fName: !name,
+          fBirth: !A.birth,
+          fPhone: !KFPhone.ok(phone),
+        };
+        let first = null;
+        Object.entries(errors).forEach(([id, bad]) => {
+          $(`#${id}`).classList.toggle("has-error", bad);
+          if (bad && !first) first = id;
+        });
+        if (first) {
+          if (first === "fName") inName.focus({ preventScroll: true });
+          if (first === "fPhone") inPhone.focus({ preventScroll: true });
+          $(`#${first}`).scrollIntoView({
+            block: "nearest",
+            behavior: "smooth",
+          });
+          return;
+        }
+
+        // 寫入前重新讀取，避免覆蓋名單頁在這段時間寫入的資料
+        local = loadLocal(field.id);
+        const now = Date.now();
+
+        if (A.mode === "add") {
+          const subject = {
+            id: `onsite-${now}`,
+            code: null, // 現場新增沒有編號
+            name,
+            birth: A.birth,
+            gender: A.gender,
+            phone, // 純數字；沒填時為空字串
+            source: "onsite",
+            done: {},
+            createdAt: now,
+          };
+          local.added.push(subject);
+          saveLocal(field.id, local);
+          closeSheet();
+          clearSearch(); // 清除搜尋，新人員排在最上面
+          renderList();
+          revealRow(subject.id);
+          showToast(`已新增 ${name}`);
+          return;
+        }
+
+        // 編輯：沒有任何變動 → 直接關閉，不顯示 toast
+        if (!isDirty()) return closeSheet();
+        const { subject } = A;
+        const changes = { name, gender: A.gender, birth: A.birth, phone };
+        if (subject.source === "onsite") {
+          const rec = local.added.find((x) => x.id === subject.id);
+          if (rec) Object.assign(rec, changes, { updatedAt: now });
+        } else {
+          local.edits[subject.id] = { ...changes, updatedAt: now };
+        }
+        saveLocal(field.id, local);
+        closeSheet();
+        renderList();
+        revealRow(subject.id);
+        showToast(`已更新 ${name}`);
+      }
+
+      function pickGender(btn) {
+        A.gender = btn.dataset.gender;
+        setSeg(
+          genderSeg,
+          [...genderSeg.querySelectorAll(".seg-btn")].indexOf(btn),
+        );
+      }
+
+      /* ── 健保卡自動帶入（js/card-fill.js） ── */
+      const cardFill = CardFill.create({
+        sheet,
+        before: $("#fName"),
+        lock: [...form.querySelectorAll(".f-field"), sheet.querySelector(".sheet-foot")],
+        canInsert: () => A.open && A.mode === "add",
+        steps: [
+          {
+            flash: $("#fName .f-input-wrap"),
+            apply({ name }) {
+              if (!name) return;
+              inName.value = name;
+              $("#fName").classList.remove("has-error");
+            },
+          },
+          {
+            flash: genderSeg,
+            apply({ gender }) {
+              const btn = [...genderSeg.querySelectorAll(".seg-btn")].find((b) => b.dataset.gender === gender);
+              if (btn) pickGender(btn);
+            },
+          },
+          {
+            flash: $("#birthBtn"),
+            apply({ birth }) {
+              if (!birth) return;
+              // 滾輪打開時會定位到 A.birth
+              A.birth = toIso({ y: birth.rocYear, m: birth.month, d: birth.day });
+              renderBirthField();
+              $("#fBirth").classList.remove("has-error");
+            },
+          },
+        ],
+      });
+      // 讀卡機插卡時呼叫（TODO：串接真正讀卡機）：新增面板開啟時帶入資料，其他時候不動作；回傳是否有帶入
+      // data：{ name, gender: "男"|"女", birth: { rocYear, month, day } }
+      function onCardInserted(data) {
+        const ok = cardFill.insert(data);
+        if (ok && P.open) closePicker(false); // 正在選日期：關掉選擇視窗，以卡片資料為準
+        return ok;
+      }
+
+      function initSheet() {
+        $("#addBtn").addEventListener("click", onAddClick);
+        $("#sheetClose").addEventListener("click", requestCloseSheet);
+        $("#sheetMask").addEventListener("click", requestCloseSheet);
+        form.addEventListener("submit", submitSheet);
+
+        // 手機：只能輸入數字、最多 10 碼；重新輸入時錯誤立即消失
+        KFPhone.bind(inPhone, $("#fPhone"));
+
+        // 姓名：重新輸入時錯誤立即消失；Enter 收起鍵盤
+        inName.addEventListener("input", () =>
+          $("#fName").classList.remove("has-error"),
+        );
+        inName.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            inName.blur();
+          }
+        });
+
+        // 出生年月日：點擊打開滾輪選擇視窗
+        $("#birthBtn").addEventListener("click", openPicker);
+
+        genderSeg.addEventListener("click", (e) => {
+          const btn = e.target.closest(".seg-btn");
+          if (btn) pickGender(btn);
+        });
+
+        // 拖曳把手區：往下拖跟手移動，放開時超過 120px 關閉（有資料先確認），否則彈回
+        const grab = $("#sheetGrab");
+        let drag = null;
+        grab.addEventListener("pointerdown", (e) => {
+          if (!A.open || e.target.closest("button")) return;
+          drag = { y: e.clientY, dy: 0 };
+          grab.setPointerCapture(e.pointerId);
+          sheet.classList.add("is-dragging");
+        });
+        grab.addEventListener("pointermove", (e) => {
+          if (!drag) return;
+          drag.dy = Math.max(0, e.clientY - drag.y);
+          sheet.style.transform = `translateY(${drag.dy}px)`;
+        });
+        const endDrag = () => {
+          if (!drag) return;
+          const { dy } = drag;
+          drag = null;
+          sheet.classList.remove("is-dragging");
+          sheet.style.transform = "";
+          if (dy > 120 * unitPx()) requestCloseSheet();
+        };
+        grab.addEventListener("pointerup", endDrag);
+        grab.addEventListener("pointercancel", endDrag);
+      }
+
+      /* =========================================================
+       * 出生日期選擇視窗（民國年滾輪）
+       * 每欄選項值 = 索引 + 1（年：民國 1 年起；月：1 月起；日：1 日起）
+       * ========================================================= */
+      // 每個選項的實際高度（依 --wheel-item 縮放，視窗大小改變時也會跟著變）
+      // 用 CSS 計算出的精確小數高度（不受打開時縮放動畫影響），捲動位置才不會累積誤差
+      const itemH = () => {
+        const el = wheels.y.querySelector(".wheel-item");
+        return (el && parseFloat(getComputedStyle(el).height)) || 80;
+      };
+      const picker = $("#picker");
+      const wheels = { y: $("#wheelY"), m: $("#wheelM"), d: $("#wheelD") };
+      const UNITS = { y: "年", m: "月", d: "日" };
+      const P = { open: false, y: 40, m: 1, d: 1 };
+
+      const pad2 = (n) => String(n).padStart(2, "0");
+      function todayRoc() {
+        const t = new Date();
+        return {
+          y: t.getFullYear() - 1911,
+          m: t.getMonth() + 1,
+          d: t.getDate(),
+        };
+      }
+      const daysIn = (y, m) => new Date(y + 1911, m, 0).getDate(); // 閏年依西元年計算
+      // 不能選未來：今年最多到本月、本月最多到今天
+      const maxMonth = (y) => (y === todayRoc().y ? todayRoc().m : 12);
+      function maxDay(y, m) {
+        const t = todayRoc();
+        return y === t.y && m === t.m
+          ? Math.min(daysIn(y, m), t.d)
+          : daysIn(y, m);
+      }
+      const toIso = ({ y, m, d }) => `${y + 1911}-${pad2(m)}-${pad2(d)}`;
+      function isoToRoc(iso) {
+        const [Y, M, D] = iso.split("-").map(Number);
+        return { y: Y - 1911, m: M, d: D };
+      }
+      const birthHTML = (r) =>
+        `民國 ${r.y} 年 ${r.m} 月 ${r.d} 日 <em>· ${ageFrom(toIso(r))} 歲</em>`;
+
+      // 新增人員面板上的欄位
+      function renderBirthField() {
+        const btn = $("#birthBtn");
+        btn.classList.toggle("has-value", Boolean(A.birth));
+        $("#birthText").innerHTML = A.birth
+          ? birthHTML(isoToRoc(A.birth))
+          : "請選擇出生日期";
+      }
+
+      function fillWheel(key, count, maxAllowed) {
+        let html = '<div class="wheel-pad"></div>';
+        for (let v = 1; v <= count; v++) {
+          html += `<div class="wheel-item${v > maxAllowed ? " is-disabled" : ""}" data-v="${v}">${v} ${UNITS[key]}</div>`;
+        }
+        wheels[key].innerHTML = html + '<div class="wheel-pad"></div>';
+        wheels[key].dataset.count = count;
+      }
+      function centerValue(key) {
+        const w = wheels[key];
+        const i = Math.round(w.scrollTop / itemH());
+        return Math.max(1, Math.min(Number(w.dataset.count), i + 1));
+      }
+      function scrollToValue(key, v, smooth) {
+        wheels[key].scrollTo({
+          top: (v - 1) * itemH(),
+          behavior: smooth ? "smooth" : "auto",
+        });
+      }
+      // 依捲動位置即時標出中間的選項
+      function markCenter(key) {
+        const v = centerValue(key);
+        wheels[key].querySelectorAll(".wheel-item").forEach((el) => {
+          el.classList.toggle("is-center", Number(el.dataset.v) === v);
+        });
+      }
+      function setDisabled(key, maxAllowed) {
+        wheels[key].querySelectorAll(".wheel-item").forEach((el) => {
+          el.classList.toggle("is-disabled", Number(el.dataset.v) > maxAllowed);
+        });
+      }
+
+      // 即時預覽：滾動中也依目前中間的選項更新（超出範圍的先以可選的最大值顯示）
+      function updatePreview() {
+        const y = centerValue("y");
+        const m = Math.min(centerValue("m"), maxMonth(y));
+        const d = Math.min(centerValue("d"), maxDay(y, m));
+        $("#pickerPreview").innerHTML = birthHTML({ y, m, d });
+      }
+
+      // 年、月改變後：更新月份可選範圍、重建日數，必要時把月／日拉回可選的值
+      function applyConstraints(smooth) {
+        const mm = maxMonth(P.y);
+        setDisabled("m", mm);
+        if (P.m > mm) {
+          P.m = mm;
+          scrollToValue("m", P.m, smooth);
+        }
+        const days = daysIn(P.y, P.m);
+        const md = maxDay(P.y, P.m);
+        if (P.d > md) P.d = md; // 日數變少或超過今天：改成最後一個可選的日
+        if (Number(wheels.d.dataset.count) !== days) {
+          fillWheel("d", days, md);
+          scrollToValue("d", P.d, false);
+        } else {
+          setDisabled("d", md);
+          if (centerValue("d") !== P.d) scrollToValue("d", P.d, smooth);
+        }
+        Object.keys(wheels).forEach(markCenter);
+        updatePreview();
+      }
+
+      // 捲動停止後才確定該欄的值；捲到不能選的值時自動彈回
+      function commit(key) {
+        if (!P.open) return;
+        const v = centerValue(key);
+        if (key === "y") {
+          if (v === P.y) return;
+          P.y = v;
+          applyConstraints(true);
+        } else if (key === "m") {
+          const mm = maxMonth(P.y);
+          if (v > mm) scrollToValue("m", mm, true);
+          const next = Math.min(v, mm);
+          if (next === P.m) return markCenter("m");
+          P.m = next;
+          applyConstraints(true);
+        } else {
+          const md = maxDay(P.y, P.m);
+          if (v > md) scrollToValue("d", md, true);
+          P.d = Math.min(v, md);
+          updatePreview();
+        }
+      }
+
+      function openPicker() {
+        document.activeElement?.blur?.(); // 姓名欄正在輸入時先收起鍵盤
+        Object.assign(P, A.birth ? isoToRoc(A.birth) : { y: 40, m: 1, d: 1 });
+        P.open = true;
+        fillWheel("y", todayRoc().y, Infinity);
+        fillWheel("m", 12, maxMonth(P.y));
+        fillWheel("d", daysIn(P.y, P.m), maxDay(P.y, P.m));
+        picker.classList.add("is-open");
+        picker.setAttribute("aria-hidden", "false");
+        $("#pickerMask").classList.add("is-open");
+        // 打開時直接定位，不要有捲動動畫
+        Object.keys(wheels).forEach((key) => {
+          scrollToValue(key, P[key], false);
+          markCenter(key);
+        });
+        updatePreview();
+      }
+
+      function closePicker(apply) {
+        if (!P.open) return;
+        if (apply) {
+          A.birth = toIso(P);
+          renderBirthField();
+          $("#fBirth").classList.remove("has-error");
+        }
+        P.open = false;
+        picker.classList.remove("is-open");
+        picker.setAttribute("aria-hidden", "true");
+        $("#pickerMask").classList.remove("is-open");
+        $("#birthBtn").focus({ preventScroll: true });
+      }
+
+      function initPicker() {
+        $("#pickerClose").addEventListener("click", () => closePicker(false));
+        $("#pickerCancel").addEventListener("click", () => closePicker(false));
+        $("#pickerMask").addEventListener("click", () => closePicker(false));
+        $("#pickerOk").addEventListener("click", () => closePicker(true));
+
+        const hasScrollEnd = "onscrollend" in window;
+        Object.entries(wheels).forEach(([key, wheel]) => {
+          let raf;
+          let timer;
+          wheel.addEventListener("scroll", () => {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => {
+              markCenter(key);
+              updatePreview();
+            });
+            // 不支援 scrollend 時，用 120ms 防抖判斷捲動停止
+            if (!hasScrollEnd) {
+              clearTimeout(timer);
+              timer = setTimeout(() => commit(key), 120);
+            }
+          });
+          if (hasScrollEnd)
+            wheel.addEventListener("scrollend", () => commit(key));
+          // 點擊非中間的選項：平滑捲動到該選項
+          wheel.addEventListener("click", (e) => {
+            const item = e.target.closest(".wheel-item");
+            if (item && Number(item.dataset.v) !== centerValue(key)) {
+              scrollToValue(key, Number(item.dataset.v), true);
+            }
+          });
+        });
+      }
+
+      /* =========================================================
+       * 啟動
+       * ========================================================= */
+      function init() {
+        $("#hdrLang").outerHTML = LangPicker.buttonHTML("light", { iconOnly: true });
+        renderNav();
+        renderView();
+        renderList({ animate: false });
+        initFieldSheet();
+        initSheet();
+        initPicker();
+
+        // 沒有場域：大卡片的「選擇場域」打開場域面板
+        $("#nfBtn").addEventListener("click", openFieldSheet);
+
+        searchInput.addEventListener("input", () => {
+          R.query = searchInput.value;
+          searchClear.hidden = !R.query;
+          renderList();
+        });
+        searchClear.addEventListener("click", (e) => {
+          e.preventDefault();
+          searchInput.value = "";
+          searchInput.dispatchEvent(new Event("input"));
+          searchInput.focus({ preventScroll: true });
+        });
+
+        // 點整列（每列是 <button>，鍵盤 Enter／Space 也會觸發）：打開編輯面板
+        list.addEventListener("click", (e) => {
+          const row = e.target.closest(".srow");
+          if (!row) return;
+          const subject = allSubjects().find((s) => s.id === row.dataset.id);
+          if (subject) openSheet("edit", subject);
+        });
+
+        // Esc：對話框 → 日期選擇 → 人員面板 → 場域面板
+        document.addEventListener("keydown", (e) => {
+          if (e.key !== "Escape") return;
+          if (dialogResolve) closeDialog(false);
+          else if (P.open) closePicker(false);
+          else if (A.open) requestCloseSheet();
+          else fieldSheet.escape();
+        });
+      }
+      init();
+    </script>
+  </body>
+</html>
