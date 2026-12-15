@@ -1530,9 +1530,7 @@
       .who.is-kiosk {
         display: none;
       }
-      /* 只有三欄式手機用到（見下方 @media (max-width: 599px)）：說明條切換鈕、鏡頭下緣說明條、平衡小卡的「第 N 關」 */
-      .note-btn,
-      .cam-note,
+      /* 只有三欄式手機用到（見下方 @media (max-width: 599px)）：平衡小卡的「第 N 關」 */
       .bal-no {
         display: none;
       }
@@ -1969,8 +1967,8 @@
        * 三欄式在手機（data-style="columns"，寬度 < 600px）：保留左欄、鏡頭、右欄
        *   左右欄各 74 寬；鏡頭在中間，上下左右各留 12、圓角 20；鏡頭裡的疊加依鏡頭大小縮放（容器查詢單位，同直式）
        *   左欄：首頁鈕 → 受測者（頭像、直書姓名、年齡／性別兩行）→ 彈性空白 → 重新開始 → 開始測試 → 上一關
-       *   右欄：項目圖示 → 直書項目名稱 → 金色短線 → 起坐／行走：側面／正面（上下兩格）、示範動畫、「ⓘ 說明」；平衡：三關小卡直排 → 彈性空白 → 下一關
-       *   起坐、行走的說明（.sit-cap）移到鏡頭下緣的說明條；說明條顯示時，腳踝位置框、GOAL 帶往上讓（--note-h，見 fitNote）
+       *   右欄：項目圖示 → 直書項目名稱 → 金色短線 → 起坐／行走：側面／正面（上下兩格）、示範動畫；平衡：三關小卡直排 → 彈性空白 → 下一關
+       *   起坐、行走的說明文字（.sit-cap）不顯示（三欄式平板、直式照常顯示）
        * 平板（≥ 600px）的三欄式完全不受影響；選擇器前綴用 :where() 包住，權重和原本的規則相同
        * ========================================================= */
       @media (max-width: 599px) {
@@ -2009,14 +2007,6 @@
         }
         :where(html[data-style="columns"]) .goal-band {
           font-size: max(12px, calc(40 * var(--u)));
-          bottom: max(calc(100 * var(--u)), var(--note-h, 0px));
-        }
-        /* 說明條顯示時：腳踝位置框（和上方的文字）往上讓 */
-        :where(html[data-style="columns"]) .target {
-          bottom: max(calc(140 * var(--u)), calc(var(--note-h, 0px) + 6px));
-        }
-        :where(html[data-style="columns"]) .target-label {
-          bottom: calc(max(calc(140 * var(--u)), calc(var(--note-h, 0px) + 6px)) + calc(120 * var(--u)));
         }
 
         /* 左欄：首頁鈕、受測者 */
@@ -2152,7 +2142,7 @@
           margin-top: 8px;
         }
 
-        /* 右欄：起坐、行走（側面／正面上下兩格 → 示範動畫 64 × 74 → 「ⓘ 說明」） */
+        /* 右欄：起坐、行走（側面／正面上下兩格 → 示範動畫 64 × 74） */
         :where(html[data-style="columns"]) .sit-demo {
           flex: none;
           margin: 14px 0 0;
@@ -2199,65 +2189,9 @@
           width: calc(100% - 10px);
           height: calc(100% - 10px);
         }
-        /* 右欄的說明文字不顯示，改成鏡頭下緣的說明條（左右離鏡頭邊 8、離鏡頭底 8；預設顯示，「ⓘ 說明」切換） */
+        /* 右欄的說明文字不顯示（三欄式平板、直式照常顯示） */
         :where(html[data-style="columns"]) .sit-cap {
           display: none;
-        }
-        :where(html[data-style="columns"]) .stage[data-item="chair"] .cam-note,
-        :where(html[data-style="columns"]) .stage[data-item="walk"] .cam-note {
-          display: block;
-          position: absolute;
-          left: 8px;
-          right: 8px;
-          bottom: 8px;
-          margin: 0;
-          padding: 6px 10px;
-          border-radius: 12px;
-          background: color-mix(in srgb, var(--card) 92%, transparent);
-          font-size: 12.5px;
-          line-height: 1.4;
-          color: var(--ink);
-          text-align: center;
-          text-wrap: balance;
-          pointer-events: none;
-          z-index: 8; /* 在行走的金角框（7）上面 */
-        }
-        :where(html[data-style="columns"]) .stage.is-note-off .cam-note {
-          display: none;
-        }
-        :where(html[data-style="columns"]) .stage[data-item="chair"] .note-btn,
-        :where(html[data-style="columns"]) .stage[data-item="walk"] .note-btn {
-          position: relative;
-          display: inline-flex;
-          align-items: center;
-          gap: 3px;
-          height: 28px;
-          margin-top: 8px;
-          padding: 0 9px;
-          border: 1px solid var(--line);
-          border-radius: 999px;
-          background: var(--card);
-          font-size: 11.5px;
-          font-weight: 700;
-          color: var(--forest);
-          white-space: nowrap;
-        }
-        :where(html[data-style="columns"]) .note-btn .ti {
-          font-size: 13px;
-        }
-        :where(html[data-style="columns"]) .note-btn[aria-pressed="false"] {
-          color: var(--muted);
-          background: transparent;
-        }
-        /* 點擊範圍延伸到 44 高 */
-        :where(html[data-style="columns"]) .note-btn::after {
-          content: "";
-          position: absolute;
-          inset: -8px -4px;
-        }
-        :where(html[data-style="columns"]) .note-btn:focus-visible {
-          outline: 3px solid var(--brass);
-          outline-offset: 2px;
         }
 
         /* 右欄：平衡三關小卡直排（寬 64；「第 N 關」10、站姿名稱 12；三種狀態樣式照舊） */
@@ -2368,8 +2302,6 @@
         </div>
         <!-- 行走：終點 GOAL 帶（鏡頭畫面底部的紅色漸層） -->
         <div class="goal-band" aria-hidden="true" lang="en">GOAL&nbsp;<span lang="zh-Hant">終點位置</span></div>
-        <!-- 三欄式手機（< 600px）才顯示：鏡頭下緣的說明條（起坐、行走；文字取自右欄的 .sit-cap，renderItem 設定；「ⓘ 說明」切換）；讀屏不重複念 -->
-        <p class="cam-note" id="camNote" aria-hidden="true"></p>
         <!-- 行走：按開始測試後的倒數遮罩（3 → 2 → 1） -->
         <div class="walk-cd" id="walkCd" hidden>
           <div class="walk-cd-num" id="walkCdNum" aria-hidden="true"></div>
@@ -2438,7 +2370,7 @@
             <button type="button" role="radio" data-view="front" aria-checked="false" tabindex="-1">正面</button>
           </div>
           <div class="sf-stage" id="sitStage"></div>
-          <!-- 說明：三欄式平板在動畫下方；直式在說明卡；三欄式手機移到鏡頭下緣的說明條（「ⓘ 說明」切換） -->
+          <!-- 說明：三欄式平板在動畫下方；直式在說明卡；三欄式手機不顯示 -->
           <p class="sit-cap" id="sitCap" aria-hidden="true">雙手交叉搭肩，連續起坐 5 次</p>
         </div>
         <!-- 行走示範動畫：SPPB 步行、行走測驗（含一體機）顯示（js/walk-figure.js）；上方切換側面／正面，兩張 SVG 疊在 #walkStage -->
@@ -2450,10 +2382,6 @@
           <div class="sf-stage wf-stage" id="walkStage"></div>
           <p class="sit-cap" id="walkCap" aria-hidden="true">以平常的速度，從起點走到終點</p>
         </div>
-        <!-- 三欄式手機（< 600px）、起坐和行走才顯示：切換鏡頭下緣的說明條（預設顯示）；其他樣式 display: none -->
-        <button class="note-btn" id="noteBtn" type="button" aria-pressed="true" aria-label="顯示說明">
-          <i class="ti ti-info-circle" aria-hidden="true"></i><span aria-hidden="true">說明</span>
-        </button>
 
         <div class="act next">
           <button class="round next-btn" id="nextBtn" type="button" aria-label="下一關">
@@ -2756,13 +2684,10 @@
         $("#camIcon").className = `ti cam-icon ${it.icon}`;
         $("#camIcon").style.setProperty("--icon-dx", `${it.iconOffsetX || 0}px`); // 只調整鏡頭中央的大圖示
         $("#targetLabel").textContent = it.guide;
-        // 三欄式手機的鏡頭下緣說明條：沿用右欄示範動畫下方的說明文字
-        $("#camNote").textContent = it.id === "chair" ? $("#sitCap").textContent : it.id === "walk" ? $("#walkCap").textContent : "";
         $("#stage").dataset.item = it.id; // 手機版說明卡依項目排版（起坐、行走：示範動畫＋說明；平衡：說明＋三關小卡）
         applyItemView(it); // 起坐、平衡的遮罩與小卡（會一併更新上一關／下一關）
         updateNav();
         renderSteps();
-        fitNote();
       }
       // 手機版關卡進度：前面的項目＝已完成（打勾）、目前＝黃銅圓點、後面＝未開始（細框）；一體機、平板不顯示（CSS）
       function renderSteps() {
@@ -2864,7 +2789,7 @@
           // 連按兩次（上一次的淡出還沒結束就又切換）：上一次的淡出被取消（AbortError），交給新的這一次更新畫面
         });
       }
-      const swapTargets = () => [$("#itemHead"), $("#camIcon"), $("#targetLabel"), $("#walkStart"), $("#camOv"), $("#balStages"), $("#sitDemo"), $("#walkDemo"), $("#camNote")];
+      const swapTargets = () => [$("#itemHead"), $("#camIcon"), $("#targetLabel"), $("#walkStart"), $("#camOv"), $("#balStages"), $("#sitDemo"), $("#walkDemo")];
 
       // 上一關
       function prev() {
@@ -3331,25 +3256,11 @@
         let fs = parseFloat(getComputedStyle(b).fontSize);
         while (b.scrollWidth > b.clientWidth + 1 && fs > 16) b.style.fontSize = (fs = Math.max(16, fs - 1)) + "px";
       }
-      /* ===== 三欄式手機：鏡頭下緣的說明條（#camNote，起坐、行走） =====
-       * 「ⓘ 說明」切換顯示／隱藏（預設顯示；這次測驗中記住，換項目不重設）
-       * 說明條的高度（含離鏡頭底的 8）寫進 --note-h：鏡頭裡的腳踝位置框、GOAL 帶往上讓，不被蓋住；說明條沒顯示時 --note-h = 0 */
-      function fitNote() {
-        const n = $("#camNote");
-        $("#stage").style.setProperty("--note-h", n.offsetParent ? `${n.offsetHeight + 8}px` : "0px");
-      }
-      function toggleNote() {
-        const on = $("#stage").classList.toggle("is-note-off");
-        $("#noteBtn").setAttribute("aria-pressed", String(!on));
-        $("#noteBtn").setAttribute("aria-label", on ? "顯示說明" : "隱藏說明");
-        fitNote();
-      }
-      // 版面改變（視窗大小、測驗畫面樣式）：重新量平衡小卡、平衡遮罩、完成彈窗按鈕、說明條
+      // 版面改變（視窗大小、測驗畫面樣式）：重新量平衡小卡、平衡遮罩、完成彈窗按鈕
       function refit() {
         fitStages();
         fitBalance();
         fitFinSubmit();
-        fitNote();
       }
       // 測驗畫面樣式：其他分頁（設定頁）改了 kf.assessStyle 時跟著換；網址有 preview-style（設定頁預覽）時不換
       function applyStyle() {
@@ -3615,13 +3526,10 @@
         $("#prevBtn").addEventListener("click", prev);
         addEventListener("resize", fitStages); // 平衡小卡：右側欄高度不夠時縮小
         addEventListener("resize", fitBalance); // 平衡遮罩：放不下時縮小腳位圖、秒數
-        addEventListener("resize", fitNote); // 說明條換行時高度會變
-        $("#noteBtn").addEventListener("click", toggleNote);
         // 其他分頁改了測驗畫面樣式
         addEventListener("storage", (e) => {
           if (e.key === "kf.assessStyle" || e.key === null) applyStyle();
         });
-        document.fonts?.ready.then(fitNote);
         initFinish();
         document.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && dialogResolve) closeDialog(false);
