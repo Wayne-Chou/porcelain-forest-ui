@@ -27,7 +27,7 @@
     <script src="../js/wheel.js"></script>
     <script src="../js/lang-picker.js"></script>
     <script src="../js/app-i18n.js"></script>
-    <!-- 長按 Logo 的待機確認視窗：與設定頁共用 -->
+    <!-- 確認視窗（與設定頁共用）：長按 Logo 的待機、專家模式前的安全提醒 -->
     <link rel="stylesheet" href="../css/confirm-dialog.css" />
     <script src="../js/confirm-dialog.js"></script>
     <script>
@@ -205,9 +205,11 @@
       html:not(:lang(zh)) .clock {
         font-size: max(18px, calc(24 * var(--u)));
       }
-      /* 專家模式：膠囊按鈕，點一下直接前往 home.html */
+      /* 專家模式：膠囊按鈕，點一下先跳出「安全提醒」（js/confirm-dialog.js 的 expertUnlock），按確認後前往 home.html */
       .expert {
         flex: none;
+        font-family: inherit;
+        cursor: pointer;
         display: inline-flex;
         align-items: center;
         gap: calc(8 * var(--u));
@@ -1106,10 +1108,10 @@
         </div>
         <span class="clock" id="clock"></span>
         <div class="actions">
-          <!-- 專家模式：直接前往專家首頁 -->
-          <a class="expert" href="home.html"
+          <!-- 專家模式：先跳出「安全提醒」，按確認後前往專家首頁 -->
+          <button class="expert" id="expertBtn" type="button" aria-haspopup="dialog"
             ><i class="ti ti-user-cog" aria-hidden="true"></i
-            ><span data-i18n="kiosk.expert">專家模式</span></a
+            ><span data-i18n="kiosk.expert">專家模式</span></button
           >
           <!-- 語系選擇（js/lang-picker.js，僅圖示）：固定在最右邊 -->
           <span id="langBtn"></span>
@@ -1565,6 +1567,16 @@
           if (DEMO_MODE) openStandbyDialog();
         });
       }
+
+      /* ===== 專家模式：安全提醒視窗（js/confirm-dialog.js 的 expertUnlock）=====
+       * 密碼輸入框只是畫面，不驗證、不保存：按確認或在輸入框按 Enter 都直接前往 home.html（進去後照原本的規則跳出「聲明」）
+       * 取消、點遮罩、Esc：關閉視窗留在這頁（輸入框由 confirm-dialog 清空） */
+      $("#expertBtn").addEventListener("click", (e) => {
+        ConfirmDialog.open("expertUnlock", {
+          trigger: e.currentTarget,
+          onConfirm: () => (location.href = "home.html"),
+        });
+      });
 
       /* ===== 進入待機：確認視窗（js/confirm-dialog.js 共用的待機視窗），按「確定」後進入全黑待機 ===== */
       function openStandbyDialog() {

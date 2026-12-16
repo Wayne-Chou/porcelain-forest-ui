@@ -123,10 +123,20 @@ try {
 
       /* 專家模式「聲明」（js/expert-notice.js，用 js/confirm-dialog.js 顯示）；{co} = 公司名稱，三語都不翻譯 */
       "notice.title": "聲明",
-      "notice.p1": "感謝您使用由{co}研發的 AI 動態骨架鑑測 APP。為了提供精準的鑑測服務，本 APP 會請您同意蒐集特定個人資料及錄影，僅作為分析判讀之用。",
-      "notice.p2": "除非獲得您的同意，本公司不會將您的個人資料提供給任何第三方。您有權要求查詢、更正或刪除您的個人資料。",
+      "notice.p1": "感謝您使用由{co}研發的AI動態骨架鑑測APP。為了提供精準的鑑測服務，本APP會請您同意蒐集特定個人資料及錄影，僅作為分析判讀之用。",
+      "notice.p2": "除非獲得您的同意，本公司不會將您的個人資料提供給任何第三方。您有權要求本公司提供、更正或刪除您的個人資料。",
+      "notice.p3": "本APP遵守歐盟一般資料保護規範(GDPR)有關個人資料處理原則。如有任何問題，歡迎聯繫我們的資料保護主管(DPO)。",
+      "notice.p4": "本服務條款適用中華民國法律，爭議以台灣台北地方法院為第一審管轄法院。",
       "notice.agree": "同意",
       "notice.decline": "不同意",
+      /* 一體機首頁「專家模式」前的「安全提醒」（js/confirm-dialog.js 的 expertUnlock）：只是畫面，不驗證密碼 */
+      "unlock.title": "安全提醒",
+      "unlock.body": "為確保測驗安全，測驗期間請務必有人陪同。請洽工作人員協助解鎖。",
+      "unlock.label": "解鎖密碼",
+      "unlock.placeholder": "請輸入密碼",
+      "unlock.ok": "確認",
+      "unlock.show": "顯示密碼",
+      "unlock.hide": "隱藏密碼",
 
       /* 測驗完成彈窗（assess.html） */
       "finish.title": "完成檢測",
@@ -330,9 +340,18 @@ try {
       /* 專家模式「聲明」 */
       "notice.title": "声明",
       "notice.p1": "{co}が開発した AI 動態骨格測定アプリをご利用いただき、ありがとうございます。正確な測定サービスを提供するため、本アプリでは特定の個人情報の収集および録画へのご同意をお願いしております。これらは分析・判定の目的にのみ使用されます。",
-      "notice.p2": "ご本人の同意がない限り、当社がお客様の個人情報を第三者に提供することはありません。お客様には、ご自身の個人情報の照会、訂正、削除を求める権利があります。",
+      "notice.p2": "ご本人の同意がない限り、当社がお客様の個人情報を第三者に提供することはありません。お客様は、当社に対してご自身の個人情報の開示、訂正、削除を求めることができます。",
+      "notice.p3": "本アプリは、個人情報の取り扱いについて、EU一般データ保護規則（GDPR）の原則に準拠しています。ご不明な点がございましたら、当社のデータ保護責任者（DPO）までお問い合わせください。",
+      "notice.p4": "本サービス規約には中華民国（台湾）の法律が適用され、紛争については台湾台北地方裁判所を第一審の管轄裁判所とします。",
       "notice.agree": "同意する",
       "notice.decline": "同意しない",
+      "unlock.title": "安全のお知らせ",
+      "unlock.body": "安全に測定を行うため、測定中は必ず付き添いの方が同伴してください。スタッフにロック解除をご依頼ください。",
+      "unlock.label": "ロック解除パスワード",
+      "unlock.placeholder": "パスワードを入力",
+      "unlock.ok": "確認",
+      "unlock.show": "パスワードを表示",
+      "unlock.hide": "パスワードを隠す",
 
       /* 測驗完成彈窗（assess.html） */
       "finish.title": "検査完了",
@@ -535,9 +554,18 @@ try {
       /* 專家模式「聲明」 */
       "notice.title": "Notice",
       "notice.p1": "Thank you for using the AI Motion Skeleton Assessment app developed by {co}. To provide accurate assessments, this app asks for your consent to collect certain personal data and record video, which are used only for analysis and interpretation.",
-      "notice.p2": "We will not provide your personal data to any third party without your consent. You have the right to request access to, correction of, or deletion of your personal data.",
+      "notice.p2": "We will not provide your personal data to any third party without your consent. You have the right to ask us to provide, correct, or delete your personal data.",
+      "notice.p3": "This app follows the personal data processing principles of the EU General Data Protection Regulation (GDPR). If you have any questions, please contact our Data Protection Officer (DPO).",
+      "notice.p4": "These terms of service are governed by the laws of the Republic of China (Taiwan), and the Taiwan Taipei District Court shall be the court of first instance for any disputes.",
       "notice.agree": "Agree",
       "notice.decline": "Decline",
+      "unlock.title": "Safety reminder",
+      "unlock.body": "For safety, someone must accompany you during the assessment. Please ask a staff member to unlock it.",
+      "unlock.label": "Unlock password",
+      "unlock.placeholder": "Enter password",
+      "unlock.ok": "Confirm",
+      "unlock.show": "Show password",
+      "unlock.hide": "Hide password",
 
       /* 測驗完成彈窗（assess.html） */
       "finish.title": "Test Complete",

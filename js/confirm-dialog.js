@@ -1,15 +1,17 @@
 /* =========================================================
- * 共用確認視窗：設定頁的待機／關機、一體機歡迎頁長按 Logo 的待機、專家模式的「聲明」（樣式在 css/confirm-dialog.css）
- * 文字跟著語系（js/app-i18n.js 的 dev.*、notice.*，需在本檔之前載入；沒有載入時用中文）
+ * 共用確認視窗：設定頁的待機／關機、一體機歡迎頁長按 Logo 的待機、專家模式的「聲明」、一體機進專家模式前的「安全提醒」（樣式在 css/confirm-dialog.css）
+ * 文字跟著語系（js/app-i18n.js 的 dev.*、notice.*、unlock.*，需在本檔之前載入；沒有載入時用中文）
  *
- *   ConfirmDialog.open("sleep" | "shutdown" | "expertNotice", { trigger, onConfirm, onCancel })
+ *   ConfirmDialog.open("sleep" | "shutdown" | "expertNotice" | "expertUnlock", { trigger, onConfirm, onCancel })
  *     trigger：關閉後焦點回到這個元素（沒有傳就用打開時的焦點）
  *     onConfirm：按確定（右邊按鈕）時，關閉視窗後呼叫
  *     onCancel：按取消（左邊按鈕）、點遮罩、Esc 關閉時，關閉視窗後呼叫
  *   ConfirmDialog.close()   關閉（等同取消）
  *   ConfirmDialog.isOpen
  *
- * 打開時焦點在左邊按鈕，Tab 只在視窗內循環；打開期間背後頁面設為 inert 且不能捲動
+ * 打開時焦點在左邊按鈕（有輸入框時在輸入框），Tab 只在視窗內循環；打開期間背後頁面設為 inert 且不能捲動
+ * 輸入框（選填，preset.input = { type, label, placeholder, reveal }）：在說明下方；按 Enter 等同按確定；
+ *   打開、關閉時都清空，值不會傳出去（目前只有安全提醒用，不驗證）；reveal：右側顯示／隱藏密碼的眼睛按鈕
  * dismissible: false 的視窗（聲明）：點遮罩、Esc 都不會關閉，一定要選一個按鈕
  * 說明可以是一段或多段（body 為陣列），也可以沒有（body: null，例如關機）；內容超過畫面高度時說明區在視窗內捲動，按鈕固定在底部
  * ========================================================= */
@@ -43,13 +45,34 @@
       eyebrow: null,
       title: ["notice.title", "聲明"],
       body: [
-        ["notice.p1", "感謝您使用由{co}研發的 AI 動態骨架鑑測 APP。為了提供精準的鑑測服務，本 APP 會請您同意蒐集特定個人資料及錄影，僅作為分析判讀之用。"],
-        ["notice.p2", "除非獲得您的同意，本公司不會將您的個人資料提供給任何第三方。您有權要求查詢、更正或刪除您的個人資料。"],
+        ["notice.p1", "感謝您使用由{co}研發的AI動態骨架鑑測APP。為了提供精準的鑑測服務，本APP會請您同意蒐集特定個人資料及錄影，僅作為分析判讀之用。"],
+        ["notice.p2", "除非獲得您的同意，本公司不會將您的個人資料提供給任何第三方。您有權要求本公司提供、更正或刪除您的個人資料。"],
+        ["notice.p3", "本APP遵守歐盟一般資料保護規範(GDPR)有關個人資料處理原則。如有任何問題，歡迎聯繫我們的資料保護主管(DPO)。"],
+        ["notice.p4", "本服務條款適用中華民國法律，爭議以台灣台北地方法院為第一審管轄法院。"],
       ],
       hint: null,
       cancel: ["notice.decline", "不同意"],
       ok: ["notice.agree", "同意"],
       dismissible: false,
+    },
+    // 一體機首頁「專家模式」前的「安全提醒」（pages/kiosk.html）：密碼輸入框只是畫面，不驗證、不保存
+    expertUnlock: {
+      tone: "notice",
+      icon: "ti-shield-lock",
+      okIcon: "ti-check",
+      eyebrow: null,
+      title: ["unlock.title", "安全提醒"],
+      body: [["unlock.body", "為確保測驗安全，測驗期間請務必有人陪同。請洽工作人員協助解鎖。"]],
+      hint: null,
+      input: {
+        type: "password",
+        label: ["unlock.label", "解鎖密碼"],
+        placeholder: ["unlock.placeholder", "請輸入密碼"],
+        reveal: { show: ["unlock.show", "顯示密碼"], hide: ["unlock.hide", "隱藏密碼"] },
+      },
+      cancel: ["dev.cancel", "取消"],
+      ok: ["unlock.ok", "確認"],
+      dismissible: true,
     },
   };
 
@@ -78,6 +101,13 @@
             </div>
           </div>
           <div class="cd-body" id="cdBody"></div>
+          <div class="cd-field" hidden>
+            <label class="cd-label" for="cdInput"></label>
+            <div class="cd-input-wrap">
+              <input class="cd-input" id="cdInput" autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <button class="cd-eye" type="button" aria-pressed="false" hidden><i class="ti ti-eye" aria-hidden="true"></i></button>
+            </div>
+          </div>
           <div class="cd-hint" hidden>
             <span class="cd-hint-icon" aria-hidden="true"><i class="ti ti-hand-finger"></i></span>
             <div>
@@ -94,6 +124,19 @@
     document.body.append(root);
     $(".cd-cancel").addEventListener("click", () => close(false));
     $(".cd-ok").addEventListener("click", () => close(true));
+    // 輸入框按 Enter：等同按確定（選字中的 Enter 不算）
+    $(".cd-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        close(true);
+      }
+    });
+    // 眼睛按鈕：切換顯示／隱藏密碼，焦點回到輸入框
+    $(".cd-eye").addEventListener("click", () => {
+      const input = $(".cd-input");
+      setReveal(input.type === "password");
+      input.focus({ preventScroll: true });
+    });
     root.addEventListener("click", (e) => {
       if (e.target === root && cur?.preset.dismissible !== false) close(false);
     });
@@ -109,7 +152,7 @@
         } else if (e.key === "Tab") {
           // 說明區需要捲動時也可以聚焦（用方向鍵捲動）
           const body = $(".cd-body");
-          const f = [...(body.tabIndex === 0 ? [body] : []), ...root.querySelectorAll("button")];
+          const f = [...(body.tabIndex === 0 ? [body] : []), ...[...root.querySelectorAll("input, button")].filter((el) => !el.closest("[hidden]"))];
           const i = f.indexOf(document.activeElement);
           e.preventDefault();
           // 焦點不在可聚焦的元素上（例如在卡片本身）：Tab 到第一個、Shift+Tab 到最後一個
@@ -163,6 +206,16 @@
       bodyEl.replaceChildren();
       card.removeAttribute("aria-describedby");
     }
+    // 輸入框（選填）：標籤、提示文字、眼睛按鈕的讀屏文字（值不動，切換語系時保留已輸入的字）
+    const field = $(".cd-field");
+    const input = $(".cd-input");
+    field.hidden = !p.input;
+    if (p.input) {
+      $(".cd-label").textContent = tr(...p.input.label);
+      input.placeholder = p.input.placeholder ? tr(...p.input.placeholder) : "";
+      $(".cd-eye").hidden = !p.input.reveal;
+      updateEye();
+    }
     const hint = $(".cd-hint");
     hint.hidden = !p.hint;
     if (p.hint) {
@@ -173,6 +226,27 @@
     $(".cd-ok span").textContent = tr(...(p.ok || ["dev.ok", "確定"]));
     updateScroll();
   }
+  // 眼睛按鈕：show = true 顯示密碼（type 改成 text）
+  function setReveal(show) {
+    $(".cd-input").type = show ? "text" : cur?.preset.input?.type || "text";
+    updateEye();
+  }
+  function updateEye() {
+    const r = cur?.preset.input?.reveal;
+    if (!r) return;
+    const shown = $(".cd-input").type === "text";
+    const eye = $(".cd-eye");
+    eye.setAttribute("aria-pressed", String(shown));
+    eye.setAttribute("aria-label", tr(...(shown ? r.hide : r.show)));
+    eye.querySelector(".ti").className = "ti " + (shown ? "ti-eye-off" : "ti-eye");
+  }
+  // 清空輸入框並回到預設類型（密碼不保存）
+  function resetInput() {
+    const input = $(".cd-input");
+    input.value = "";
+    input.type = cur?.preset.input?.type || "text";
+  }
+
   // 說明區需要捲動時才可以聚焦
   function updateScroll() {
     const body = $(".cd-body");
@@ -191,14 +265,18 @@
     root.setAttribute("aria-hidden", "false");
     void root.offsetWidth; // 讓淡入／放大動畫從頭開始
     root.classList.add("is-open");
+    resetInput();
     render();
     $(".cd-body").scrollTop = 0;
-    $(".cd-cancel").focus({ preventScroll: true, focusVisible: lastKey });
+    // 有輸入框：焦點放在輸入框；沒有：放在左邊按鈕
+    if (preset.input) $(".cd-input").focus({ preventScroll: true });
+    else $(".cd-cancel").focus({ preventScroll: true, focusVisible: lastKey });
   }
 
   function close(confirmed = false) {
     if (!cur) return;
     const { trigger, onConfirm, onCancel } = cur;
+    resetInput(); // 不論確定或取消都清空，密碼不保存也不傳出去
     cur = null;
     root.classList.remove("is-open");
     root.setAttribute("aria-hidden", "true");

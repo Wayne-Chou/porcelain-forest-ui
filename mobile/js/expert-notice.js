@@ -3,14 +3,14 @@
  * 第一次進首頁時（這次還沒同意過）跳出，用共用確認視窗 mobile/js/confirm-dialog.js
  *   需要先載入 js/app-i18n.js（文字 notice.*）、js/confirm-dialog.js（＋css/confirm-dialog.css、css/app-i18n.css）
  *
- * sessionStorage「kfm.expertNotice」：{ agreedAt: ISO 時間, version: "V1.0" }（與一體機版的 kf.expertNotice 分開）
+ * sessionStorage「kfm.expertNotice」：{ agreedAt: ISO 時間, version: "V1.1" }（與一體機版的 kf.expertNotice 分開）
  *   同意：寫入，留在目前頁面；之後切換頁面不再跳
  *   不同意：回到行動版登入頁（login.html），並清掉這次登入的暫存資料（目前登入頁沒有存任何資料，見 clearLogin）
  *   改了聲明內容要重新詢問：調高 VERSION
  * ========================================================= */
 (function () {
   const KEY = "kfm.expertNotice";
-  const VERSION = "V1.0";
+  const VERSION = "V1.1";
 
   function agreed() {
     try {

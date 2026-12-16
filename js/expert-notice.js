@@ -3,7 +3,7 @@
  * 載入的頁面：home、roster、report、subjects、settings、assess、result、result-gait
  *   需要先載入 js/app-i18n.js（文字 notice.*）、js/confirm-dialog.js（＋css/confirm-dialog.css、css/app-i18n.css）
  *
- * sessionStorage「kf.expertNotice」：{ agreedAt: ISO 時間, version: "V1.0" }
+ * sessionStorage「kf.expertNotice」：{ agreedAt: ISO 時間, version: "V1.1" }
  *   同意：寫入，留在目前頁面；之後在專家模式裡切換頁面不再跳
  *   不同意：回到一體機歡迎頁（kiosk.html）
  *   kiosk.html 載入時清掉（按首頁鍵、閒置自動返回、從結果頁回一體機），下次進專家模式重新詢問
@@ -13,7 +13,7 @@
  * ========================================================= */
 (function () {
   const KEY = "kf.expertNotice";
-  const VERSION = "V1.0";
+  const VERSION = "V1.1";
   const KIOSK_URL = "kiosk.html";
 
   const params = new URLSearchParams(location.search);
