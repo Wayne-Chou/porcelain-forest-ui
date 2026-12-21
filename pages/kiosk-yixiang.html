@@ -1,0 +1,1750 @@
+<!doctype html>
+<html lang="zh-TW" data-app-i18n>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="../img/logo.png" />
+    <link rel="apple-touch-icon" href="../img/logo.png" />
+    <title data-i18n="kiosk.docTitle.yixiang">建豐健康科技 - 一體機歡迎頁（一祥）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css"
+    />
+    <!-- 語系選擇（共用滾輪＋彈窗）、多語系 -->
+    <link rel="stylesheet" href="../css/wheel.css" />
+    <link rel="stylesheet" href="../css/lang-picker.css" />
+    <link rel="stylesheet" href="../css/app-i18n.css" />
+    <script src="../js/wheel.js"></script>
+    <!-- 記住這個歡迎頁（sessionStorage kf.kioskHome），其他頁回首頁時回到這裡 -->
+    <script src="../js/kiosk-home.js" data-kiosk-home></script>
+    <script src="../js/lang-picker.js"></script>
+    <script src="../js/app-i18n.js"></script>
+    <!-- 確認視窗（與設定頁共用）：長按 Logo 的待機、專家模式前的安全提醒 -->
+    <link rel="stylesheet" href="../css/confirm-dialog.css" />
+    <script src="../js/confirm-dialog.js"></script>
+    <script>
+      // 回到一體機（首頁鍵、閒置自動返回、從結果頁回來）：清掉專家模式「聲明」的同意紀錄（js/expert-notice.js），下次進專家模式重新詢問
+      (function () {
+        const drop = () => {
+          try {
+            sessionStorage.removeItem("kf.expertNotice");
+          } catch (e) {}
+        };
+        drop();
+        addEventListener("pageshow", (e) => e.persisted && drop());
+      })();
+    </script>
+    <style>
+      /* =========================================================
+       * 瓷白森林 Porcelain Forest — 一體機歡迎頁・一祥（直式平板專用，基準 1032 × 1376）
+       * 由 pages/kiosk.html 複製：只換頂部列左側的品牌區塊（一祥 logo，見「合作夥伴 logo」），其他內容、版面、功能都相同
+       * 整頁固定一個畫面高度、不可捲動；輪播區吸收剩餘高度
+       * 底部兩個入口（訪客模式、插入健保卡）固定在畫面底部
+       * ========================================================= */
+      :root {
+        --bg: #ece7df; /* 暖瓷白：頁面底色 */
+        --card: #f7f4ee; /* 卡片底色 */
+        --line: #d9cfbe; /* 邊框 */
+        --line-soft: #c7bba6;
+        --forest: #1f3b33; /* 森林綠：主色 */
+        --brass: #b08d57; /* 黃銅：重點色 */
+        --brass-light: #d6b67f;
+        --brass-text: #8f6e3c; /* 淺底上的黃銅文字 */
+        --ink: #1a2420;
+        --muted: #6f6656;
+        --on-forest: #f6f1e8;
+
+        --font-sans: "Noto Sans TC", "PingFang TC", -apple-system, sans-serif;
+        --font-serif: "Noto Serif TC", "Songti TC", serif;
+        /* 縮放單位：1032 × 1376 時 1 --u = 1px；依「寬度」與「高度 × 0.75」中較小者等比縮放 */
+        --u: calc(min(100vw, 100dvh * 0.75) / 1032);
+        --pad: calc(56 * var(--u)); /* 左右外距 */
+
+        /* 底部入口區 */
+        --ic-w: calc(470 * var(--u)); /* 插入健保卡指示卡：寬 */
+        --ic-h: calc(340 * var(--u)); /* 插入健保卡指示卡：高 */
+        --dock-gap: calc(72 * var(--u)); /* 訪客卡與指示卡之間的間距 */
+
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+        /* 語系選擇（css/lang-picker.css）：與首頁相同 */
+        --lp-u: max(1px, calc(2 * var(--u)));
+        --lp-dialog-w: min(max(calc(640 * var(--u)), 320px), calc(100vw - 40px));
+        --lp-dialog-r: max(20px, calc(40 * var(--u)));
+        --lp-h: calc(76 * var(--u)); /* 語系圓鈕：與「專家模式」同高 */
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-weight: 500;
+        -webkit-font-smoothing: antialiased;
+        /* 一體機：防止長按選字與系統選單 */
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        overscroll-behavior: none;
+      }
+      img {
+        -webkit-user-drag: none;
+        user-select: none;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        border: none;
+        background: none;
+        padding: 0;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--brass);
+        outline-offset: 4px;
+      }
+      .serif {
+        font-family: var(--font-serif);
+        font-weight: 600;
+      }
+
+      /* ===== 版面：一個畫面高度 =====
+       * 底部預留指示卡高度＋間距（兩張入口卡固定在畫面底部，不隨內容捲動）
+       */
+      .kiosk {
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        padding: calc(env(safe-area-inset-top) + 32 * var(--u)) var(--pad)
+          calc(var(--ic-h) + 28 * var(--u));
+        overflow: hidden;
+      }
+
+      /* ===== 1. 頂部列 ===== */
+      /* 左：Logo＋公司名稱；中：日期時間（在兩側之間置中）；右：專家模式＋語系圓鈕（最右） */
+      .topbar {
+        flex: none;
+        display: flex;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: calc(20 * var(--u));
+        flex: none;
+      }
+      .logo {
+        flex: none;
+        width: calc(88 * var(--u));
+        height: calc(88 * var(--u));
+        display: grid;
+        place-items: center;
+        background: var(--card);
+        border: max(1px, calc(2 * var(--u))) solid var(--line);
+        border-radius: calc(24 * var(--u));
+        overflow: hidden;
+        touch-action: none;
+        transition: transform 0.25s var(--ease-out);
+      }
+      .logo img {
+        width: 78%;
+        height: 78%;
+        object-fit: contain;
+        pointer-events: none;
+      }
+      /* 按住 Logo：輕微縮小 */
+      .logo.is-pressing {
+        transform: scale(0.92);
+      }
+      .brand-name {
+        font-size: max(18px, calc(36 * var(--u)));
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+      .actions {
+        flex: none;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: calc(16 * var(--u));
+      }
+      .clock {
+        flex: 1 1 0;
+        min-width: 0;
+        text-align: center;
+        white-space: nowrap;
+        font-size: max(18px, calc(28 * var(--u)));
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      /* 日文、英文的「專家模式」較長：日期縮小、左邊收緊，與兩側至少留 16px */
+      html:not(:lang(zh)) .brand {
+        gap: calc(12 * var(--u));
+      }
+      html:not(:lang(zh)) .clock {
+        font-size: max(18px, calc(24 * var(--u)));
+      }
+      /* 專家模式：膠囊按鈕，點一下先跳出「安全提醒」（js/confirm-dialog.js 的 expertUnlock），按確認後前往 home.html */
+      .expert {
+        flex: none;
+        font-family: inherit;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: calc(8 * var(--u));
+        height: max(44px, calc(76 * var(--u)));
+        padding: 0 calc(24 * var(--u));
+        border-radius: 999px;
+        border: 2px solid #c7bba6;
+        background: #f7f4ee;
+        color: var(--forest);
+        font-size: max(18px, calc(28 * var(--u)));
+        font-weight: 700;
+        text-decoration: none;
+        transition: transform 0.2s var(--ease-out);
+      }
+      .expert .ti {
+        font-size: max(22px, calc(38 * var(--u)));
+      }
+      .expert:active {
+        transform: scale(0.96);
+      }
+      html:not(:lang(zh)) .expert {
+        font-size: max(18px, calc(25 * var(--u)));
+      }
+
+
+      /* ===== 合作夥伴 logo（只用在合作夥伴歡迎頁）=====
+       * 不要卡片底色、外框、圓角：透明背景直接放在頁面背景上
+       * 圖檔四周有透明留白，用 CSS 抵銷（不改圖檔）：外框 = 實際圖案的大小（overflow: hidden），
+       * 裡面的 img 依「圖高 ÷ 圖案高」放大，再用負 margin 把圖案的左上角對齊外框
+       *   --logo-h：看得到的圖案高度（88 單位；擠的時候縮小，最小約 56 單位）
+       *   --img-h ÷ --vis-h：圖高 ÷ 圖案高；--vis-w ÷ --vis-h：圖案寬高比；--x0、--y0：圖案左上角在圖檔裡的位置（像素）
+       * 換圖時：改 .logo--yixiang 的六個數字（圖檔尺寸、圖案範圍） */
+      .logo--wide {
+        --logo-h: calc(88 * var(--u));
+        width: calc(var(--logo-h) * var(--vis-w) / var(--vis-h));
+        height: var(--logo-h);
+        display: block;
+        background: none;
+        border: none;
+        border-radius: 0;
+        overflow: hidden;
+      }
+      .logo--wide img {
+        display: block;
+        width: auto;
+        max-width: none;
+        height: calc(var(--logo-h) * var(--img-h) / var(--vis-h));
+        margin-left: calc(var(--logo-h) * var(--x0) / var(--vis-h) * -1);
+        margin-top: calc(var(--logo-h) * var(--y0) / var(--vis-h) * -1);
+        object-fit: fill;
+      }
+      /* 一祥：圖檔 4961×1419；實際圖案 x 79～4884、y 121～1298（寬 4806、高 1178）
+       * 上下左右留白都很少：圖高是圖案高的 1.205 倍，圖案寬高比約 4.08：1 */
+      .logo--yixiang {
+        --img-w: 4961;
+        --img-h: 1419;
+        --x0: 79;
+        --y0: 121;
+        --vis-w: 4806;
+        --vis-h: 1178;
+      }
+      /* 一祥 logo 很寬（約 4.08：1），擠的時候先縮小 logo（最小約 56 單位）：
+       *   1032 寬時 88 單位的 logo 寬 359：中文與日期、專家模式各留約 19px；日文、英文的「專家模式」較長 → 80 單位（寬 326），各留 25px 以上 */
+      html:not(:lang(zh)) .logo--wide {
+        --logo-h: calc(80 * var(--u));
+      }
+      /* 手機寬（< 600px）：日期、按鈕字級有最小值，logo 縮到最小、日期縮字也放不下（kiosk.html 本身的日期在這個寬度也被專家模式蓋住）
+       * → 不顯示日期；logo 72 單位（390 寬時高 27px、寬 111px），與專家模式至少留 16px */
+      @media (max-width: 599px) {
+        .clock {
+          visibility: hidden;
+        }
+        .logo--wide,
+        html:not(:lang(zh)) .logo--wide {
+          --logo-h: calc(72 * var(--u));
+        }
+      }
+
+      /* 實心圖示：tabler-icons-filled 的樣式表和一般版共用 .ti 與同名 class，不能整份載入；
+       * 只載入字型檔，自訂需要的一個（ti-arrow-big-right-filled） */
+      @font-face {
+        font-family: "tabler-icons-filled";
+        font-style: normal;
+        font-weight: 400;
+        font-display: block;
+        src: url("https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.52.0/dist/fonts/tabler-icons-filled.rest.woff2")
+          format("woff2");
+      }
+      .ti.ti-arrow-big-right-filled::before {
+        font-family: "tabler-icons-filled" !important;
+      }
+      .ti-arrow-big-right-filled::before {
+        content: "\f6cc";
+      }
+
+      /* ===== 跑馬燈（頂部列正下方，左右延伸到螢幕邊緣） ===== */
+      .marquee {
+        flex: none;
+        position: relative;
+        margin: calc(24 * var(--u)) calc(-1 * var(--pad)) 0;
+        height: calc(84 * var(--u));
+        background: var(--forest);
+        border-top: calc(2 * var(--u)) solid var(--brass);
+        border-bottom: calc(2 * var(--u)) solid var(--brass);
+        color: var(--brass-light);
+        overflow: hidden;
+        font-size: max(18px, calc(34 * var(--u)));
+        font-weight: 700;
+        letter-spacing: 0.3em;
+      }
+      .mq-track {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        display: flex;
+        width: max-content;
+        animation: mq var(--mq-dur, 20s) linear infinite;
+      }
+      .mq-group {
+        display: flex;
+        align-items: center;
+        flex: none;
+      }
+      .mq-item {
+        display: inline-flex;
+        align-items: center;
+        white-space: nowrap;
+        line-height: 1;
+      }
+      .mq-item::after {
+        content: "";
+        width: calc(10 * var(--u));
+        height: calc(10 * var(--u));
+        margin: 0 calc(64 * var(--u)) 0 calc(64 * var(--u) - 0.3em);
+        border-radius: 50%;
+        background: var(--brass);
+      }
+      @keyframes mq {
+        to {
+          transform: translateX(-50%);
+        }
+      }
+      .mq-static {
+        display: none;
+        position: absolute;
+        inset: 0;
+        align-items: center;
+        justify-content: center;
+        padding-left: 0.3em; /* 抵銷字距造成的偏右 */
+        white-space: nowrap;
+      }
+
+      /* ===== 2. 標題 ===== */
+      .title {
+        flex: none;
+        margin: calc(24 * var(--u)) 0 0;
+        font-size: calc(96 * var(--u));
+        line-height: 1.15;
+        color: var(--forest);
+        letter-spacing: 0.02em;
+      }
+      /* ===== 3. 輪播區塊，吸收剩餘高度 ===== */
+      .carousel {
+        flex: 1 1 0;
+        min-height: 0;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        margin-top: calc(28 * var(--u));
+        background: var(--card);
+        border: calc(3 * var(--u)) solid var(--brass);
+        border-radius: calc(40 * var(--u));
+        box-shadow: 0 calc(24 * var(--u)) calc(48 * var(--u))
+          calc(-24 * var(--u)) rgba(31, 59, 51, 0.35);
+        overflow: hidden;
+      }
+      /* 進度條＋標籤：純顯示（不可點擊），每頁 12 秒自動填滿、自動換頁 */
+      .cs-tabs {
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: calc(18 * var(--u));
+        padding: calc(14 * var(--u)) calc(36 * var(--u)) 0;
+      }
+      .cs-tab {
+        display: flex;
+        flex-direction: column;
+        gap: calc(8 * var(--u));
+        min-height: max(44px, calc(58 * var(--u)));
+        padding-top: calc(6 * var(--u));
+        text-align: left;
+        color: #9a8f7c;
+        transition: color 0.3s;
+      }
+      .cs-tab.is-current {
+        color: var(--forest);
+      }
+      .cs-bar {
+        display: block;
+        height: calc(8 * var(--u));
+        border-radius: 999px;
+        background: #ece4d6;
+        overflow: hidden;
+      }
+      .cs-fill {
+        display: block;
+        height: 100%;
+        background: var(--forest);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+      .cs-label {
+        font-size: max(18px, calc(24 * var(--u)));
+        font-weight: 700;
+        line-height: 1.3;
+        white-space: nowrap;
+      }
+      /* 換頁：舊頁往左淡出、新頁從右淡入（.7 秒） */
+      .cs-view {
+        flex: 1 1 0;
+        min-height: 0;
+        position: relative;
+      }
+      .cs-slide {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateX(8%);
+        transition:
+          opacity 0.7s var(--ease-out),
+          transform 0.7s var(--ease-out),
+          visibility 0s 0.7s;
+      }
+      .cs-slide.is-active {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        transition:
+          opacity 0.7s var(--ease-out),
+          transform 0.7s var(--ease-out),
+          visibility 0s;
+      }
+      .cs-slide.is-out {
+        transform: translateX(-8%);
+      }
+      .cs-h {
+        flex: none;
+        margin: 0;
+        padding: calc(14 * var(--u)) calc(36 * var(--u)) 0;
+        font-family: var(--font-serif);
+        font-weight: 600;
+        font-size: max(20px, calc(48 * var(--u)));
+        line-height: 1.2;
+        color: var(--forest);
+      }
+
+      /* 第 1 頁：使用步驟（三步驟在標題以下的空間垂直置中，進入時由左到右依序淡入上浮） */
+      .use .cs-h {
+        font-size: calc(52 * var(--u));
+      }
+      .use-steps {
+        flex: 1 1 0;
+        min-height: 0;
+        margin: 0;
+        padding: 0 calc(36 * var(--u));
+        list-style: none;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr auto 1fr;
+        align-content: center;
+        align-items: start;
+      }
+      .use-step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: calc(16 * var(--u));
+      }
+      .use-circle {
+        position: relative;
+        width: calc(200 * var(--u));
+        height: calc(200 * var(--u));
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--card);
+        border: calc(5 * var(--u)) solid var(--brass);
+        color: var(--forest);
+        font-size: calc(104 * var(--u));
+      }
+      .use-num {
+        position: absolute;
+        left: calc(-24 * var(--u));
+        top: calc(-24 * var(--u));
+        width: calc(84 * var(--u));
+        height: calc(84 * var(--u));
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--forest);
+        box-shadow: 0 0 0 calc(6 * var(--u)) var(--card);
+        color: var(--brass-light);
+        font-family: var(--font-serif);
+        font-weight: 600;
+        font-size: calc(46 * var(--u));
+        line-height: 1;
+      }
+      .use-label {
+        font-size: calc(40 * var(--u));
+        font-weight: 700;
+        line-height: 1.3;
+        white-space: nowrap;
+      }
+      /* 與圓的垂直中心對齊（圓高 200、箭頭 86 → 往下 57） */
+      .use-arrow {
+        display: flex;
+        margin-top: calc(57 * var(--u));
+        color: #b08d57;
+        font-size: calc(86 * var(--u));
+        line-height: 1;
+      }
+      .is-play .use-step,
+      .is-play .use-arrow {
+        animation: use-in 0.6s calc(0.2s + var(--i) * 0.2s) var(--ease-out) both;
+      }
+      @keyframes use-in {
+        from {
+          opacity: 0;
+          transform: translateY(calc(28 * var(--u)));
+        }
+      }
+      /* 第 2 頁：標題＋步道當成一組垂直置中（第 3 頁原本就垂直置中） */
+      .how {
+        justify-content: center;
+      }
+      .how .walk {
+        flex: 0 1 auto;
+      }
+      .how .walk svg {
+        height: auto;
+        max-height: 100%;
+        aspect-ratio: 800 / 260;
+      }
+
+      /* 第 2 頁：檢測怎麼做（每趟約 5 秒） */
+      .walk {
+        flex: 1 1 0;
+        min-height: 0;
+        padding: calc(8 * var(--u)) calc(36 * var(--u)) calc(20 * var(--u));
+      }
+      .walk svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .walk text {
+        font-family: var(--font-sans);
+        font-weight: 700;
+        font-size: 32px;
+      }
+      .wk-man {
+        transform: translateX(190px);
+      }
+      .wk-leg,
+      .wk-arm {
+        transform-box: view-box;
+        transform-origin: 0 0;
+      }
+      .wk-done {
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      .is-play .wk-man {
+        animation: wk-move 5s linear infinite;
+      }
+      .is-play .wk-leg.wk-a,
+      .is-play .wk-arm.wk-b {
+        animation: wk-swing 5s linear infinite;
+      }
+      .is-play .wk-leg.wk-b,
+      .is-play .wk-arm.wk-a {
+        animation: wk-swing-r 5s linear infinite;
+      }
+      .is-play .wk-done {
+        animation: wk-done 5s var(--ease-out) infinite;
+      }
+      @keyframes wk-move {
+        0%,
+        8% {
+          transform: translateX(190px);
+        }
+        78%,
+        100% {
+          transform: translateX(650px);
+        }
+      }
+      @keyframes wk-swing {
+        0%,
+        8%,
+        78%,
+        100% {
+          transform: rotate(0deg);
+        }
+        11.5%,
+        25.5%,
+        39.5%,
+        53.5%,
+        67.5% {
+          transform: rotate(24deg);
+        }
+        18.5%,
+        32.5%,
+        46.5%,
+        60.5%,
+        74.5% {
+          transform: rotate(-24deg);
+        }
+      }
+      @keyframes wk-swing-r {
+        0%,
+        8%,
+        78%,
+        100% {
+          transform: rotate(0deg);
+        }
+        11.5%,
+        25.5%,
+        39.5%,
+        53.5%,
+        67.5% {
+          transform: rotate(-24deg);
+        }
+        18.5%,
+        32.5%,
+        46.5%,
+        60.5%,
+        74.5% {
+          transform: rotate(24deg);
+        }
+      }
+      @keyframes wk-done {
+        0%,
+        79% {
+          opacity: 0;
+          transform: scale(0.4);
+        }
+        85% {
+          opacity: 1;
+          transform: scale(1.12);
+        }
+        89%,
+        95% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(1);
+        }
+      }
+
+      /* 第 3 頁：報告搶先看 */
+      .rp {
+        flex: 1 1 0;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: calc(330 * var(--u)) minmax(0, 1fr);
+        gap: calc(44 * var(--u));
+        align-items: center;
+        padding: calc(10 * var(--u)) calc(36 * var(--u)) calc(24 * var(--u))
+          calc(52 * var(--u));
+      }
+      .rp-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: calc(30 * var(--u)) calc(26 * var(--u)) calc(28 * var(--u));
+        border-radius: calc(28 * var(--u));
+        background: #f6f1e8;
+        border: calc(2 * var(--u)) solid var(--line);
+        box-shadow: 0 calc(18 * var(--u)) calc(36 * var(--u))
+          calc(-18 * var(--u)) rgba(31, 59, 51, 0.4);
+        transform: rotate(-4deg);
+      }
+      .rp-tag {
+        position: absolute;
+        top: calc(-14 * var(--u));
+        right: calc(20 * var(--u));
+        padding: calc(4 * var(--u)) calc(18 * var(--u));
+        border-radius: 999px;
+        background: var(--brass);
+        color: #fff;
+        font-size: max(18px, calc(22 * var(--u)));
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .rp-label {
+        align-self: flex-start;
+        font-size: max(18px, calc(24 * var(--u)));
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .rp-gauge {
+        display: block;
+        width: 100%;
+        margin-top: calc(14 * var(--u));
+      }
+      .rp-needle {
+        transform-box: view-box;
+        transform-origin: 100px 100px;
+        transform: rotate(-54deg);
+      }
+      .is-play .rp-needle {
+        animation: rp-needle 4s var(--ease-out) infinite;
+      }
+      @keyframes rp-needle {
+        0%,
+        8% {
+          transform: rotate(-90deg);
+        }
+        45%,
+        80% {
+          transform: rotate(-54deg);
+        }
+        100% {
+          transform: rotate(-90deg);
+        }
+      }
+      .rp-level {
+        margin-top: calc(6 * var(--u));
+        font-size: max(18px, calc(34 * var(--u)));
+        font-weight: 700;
+        color: #3f6212;
+      }
+      .rp-h {
+        padding: 0;
+        font-size: max(20px, calc(44 * var(--u)));
+      }
+      .rp-list {
+        margin: calc(26 * var(--u)) 0 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: calc(18 * var(--u));
+      }
+      .rp-list li {
+        display: flex;
+        align-items: center;
+        gap: calc(14 * var(--u));
+        font-size: max(18px, calc(30 * var(--u)));
+        font-weight: 700;
+        line-height: 1.35;
+      }
+      .rp-list .ti {
+        flex: none;
+        color: var(--brass);
+        font-size: calc(42 * var(--u));
+      }
+
+      /* ===== 6. 底部兩個入口（固定在畫面底部） ===== */
+      .dock {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: var(--ic-h);
+        pointer-events: none;
+      }
+      .dock > * {
+        pointer-events: auto;
+      }
+      /* 訪客模式：與指示卡垂直置中對齊 */
+      .guest {
+        position: absolute;
+        left: var(--pad);
+        right: calc(var(--ic-w) + var(--dock-gap));
+        top: 50%;
+        height: calc(228 * var(--u));
+        margin-top: calc(-114 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(18 * var(--u));
+        padding: 0 calc(28 * var(--u)) 0 calc(20 * var(--u));
+        border-radius: calc(40 * var(--u));
+        border: calc(3 * var(--u)) solid var(--brass);
+        background: linear-gradient(
+          135deg,
+          #2e5649 0%,
+          var(--forest) 55%,
+          #172d27 100%
+        );
+        color: var(--on-forest);
+        text-align: left;
+        text-decoration: none;
+        -webkit-user-drag: none;
+        box-shadow: 0 calc(20 * var(--u)) calc(40 * var(--u))
+          calc(-20 * var(--u)) rgba(31, 59, 51, 0.55);
+        animation: breathe 3.2s ease-in-out infinite;
+        overflow: hidden;
+      }
+      .guest:active {
+        animation-play-state: paused;
+      }
+      @keyframes breathe {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.03);
+        }
+      }
+      .guest-icon {
+        flex: none;
+        color: var(--brass-light);
+        font-size: calc(84 * var(--u));
+        line-height: 1;
+      }
+      .guest-text {
+        display: flex;
+        flex-direction: column;
+        gap: calc(6 * var(--u));
+        min-width: 0;
+      }
+      .guest-title {
+        font-size: calc(52 * var(--u));
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+      .guest-sub {
+        font-size: max(18px, calc(26 * var(--u)));
+        line-height: 1.35;
+        white-space: nowrap;
+        color: rgba(246, 241, 232, 0.82);
+      }
+      /* 右下角手指點按示範 */
+      .tap {
+        position: absolute;
+        right: calc(14 * var(--u));
+        bottom: calc(10 * var(--u));
+        width: calc(64 * var(--u));
+        height: calc(64 * var(--u));
+        pointer-events: none;
+      }
+      .tap-ring {
+        position: absolute;
+        left: calc(6 * var(--u));
+        top: calc(-2 * var(--u));
+        width: calc(28 * var(--u));
+        height: calc(28 * var(--u));
+        border-radius: 50%;
+        border: calc(3 * var(--u)) solid var(--brass-light);
+        opacity: 0;
+        animation: tap-ring 2.4s ease-out infinite;
+      }
+      .tap .ti {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        color: var(--on-forest);
+        font-size: calc(56 * var(--u));
+        line-height: 1;
+        transform-origin: 30% 10%;
+        animation: tap-finger 2.4s var(--ease-out) infinite;
+      }
+      @keyframes tap-finger {
+        0%,
+        100% {
+          transform: translate(calc(10 * var(--u)), calc(10 * var(--u)));
+        }
+        30% {
+          transform: translate(0, 0);
+        }
+        38% {
+          transform: translate(0, 0) scale(0.88);
+        }
+        50% {
+          transform: translate(0, 0);
+        }
+      }
+      @keyframes tap-ring {
+        0%,
+        34% {
+          opacity: 0;
+          transform: scale(0.4);
+        }
+        40% {
+          opacity: 1;
+        }
+        75%,
+        100% {
+          opacity: 0;
+          transform: scale(1.8);
+        }
+      }
+
+      /* 插入健保卡：貼齊右下角（右、下不留外距），只有左上角是大圓角，對齊機器下方的讀卡機
+       * 上白下綠：上段說明（吸收剩餘高度）＋下段深綠箭頭帶（緊貼螢幕底邊）
+       * 不是按鈕；點擊時三個箭頭同時加速閃動兩次 */
+      .insert {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: var(--ic-w);
+        height: var(--ic-h);
+        display: flex;
+        flex-direction: column;
+        border-radius: calc(56 * var(--u)) 0 0 0;
+        border-top: calc(3 * var(--u)) solid #b08d57;
+        border-left: calc(3 * var(--u)) solid #b08d57;
+        overflow: hidden;
+        cursor: default; /* 可點擊（模擬插卡），但不做成明顯的按鈕樣式 */
+        box-shadow: -10px -10px 40px rgba(60, 45, 25, 0.18);
+      }
+      .ic-top {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #fffdf9;
+        text-align: center;
+      }
+      .ic-title {
+        font-size: calc(64 * var(--u));
+        line-height: 1.15;
+        color: var(--forest);
+        white-space: nowrap;
+      }
+      .ic-sub {
+        margin-top: calc(6 * var(--u));
+        font-size: max(18px, calc(28 * var(--u)));
+        font-weight: 700;
+        line-height: 1.35;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .ic-band {
+        flex: none;
+        height: calc(150 * var(--u));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(30 * var(--u));
+        background: var(--forest);
+      }
+      /* 向下箭頭：用同色描邊加粗線條；左→中→右依序往下流動（每個間隔 .2s，循環 1.5s） */
+      .ic-chev {
+        display: block;
+        font-size: calc(110 * var(--u));
+        line-height: 1;
+        color: #e6cd9c;
+        -webkit-text-stroke: calc(2.5 * var(--u)) #e6cd9c;
+        opacity: 0.25;
+        animation: chev-flow 1.5s ease-in-out infinite;
+        animation-delay: calc(var(--i) * 0.2s);
+      }
+      @keyframes chev-flow {
+        0% {
+          opacity: 0.25;
+          transform: translateY(calc(-6 * var(--u)));
+        }
+        50% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        100% {
+          opacity: 0.25;
+          transform: translateY(calc(6 * var(--u)));
+        }
+      }
+      /* 點擊：三個同時加速閃動兩次（提示往下插） */
+      .insert.is-hint .ic-chev {
+        animation: chev-blink 0.32s ease-in-out 2;
+      }
+      @keyframes chev-blink {
+        0%,
+        100% {
+          opacity: 0.25;
+          transform: none;
+        }
+        50% {
+          opacity: 1;
+          transform: translateY(calc(8 * var(--u)));
+        }
+      }
+
+      /* ===== 待機畫面 ===== */
+      .standby {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: calc(20 * var(--u));
+        background: #000;
+        color: rgba(255, 255, 255, 0.2);
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.5s,
+          visibility 0s 0.5s;
+        touch-action: manipulation;
+      }
+      .standby.is-on {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.5s;
+      }
+      .standby-title {
+        font-size: max(22px, calc(56 * var(--u)));
+        letter-spacing: 0.2em;
+      }
+      .standby-sub {
+        font-size: max(18px, calc(28 * var(--u)));
+        letter-spacing: 0.1em;
+      }
+      /* 待機時暫停所有動畫（省電）；輪播計時另由 JS 暫停 */
+      body.is-standby .guest,
+      body.is-standby .tap *,
+      body.is-standby .ic-chev,
+      body.is-standby .mq-track,
+      body.is-standby .cs-slide * {
+        animation-play-state: paused;
+      }
+
+      /* ===== 日文、英文：較長的文字縮小字級或換行（不低於 18px 的下限） ===== */
+      html:lang(en) .title {
+        font-size: calc(76 * var(--u));
+        line-height: 1.453; /* 行高維持 110 單位，下方位置不變 */
+        letter-spacing: 0;
+      }
+      html:lang(en) .marquee {
+        letter-spacing: 0.12em;
+      }
+      html:lang(en) .mq-item::after {
+        margin-left: calc(64 * var(--u) - 0.12em);
+      }
+      html:not(:lang(zh)) .use-label {
+        font-size: max(18px, calc(36 * var(--u)));
+        text-align: center;
+        white-space: normal;
+        word-break: keep-all;
+      }
+      html:lang(ja) .cs-h {
+        word-break: keep-all;
+      }
+      html:lang(ja) .rp-h {
+        font-size: max(20px, calc(40 * var(--u)));
+      }
+      html:not(:lang(zh)) .rp-list {
+        margin-top: calc(20 * var(--u));
+      }
+      html:not(:lang(zh)) .guest-title {
+        font-size: calc(46 * var(--u));
+      }
+      html:not(:lang(zh)) .guest-sub {
+        white-space: normal;
+        word-break: keep-all;
+      }
+      html:lang(ja) .ic-title {
+        font-size: calc(53 * var(--u));
+      }
+      html:lang(en) .ic-title {
+        font-size: calc(54 * var(--u));
+      }
+      html:not(:lang(zh)) .standby-title,
+      html:not(:lang(zh)) .standby-sub {
+        letter-spacing: 0.06em;
+        text-align: center;
+      }
+
+      /* ===== 減少動態 =====
+       * 關閉呼吸、手指、跑馬燈、健保卡箭頭；輪播直接切換（仍每 12 秒換頁）
+       * 小人停在終點並顯示打勾、指針停在「稍低」
+       */
+      @media (prefers-reduced-motion: reduce) {
+        .guest,
+        .tap .ti,
+        .tap-ring,
+        .mq-track {
+          animation: none;
+        }
+        /* 健保卡箭頭：全部靜止、完全不透明（點擊也不閃動） */
+        .ic-chev,
+        .insert.is-hint .ic-chev {
+          animation: none;
+          opacity: 1;
+          transform: none;
+        }
+        .tap-ring {
+          opacity: 0;
+        }
+        .mq-track {
+          display: none;
+        }
+        .mq-static {
+          display: flex;
+        }
+        .cs-slide,
+        .cs-slide.is-active,
+        .cs-slide.is-out {
+          transform: none;
+          transition: none;
+        }
+        .wk-man,
+        .wk-leg,
+        .wk-arm,
+        .wk-done,
+        .rp-needle,
+        .use-step,
+        .use-arrow {
+          animation: none !important;
+        }
+        .wk-man {
+          transform: translateX(650px);
+        }
+        .wk-done {
+          opacity: 1;
+          transform: none;
+        }
+        .rp-needle {
+          transform: rotate(-54deg);
+        }
+        .logo {
+          transition-duration: 0.01ms;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="kiosk" id="app">
+      <!-- 1. 頂部列 -->
+      <header class="topbar">
+        <div class="brand">
+          <!-- 長按 2 秒：進入待機（DEMO_MODE 時點一下） -->
+          <div class="logo logo--wide logo--yixiang" id="logo">
+            <img src="../img/logo-yixiang.png" alt="一祥醫療器材有限公司" draggable="false" />
+          </div>
+        </div>
+        <span class="clock" id="clock"></span>
+        <div class="actions">
+          <!-- 專家模式：先跳出「安全提醒」，按確認後前往專家首頁 -->
+          <button class="expert" id="expertBtn" type="button" aria-haspopup="dialog"
+            ><i class="ti ti-user-cog" aria-hidden="true"></i
+            ><span data-i18n="kiosk.expert">專家模式</span></button
+          >
+          <!-- 語系選擇（js/lang-picker.js，僅圖示）：固定在最右邊 -->
+          <span id="langBtn"></span>
+        </div>
+      </header>
+
+      <!-- 跑馬燈（頂部列正下方，滿版） -->
+      <div class="marquee" id="marquee" role="marquee">
+        <div class="mq-track" id="mqTrack" aria-hidden="true"></div>
+        <span class="mq-static" id="mqStatic"></span>
+      </div>
+
+      <!-- 2. 標題 -->
+      <h1 class="title serif" data-i18n="kiosk.title">AI跌倒風險檢測</h1>
+
+      <!-- 3. 輪播區塊（三頁，每頁 12 秒，依序循環） -->
+      <section
+        class="carousel"
+        id="carousel"
+        aria-roledescription="輪播"
+        aria-label="檢測介紹"
+        data-i18n-attr="aria-roledescription:kiosk.carouselRole;aria-label:kiosk.carousel"
+      >
+        <!-- 進度條＋標籤：純顯示 -->
+        <div class="cs-tabs" aria-hidden="true">
+          <div class="cs-tab is-current">
+            <span class="cs-bar"><span class="cs-fill"></span></span
+            ><span class="cs-label" data-i18n="kiosk.tabUse">使用步驟</span>
+          </div>
+          <div class="cs-tab">
+            <span class="cs-bar"><span class="cs-fill"></span></span
+            ><span class="cs-label" data-i18n="kiosk.tabHow">檢測怎麼做</span>
+          </div>
+          <div class="cs-tab">
+            <span class="cs-bar"><span class="cs-fill"></span></span
+            ><span class="cs-label" data-i18n="kiosk.tabReport">報告搶先看</span>
+          </div>
+        </div>
+        <div class="cs-view">
+          <!-- 第 1 頁：使用步驟 -->
+          <div
+            class="cs-slide use is-active is-play"
+            id="slideUse"
+            role="group"
+            aria-roledescription="頁"
+            aria-label="使用步驟"
+            data-i18n-attr="aria-roledescription:kiosk.slideRole;aria-label:kiosk.tabUse"
+          >
+            <h2 class="cs-h" data-i18n="kiosk.useTitle">只要三個步驟</h2>
+            <ol class="use-steps">
+              <li class="use-step" style="--i: 0">
+                <span class="use-circle"
+                  ><i class="ti ti-id" aria-hidden="true"></i
+                  ><span class="use-num">1</span></span
+                >
+                <span class="use-label" data-i18n-html="kiosk.step1">插入健保卡</span>
+              </li>
+              <li class="use-arrow" style="--i: 0.5" aria-hidden="true">
+                <i class="ti ti-arrow-big-right-filled"></i>
+              </li>
+              <li class="use-step" style="--i: 1">
+                <span class="use-circle"
+                  ><i class="ti ti-walk" aria-hidden="true"></i
+                  ><span class="use-num">2</span></span
+                >
+                <span class="use-label" data-i18n-html="kiosk.step2">走一段路</span>
+              </li>
+              <li class="use-arrow" style="--i: 1.5" aria-hidden="true">
+                <i class="ti ti-arrow-big-right-filled"></i>
+              </li>
+              <li class="use-step" style="--i: 2">
+                <span class="use-circle"
+                  ><i class="ti ti-report-medical" aria-hidden="true"></i
+                  ><span class="use-num">3</span></span
+                >
+                <span class="use-label" data-i18n-html="kiosk.step3">看結果</span>
+              </li>
+            </ol>
+          </div>
+          <!-- 第 2 頁：檢測怎麼做 -->
+          <div
+            class="cs-slide how"
+            role="group"
+            aria-roledescription="頁"
+            aria-label="檢測怎麼做"
+            data-i18n-attr="aria-roledescription:kiosk.slideRole;aria-label:kiosk.tabHow"
+            aria-hidden="true"
+            inert
+          >
+            <h2 class="cs-h" data-i18n-html="kiosk.howTitle">照平常的速度<br />從起點走到終點就完成</h2>
+            <div class="walk" aria-hidden="true">
+              <svg viewBox="0 0 800 260" preserveAspectRatio="xMidYMid meet">
+                <!-- 步道與黃銅虛線 -->
+                <rect
+                  x="40"
+                  y="200"
+                  width="720"
+                  height="36"
+                  rx="18"
+                  fill="#ece4d6"
+                />
+                <line
+                  x1="90"
+                  y1="218"
+                  x2="710"
+                  y2="218"
+                  stroke="#b08d57"
+                  stroke-width="4"
+                  stroke-dasharray="14 12"
+                  stroke-linecap="round"
+                />
+                <!-- 起點：深綠旗 -->
+                <line
+                  x1="90"
+                  y1="218"
+                  x2="90"
+                  y2="70"
+                  stroke="#1f3b33"
+                  stroke-width="6"
+                  stroke-linecap="round"
+                />
+                <path d="M93 72 L156 92 L93 112 Z" fill="#1f3b33" />
+                <text x="100" y="152" fill="#1f3b33" data-i18n="kiosk.walkStart">起點</text>
+                <!-- 終點：黃銅旗 -->
+                <line
+                  x1="710"
+                  y1="218"
+                  x2="710"
+                  y2="70"
+                  stroke="#8f6e3c"
+                  stroke-width="6"
+                  stroke-linecap="round"
+                />
+                <path d="M713 72 L776 92 L713 112 Z" fill="#b08d57" />
+                <text x="720" y="152" fill="#8f6e3c" data-i18n="kiosk.walkEnd">終點</text>
+                <!-- 線條小人：髖部為原點，雙腳、雙手交替擺動 -->
+                <g transform="translate(0 165)">
+                  <g
+                    class="wk-man"
+                    stroke="#1f3b33"
+                    stroke-width="7"
+                    stroke-linecap="round"
+                    fill="none"
+                  >
+                    <line class="wk-leg wk-a" x1="0" y1="0" x2="0" y2="47" />
+                    <line class="wk-leg wk-b" x1="0" y1="0" x2="0" y2="47" />
+                    <line x1="0" y1="0" x2="0" y2="-38" />
+                    <g transform="translate(0 -32)">
+                      <line class="wk-arm wk-a" x1="0" y1="0" x2="0" y2="32" />
+                      <line class="wk-arm wk-b" x1="0" y1="0" x2="0" y2="32" />
+                    </g>
+                    <circle
+                      cx="0"
+                      cy="-54"
+                      r="13"
+                      fill="#1f3b33"
+                      stroke="none"
+                    />
+                  </g>
+                </g>
+                <!-- 抵達：終點上方綠色圓形打勾 -->
+                <g class="wk-done">
+                  <circle cx="710" cy="38" r="27" fill="#2f6b4f" />
+                  <path
+                    d="M697 38 l9 9 l16 -17"
+                    stroke="#fff"
+                    stroke-width="6"
+                    fill="none"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 第 3 頁：報告搶先看 -->
+          <div
+            class="cs-slide"
+            role="group"
+            aria-roledescription="頁"
+            aria-label="報告搶先看"
+            data-i18n-attr="aria-roledescription:kiosk.slideRole;aria-label:kiosk.tabReport"
+            aria-hidden="true"
+            inert
+          >
+            <div class="rp">
+              <div class="rp-card" aria-hidden="true">
+                <span class="rp-tag" data-i18n="kiosk.sample">示意</span>
+                <span class="rp-label" data-i18n="kiosk.riskLevel">跌倒風險等級</span>
+                <!-- 五色半圓儀表（顏色與結果頁相同）；指針從左轉到「稍低」再回來 -->
+                <svg class="rp-gauge" viewBox="0 0 200 112">
+                  <g id="rpArcs"></g>
+                  <g class="rp-needle">
+                    <line
+                      x1="100"
+                      y1="100"
+                      x2="100"
+                      y2="38"
+                      stroke="#1a2420"
+                      stroke-width="6"
+                      stroke-linecap="round"
+                    />
+                    <circle cx="100" cy="100" r="9" fill="#1a2420" />
+                  </g>
+                </svg>
+                <span class="rp-level" data-i18n="kiosk.riskLow">稍低風險</span>
+              </div>
+              <div class="rp-text">
+                <h2 class="cs-h rp-h" data-i18n-html="kiosk.reportTitle">做完就能拿到<br />您的跌倒風險報告</h2>
+                <ul class="rp-list">
+                  <li>
+                    <i class="ti ti-gauge" aria-hidden="true"></i
+                    ><span data-i18n="kiosk.report1">一眼看懂風險等級</span>
+                  </li>
+                  <li>
+                    <i class="ti ti-device-mobile" aria-hidden="true"></i
+                    ><span data-i18n="kiosk.report2">掃 QR Code 用手機帶走</span>
+                  </li>
+                  <li>
+                    <i class="ti ti-list-check" aria-hidden="true"></i
+                    ><span data-i18n="kiosk.report3">附上專屬的改善建議</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 6. 底部兩個入口（固定在畫面底部） -->
+    <div class="dock">
+      <!-- 訪客模式（不用插卡）：先到同意頁，同意後前往訪客頁 -->
+      <a class="guest" id="guest" href="kiosk-consent.html?next=guest" draggable="false">
+        <i class="ti ti-user-circle guest-icon" aria-hidden="true"></i>
+        <span class="guest-text">
+          <span class="guest-title serif" data-i18n="kiosk.guest">訪客模式</span>
+          <span class="guest-sub" data-i18n-html="kiosk.guestSub">不用插卡，直接開始</span>
+        </span>
+        <span class="tap" aria-hidden="true"
+          ><span class="tap-ring"></span><i class="ti ti-hand-finger"></i
+        ></span>
+      </a>
+
+      <!-- 插入健保卡：不是按鈕、不可聚焦；點擊（模擬插卡）時箭頭加速閃動兩次，再前往同意頁 -->
+      <div
+        class="insert"
+        id="insert"
+        role="img"
+        aria-label="請將健保卡插入螢幕下方讀卡機"
+        data-i18n-attr="aria-label:kiosk.insertAria"
+      >
+        <div class="ic-top">
+          <div class="ic-title serif" data-i18n="kiosk.insert">插入健保卡</div>
+          <div class="ic-sub" data-i18n="kiosk.insertSub">插入螢幕下方讀卡機</div>
+        </div>
+        <!-- 箭頭帶：指向螢幕外的讀卡機 -->
+        <div class="ic-band">
+          <i class="ti ti-chevron-down ic-chev" style="--i: 0"></i>
+          <i class="ti ti-chevron-down ic-chev" style="--i: 1"></i>
+          <i class="ti ti-chevron-down ic-chev" style="--i: 2"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- 待機畫面 -->
+    <div class="standby" id="standby" aria-hidden="true">
+      <div class="standby-title serif" data-i18n="kiosk.standby">待機中</div>
+      <div class="standby-sub" data-i18n="kiosk.standbySub">點兩下螢幕喚醒</div>
+    </div>
+
+    <script>
+      /* =========================================================
+       * 設定
+       * ========================================================= */
+      // 展示用：true 時點一下 Logo 就開啟「進入待機」視窗（正式為長按 2 秒）
+      const DEMO_MODE = false;
+      // 跑馬燈文字；空字串時用預設文字（跟著語系，js/app-i18n.js 的 kiosk.title），自訂文字不翻譯
+      const MARQUEE_TEXT = "";
+
+      const LONG_PRESS_MS = 2000; // 長按 Logo 開啟待機視窗
+      const DOUBLE_TAP_MS = 400; // 待機時連點兩下的間隔
+      const MQ_SPEED = 110; // 跑馬燈速度（--u／秒）
+      const SLIDE_MS = 12000; // 輪播：每頁播放時間
+
+      const $ = (s) => document.querySelector(s);
+      const unit = () => Math.min(innerWidth, innerHeight * 0.75) / 1032;
+
+      // 一體機：關閉長按系統選單
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      /* ===== 日期時間（頂部列中間），每 15 秒更新 =====
+       * 繁中「11/24 週二 15:04」／日文「11/24（火）15:04」／英文「Tue 11/24 15:04」
+       */
+      function formatDateTime(d = new Date()) {
+        const p = (n) => String(n).padStart(2, "0");
+        const md = `${d.getMonth() + 1}/${d.getDate()}`;
+        const time = `${p(d.getHours())}:${p(d.getMinutes())}`;
+        const w = d.getDay();
+        if (AppI18n.lang === "ja") return `${md}（${"日月火水木金土"[w]}）${time}`;
+        if (AppI18n.lang === "en") return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][w]} ${md} ${time}`;
+        return `${md} 週${"日一二三四五六"[w]} ${time}`;
+      }
+      function renderClock() {
+        const el = $("#clock");
+        const text = formatDateTime();
+        if (el.textContent !== text) el.textContent = text;
+      }
+
+      /* ===== 跑馬燈：複製文字直到超過寬度，兩組接續，往左移一組的寬度後無縫循環 ===== */
+      function buildMarquee() {
+        const box = $("#marquee");
+        const track = $("#mqTrack");
+        const text = MARQUEE_TEXT || t("kiosk.title");
+        box.setAttribute("aria-label", text);
+        $("#mqStatic").textContent = text;
+        const group = document.createElement("span");
+        group.className = "mq-group";
+        track.replaceChildren(group);
+        const add = () => {
+          const it = document.createElement("span");
+          it.className = "mq-item";
+          it.textContent = text;
+          group.append(it);
+        };
+        add();
+        for (let i = 0; i < 40 && group.offsetWidth < box.clientWidth; i++)
+          add();
+        track.append(group.cloneNode(true));
+        track.style.setProperty(
+          "--mq-dur",
+          (group.offsetWidth / (MQ_SPEED * unit())).toFixed(2) + "s",
+        );
+      }
+
+      /* =========================================================
+       * 輪播（三頁、每頁 12 秒、依序循環）
+       * 進度條：已播過的滿格、正在播放的由左往右填滿、未播的空白；標籤與題目都是純顯示，不可點擊
+       * 待機時暫停計時，喚醒後繼續
+       * ========================================================= */
+      const Carousel = (() => {
+        const tabs = [...document.querySelectorAll(".cs-tab")];
+        const slides = [...document.querySelectorAll(".cs-slide")];
+        const fills = tabs.map((t) => t.querySelector(".cs-fill"));
+        let idx = 0;
+        let elapsed = 0; // 目前這頁已播放的毫秒（暫停時不累計）
+        let last = 0;
+        let started = false;
+
+        function restartAnim(slide) {
+          slide.classList.remove("is-play");
+          void slide.offsetWidth;
+          slide.classList.add("is-play");
+        }
+        function paint() {
+          tabs.forEach((t, j) => {
+            const v =
+              j < idx ? 1 : j === idx ? Math.min(1, elapsed / SLIDE_MS) : 0;
+            fills[j].style.transform = `scaleX(${v})`;
+            t.classList.toggle("is-current", j === idx);
+          });
+        }
+        function show(i) {
+          elapsed = 0;
+          if (i !== idx) {
+            const old = slides[idx];
+            old.classList.remove("is-active");
+            old.classList.add("is-out");
+            old.setAttribute("aria-hidden", "true");
+            old.inert = true;
+            setTimeout(() => {
+              if (!old.classList.contains("is-active"))
+                old.classList.remove("is-out");
+            }, 750);
+            idx = i;
+            const cur = slides[i];
+            cur.classList.remove("is-out");
+            cur.classList.add("is-active");
+            cur.removeAttribute("aria-hidden");
+            cur.inert = false;
+          }
+          restartAnim(slides[idx]);
+          paint();
+        }
+        function tick(ts) {
+          const dt = last ? Math.min(ts - last, 100) : 0;
+          last = ts;
+          if (!isStandby) elapsed += dt;
+          if (elapsed >= SLIDE_MS) show((idx + 1) % slides.length);
+          else paint();
+          requestAnimationFrame(tick);
+        }
+        function start() {
+          if (started) return;
+          started = true;
+          paint();
+          requestAnimationFrame(tick);
+        }
+        return {
+          start,
+          // 測試、除錯用
+          get index() {
+            return idx;
+          },
+          get elapsed() {
+            return elapsed;
+          },
+        };
+      })();
+      window.KioskCarousel = Carousel;
+
+      /* 輪播第 3 頁：五色半圓儀表（低、稍低、中、高、危險；顏色與結果頁相同） */
+      function buildGauge() {
+        const colors = ["#4ffa00", "#8cff00", "#ffd039", "#ffa203", "#ff5757"];
+        const r = 78;
+        const gap = 1.2; // 色段之間的間隔（度）
+        const pt = (deg) => {
+          const a = (deg * Math.PI) / 180;
+          return `${(100 + r * Math.cos(a)).toFixed(2)} ${(100 - r * Math.sin(a)).toFixed(2)}`;
+        };
+        $("#rpArcs").innerHTML = colors
+          .map((c, i) => {
+            const a0 = 180 - i * 36 - (i ? gap : 0);
+            const a1 = 180 - (i + 1) * 36 + (i < colors.length - 1 ? gap : 0);
+            return `<path d="M${pt(a0)} A${r} ${r} 0 0 1 ${pt(a1)}" stroke="${c}" stroke-width="22" fill="none" />`;
+          })
+          .join("");
+      }
+
+      /* ===== 長按 Logo 2 秒：開啟「進入待機」確認視窗 ===== */
+      function initLogo() {
+        const logo = $("#logo");
+        let timer = null;
+        const cancel = () => {
+          clearTimeout(timer);
+          timer = null;
+          logo.classList.remove("is-pressing");
+        };
+        logo.addEventListener("pointerdown", (e) => {
+          if (DEMO_MODE) return;
+          logo.setPointerCapture?.(e.pointerId);
+          logo.classList.add("is-pressing");
+          timer = setTimeout(() => {
+            cancel();
+            openStandbyDialog();
+          }, LONG_PRESS_MS);
+        });
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) =>
+          logo.addEventListener(t, cancel),
+        );
+        logo.addEventListener("click", () => {
+          if (DEMO_MODE) openStandbyDialog();
+        });
+      }
+
+      /* ===== 專家模式：安全提醒視窗（js/confirm-dialog.js 的 expertUnlock）=====
+       * 密碼輸入框只是畫面，不驗證、不保存：按確認或在輸入框按 Enter 都直接前往 home.html（進去後照原本的規則跳出「聲明」）
+       * 取消、點遮罩、Esc：關閉視窗留在這頁（輸入框由 confirm-dialog 清空） */
+      $("#expertBtn").addEventListener("click", (e) => {
+        ConfirmDialog.open("expertUnlock", {
+          trigger: e.currentTarget,
+          onConfirm: () => (location.href = "home.html"),
+        });
+      });
+
+      /* ===== 進入待機：確認視窗（js/confirm-dialog.js 共用的待機視窗），按「確定」後進入全黑待機 ===== */
+      function openStandbyDialog() {
+        ConfirmDialog.open("sleep", { trigger: $("#logo"), onConfirm: enterStandby });
+      }
+
+      /* ===== 待機：全黑；400ms 內連點兩下喚醒 ===== */
+      const standby = $("#standby");
+      let isStandby = false;
+      function enterStandby() {
+        isStandby = true;
+        standby.classList.add("is-on");
+        standby.setAttribute("aria-hidden", "false");
+        standby.style.pointerEvents = "";
+        document.body.classList.add("is-standby");
+      }
+      function wake() {
+        if (!isStandby) return;
+        isStandby = false;
+        standby.classList.remove("is-on");
+        standby.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("is-standby");
+        // 喚醒後短暫攔截點擊，避免第二下穿透到下方按鈕
+        standby.style.pointerEvents = "auto";
+        setTimeout(() => {
+          if (!isStandby) standby.style.pointerEvents = "";
+        }, 500);
+      }
+      function initStandby() {
+        let last = 0;
+        standby.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          if (!isStandby) return;
+          const now = performance.now();
+          if (now - last <= DOUBLE_TAP_MS) {
+            last = 0;
+            wake();
+          } else last = now;
+        });
+      }
+
+      /* ===== 插入健保卡指示卡：點擊時三個箭頭同時加速閃動兩次，結束後恢復往下流動 ===== */
+      function initInsert() {
+        const card = $("#insert");
+        let going = false;
+        card.addEventListener("click", () => {
+          if (going) return;
+          going = true;
+          card.classList.remove("is-hint");
+          void card.offsetWidth; // 重新開始動畫
+          card.classList.add("is-hint");
+          // 閃動兩次（約 0.64 秒）後前往；reduced-motion 沒有動畫，稍等一下就前往
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          setTimeout(
+            () => onCardInserted({ simulated: true }),
+            reduce ? 150 : 700,
+          );
+        });
+        card.querySelector(".ic-chev").addEventListener("animationend", (e) => {
+          if (e.animationName === "chev-blink")
+            card.classList.remove("is-hint");
+        });
+        // 從瀏覽器返回（頁面快取）時可以再點一次
+        addEventListener("pageshow", (e) => {
+          if (e.persisted) going = false;
+        });
+      }
+
+      /* =========================================================
+       * 插入健保卡：先到同意頁，同意後前往健保卡流程頁（讀取中 → 成功／失敗）
+       * 目前由點擊指示卡模擬；之後讀卡機服務偵測到插卡時呼叫同一個入口
+       * data：讀卡機回傳的卡片資料 { name, gender, birth: { rocYear, month, day }, id }；
+       *   暫存在 sessionStorage「kf.cardPending」（身分證只存遮罩後的值），同意後由 kiosk-card.html 使用，不同意由同意頁清掉
+       *   沒有卡片資料（點擊模擬）時不暫存，由 kiosk-card.html 自己讀卡
+       * ========================================================= */
+      function onCardInserted(data) {
+        try {
+          sessionStorage.removeItem("kf.cardPending");
+          if (data?.name && data.birth) {
+            const { name, gender, birth, id = "" } = data;
+            const idMasked = id.length > 6 ? id.slice(0, 3) + "*".repeat(id.length - 6) + id.slice(-3) : "";
+            sessionStorage.setItem("kf.cardPending", JSON.stringify({ name, gender, birth, idMasked }));
+          }
+        } catch {}
+        location.href = "kiosk-consent.html?next=card";
+      }
+
+      /* ===== 語系切換：文字由 js/app-i18n.js 就地替換（輪播、計時不中斷），這裡更新由程式產生的部分 ===== */
+      document.addEventListener("app:langchange", () => {
+        renderClock();
+        buildMarquee();
+      });
+      document.addEventListener("app:fontsready", buildMarquee);
+
+      /* ===== 啟動 ===== */
+      $("#langBtn").outerHTML = LangPicker.buttonHTML("light", { iconOnly: true });
+      renderClock();
+      setInterval(renderClock, 15000);
+      initLogo();
+      initStandby();
+      initInsert();
+      // 跑馬燈
+      buildMarquee();
+      document.fonts.ready.then(buildMarquee);
+      let rz;
+      addEventListener("resize", () => {
+        clearTimeout(rz);
+        rz = setTimeout(buildMarquee, 150);
+      });
+      // 輪播
+      buildGauge();
+      Carousel.start();
+    </script>
+  </body>
+</html>

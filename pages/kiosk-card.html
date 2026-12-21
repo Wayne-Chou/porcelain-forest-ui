@@ -3,6 +3,8 @@
   <head>
     <!-- 一體機閒置倒數（共用：成功、失敗畫面閒置 90 秒出現倒數面板，到 0 回歡迎頁；讀取中不計時） -->
     <link rel="stylesheet" href="../css/kiosk-idle.css" />
+    <!-- 回一體機歡迎頁的網址（kiosk.html／合作夥伴歡迎頁） -->
+    <script src="../js/kiosk-home.js"></script>
     <script src="../js/kiosk-idle.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -824,7 +826,7 @@
       const DEMO_CARD = { name: "王小明", gender: "男", birth: { rocYear: 50, month: 3, day: 15 }, id: "A123456789" };
       const SIM_READ_MS = 2500; // 模擬：讀取需要的時間
       const READ_TIMEOUT_MS = 15000; // 讀取逾時：15 秒都沒有結果就當作讀取失敗
-      const HOME_URL = "kiosk.html";
+      const HOME_URL = KioskHome.url(); // 一體機歡迎頁（從哪一個歡迎頁進來就回哪一頁，js/kiosk-home.js）
       const GUEST_URL = "kiosk-guest.html";
       const TEST_URL = "assess.html?test=gait&kiosk=1&src=card";
       const CARD_KEY = "kf.kioskCard";

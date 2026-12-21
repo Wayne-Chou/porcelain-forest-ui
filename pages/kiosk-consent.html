@@ -17,6 +17,8 @@
     <link rel="stylesheet" href="../css/ornament.css" />
     <!-- 一體機閒置倒數（共用：閒置 90 秒出現倒數面板，到 0 回歡迎頁） -->
     <link rel="stylesheet" href="../css/kiosk-idle.css" />
+    <!-- 回一體機歡迎頁的網址（kiosk.html／合作夥伴歡迎頁） -->
+    <script src="../js/kiosk-home.js"></script>
     <script src="../js/app-i18n.js"></script>
     <script src="../js/kiosk-idle.js"></script>
     <!-- 隱私權政策全文（法務文件，js/privacy-policy.js）：網址加上 ?v=APP_VERSION，更新內容後不會用到舊快取；
@@ -708,7 +710,7 @@
        * ========================================================= */
       const CONSENT_VERSION = "V1.0";
       const PRESS_MS = 200; // 印章按下後多久跳頁
-      const HOME_URL = "kiosk.html"; // 一體機歡迎頁
+      const HOME_URL = KioskHome.url(); // 一體機歡迎頁（從哪一個歡迎頁進來就回哪一頁，js/kiosk-home.js）
       const NEXT_URL = { guest: "kiosk-guest.html", card: "kiosk-card.html" };
       // 各流程顯示的條列（data-item）：訪客不讀取個人資料，不列「蒐集您的基本資料」
       const ITEMS = {

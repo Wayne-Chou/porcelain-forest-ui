@@ -34,6 +34,8 @@
       href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css"
     />
     <!-- 共用場域資料（預設場域＋使用者新增的自訂場域，用 id 對應名稱） -->
+    <!-- 回一體機歡迎頁的網址（kiosk.html／合作夥伴歡迎頁） -->
+    <script src="../js/kiosk-home.js"></script>
     <script src="../js/fields.js"></script>
     <!-- 平衡三種站姿：名稱讀 js/risk.js 的 sppbTerm（與結果頁、詳細頁共用）；腳位圖示 js/foot-icons.js -->
     <script src="../js/risk.js"></script>
@@ -3487,7 +3489,7 @@
           cancel: "繼續測驗",
           ok: "離開",
         });
-        if (leave) location.href = KIOSK ? "kiosk.html" : "home.html";
+        if (leave) location.href = KIOSK ? KioskHome.url() : "home.html";
       }
 
       /* =========================================================
@@ -3498,7 +3500,7 @@
         if (!test || (!field && !KIOSK && !DEMO) || !ITEMS[test.id] || (KIOSK && !visitor)) {
           showToast(KIOSK && !visitor ? (FROM_CARD ? "找不到健保卡資料" : "找不到訪客資料") : "找不到測驗資料");
           // 少了健保卡資料：回到一體機歡迎頁；少了訪客資料：從同意頁重新開始
-          setTimeout(() => (location.href = KIOSK ? (FROM_CARD ? "kiosk.html" : "kiosk-consent.html?next=guest") : "home.html"), 1500);
+          setTimeout(() => (location.href = KIOSK ? (FROM_CARD ? KioskHome.url() : "kiosk-consent.html?next=guest") : "home.html"), 1500);
           return;
         }
         T.items = ITEMS[test.id];

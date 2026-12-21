@@ -272,7 +272,7 @@ function initHeader(testId, record, params) {
  * 回首頁：和一體機同意頁、讀卡頁的閒置返回一樣，清掉 kf.kioskVisitor（訪客資料）、kf.kioskCard（讀卡資料）、
  *        kf.cardPending（插卡暫存）、kf.consent（同意紀錄）；kf.records.kiosk 是還沒上傳的紀錄，不清
  * ========================================================= */
-const KIOSK_HOME_URL = "kiosk.html";
+const KIOSK_HOME_URL = window.KioskHome ? KioskHome.url() : "kiosk.html"; // 從哪一個歡迎頁進來就回哪一頁（js/kiosk-home.js）
 const KIOSK_CLEAR_KEYS = ["kf.kioskVisitor", "kf.kioskCard", "kf.cardPending", "kf.consent"];
 // 結果頁的提示文字：「輕觸畫面任一處，繼續查看」（其他頁是「繼續操作」）
 const KIOSK_IDLE_OPTS = { onLeave: leaveKiosk, hint: ["res.idle.hint", "輕觸畫面任一處，繼續查看"] };

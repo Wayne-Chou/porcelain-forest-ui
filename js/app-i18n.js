@@ -52,6 +52,8 @@ try {
 
       /* 一體機歡迎頁 */
       "kiosk.docTitle": "建豐健康科技 - 一體機歡迎頁",
+      "kiosk.docTitle.yixiang": "建豐健康科技 - 一體機歡迎頁（一祥）", // 合作夥伴歡迎頁（pages/kiosk-yixiang.html）
+      "kiosk.docTitle.udcare": "建豐健康科技 - 一體機歡迎頁（通用福祉）", // 合作夥伴歡迎頁（pages/kiosk-udcare.html）
       "kiosk.title": "AI跌倒風險檢測",
       "kiosk.expert": "專家模式",
       "kiosk.step1": "插入健保卡",
@@ -268,6 +270,8 @@ try {
       "test.gait.output": "歩行速度・<wbr>歩行レポート", // 不再使用
 
       "kiosk.docTitle": "建豐健康科技 - キオスク ウェルカム画面",
+      "kiosk.docTitle.yixiang": "建豐健康科技 - キオスク ウェルカム画面（一祥）", // 合作夥伴歡迎頁（pages/kiosk-yixiang.html）
+      "kiosk.docTitle.udcare": "建豐健康科技 - キオスク ウェルカム画面（通用福祉）", // 合作夥伴歡迎頁（pages/kiosk-udcare.html）
       "kiosk.title": "AI転倒リスク検査",
       "kiosk.expert": "専門家モード",
       "kiosk.step1": "健康保険証を<wbr>挿入",
@@ -482,6 +486,8 @@ try {
       "test.gait.output": "Gait speed &amp;&nbsp;gait&nbsp;report", // 不再使用
 
       "kiosk.docTitle": "建豐健康科技 - Kiosk Welcome",
+      "kiosk.docTitle.yixiang": "建豐健康科技 - Kiosk Welcome (一祥)", // 合作夥伴歡迎頁（pages/kiosk-yixiang.html）
+      "kiosk.docTitle.udcare": "建豐健康科技 - Kiosk Welcome (通用福祉)", // 合作夥伴歡迎頁（pages/kiosk-udcare.html）
       "kiosk.title": "AI Fall Risk Assessment",
       "kiosk.expert": "Expert Mode",
       "kiosk.step1": "Insert NHI&nbsp;card",

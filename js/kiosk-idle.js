@@ -254,7 +254,7 @@
     clearTimeout(S.timer);
     clearInterval(S.tick);
     if (S.onLeave) S.onLeave();
-    else location.replace("kiosk.html");
+    else location.replace(window.KioskHome ? KioskHome.url() : "kiosk.html"); // js/kiosk-home.js
   }
   // 離開頁面（換頁、進入頁面快取）：停止所有計時器（閒置、倒數、淡出保險），不在背景跑；回來時由 pageshow 重新計時
   addEventListener("pagehide", () => {

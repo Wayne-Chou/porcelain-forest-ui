@@ -14,7 +14,7 @@
 (function () {
   const KEY = "kf.expertNotice";
   const VERSION = "V1.1";
-  const KIOSK_URL = "kiosk.html";
+  const KIOSK_URL = window.KioskHome ? KioskHome.url() : "kiosk.html"; // 從哪一個歡迎頁進來就回哪一頁（js/kiosk-home.js）
 
   const params = new URLSearchParams(location.search);
   if (params.get("kiosk") === "1" || params.get("from") === "kiosk") return;

@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" />
     <!-- 共用滾輪（出生年月日） -->
     <link rel="stylesheet" href="../css/wheel.css" />
+    <!-- 回一體機歡迎頁的網址（kiosk.html／合作夥伴歡迎頁） -->
+    <script src="../js/kiosk-home.js"></script>
     <script src="../js/wheel.js"></script>
     <!-- 一體機閒置倒數（共用：閒置 90 秒出現倒數面板，到 0 回歡迎頁） -->
     <link rel="stylesheet" href="../css/kiosk-idle.css" />
@@ -406,7 +408,7 @@
        * 設定
        * ========================================================= */
       const DEFAULT_BIRTH = { y: 50, m: 1, d: 1 }; // 滾輪預設：民國 50 年 1 月 1 日
-      const HOME_URL = "kiosk.html";
+      const HOME_URL = KioskHome.url(); // 一體機歡迎頁（從哪一個歡迎頁進來就回哪一頁，js/kiosk-home.js）
       const TEST_URL = "assess.html?test=gait&kiosk=1";
 
       const $ = (s) => document.querySelector(s);
