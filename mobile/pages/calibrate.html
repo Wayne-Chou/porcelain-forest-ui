@@ -468,6 +468,96 @@
         color: var(--ink);
         font-variant-numeric: tabular-nums;
       }
+      /* 角度數字：依正常範圍變色（只改文字顏色，卡片底色、外框不變） */
+      .angle-num.is-ok {
+        color: #2f8a4e;
+      }
+      .angle-num.is-bad {
+        color: #b3393a;
+      }
+
+      /* 測驗項目：「鏡頭角度」小標正上方的三個小圖示，靠左橫排；亮＝主色底白圖示（可進行），不亮＝淡底灰圖示（尚未就緒） */
+      .tests-ready {
+        margin: max(14px, calc(28 * var(--u))) 0 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        gap: 5px;
+      }
+      .tr-icon {
+        width: 26px;
+        height: 26px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: var(--primary-tint);
+        color: var(--idle);
+        font-size: 15px;
+        transition:
+          background 0.2s,
+          color 0.2s;
+      }
+      .tready.is-ready .tr-icon {
+        background: var(--primary);
+        color: var(--on-primary);
+      }
+      /* 圖示列下面的「鏡頭角度」小標：上方間距縮小，看得出圖示列和下面是同一區 */
+      .tests-ready + .dr-sub {
+        margin-top: max(10px, calc(18 * var(--u)));
+      }
+
+      /* 展示用切換（KfmDevices.DEMO）：抽屜最上方的虛線小框＋小的分段切換，不要太搶眼 */
+      .demo-box {
+        margin-top: calc(8 * var(--u));
+        padding: 10px 12px;
+        display: grid;
+        gap: 8px;
+        border: 1.5px dashed var(--accent);
+        border-radius: 16px;
+        background: var(--surface-dim);
+      }
+      .demo-box[hidden] {
+        display: none;
+      }
+      .demo-tag {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .demo-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .demo-k {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .demo-seg {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 999px;
+        background: var(--primary-soft);
+      }
+      .demo-seg button {
+        min-height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .demo-seg button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--primary);
+        box-shadow: 0 1px 3px rgba(31, 58, 92, 0.18);
+      }
+      .demo-seg button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
       .height-field {
         display: flex;
         align-items: center;
@@ -546,8 +636,7 @@
         transform: scale(0.98);
       }
       .btn:focus-visible,
-      .dr-close:focus-visible,
-      .clear:focus-visible {
+      .dr-close:focus-visible {
         outline: 3px solid var(--accent);
         outline-offset: 3px;
       }
@@ -571,30 +660,6 @@
         border-color: var(--line-strong);
         color: var(--muted);
         cursor: not-allowed;
-      }
-      .clear {
-        width: 100%;
-        min-height: 44px;
-        margin-top: calc(12 * var(--u));
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: calc(6 * var(--u));
-        border-radius: 999px;
-        font-size: max(16px, var(--fs-body));
-        font-weight: 700;
-        color: var(--danger);
-      }
-      .clear:active:not(:disabled) {
-        background: var(--danger-tint);
-      }
-      .clear:disabled {
-        color: var(--muted);
-        opacity: 0.55;
-        cursor: not-allowed;
-      }
-      .clear[hidden] {
-        display: none;
       }
 
       /* ===== 校準完成：鏡頭上淡遮罩＋中間白色視窗，2 秒後進首頁 ===== */
@@ -747,8 +812,32 @@
         <button class="dr-close" id="drClose" type="button" aria-label="收起校準設定"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
       </div>
       <div class="dr-body">
+        <!-- 展示用（KfmDevices.DEMO）：測驗圖示全亮／全不亮、角度正常／超出；只改畫面，不存（偵測中不顯示） -->
+        <div class="demo-box" id="demoBox" hidden data-html2canvas-ignore>
+          <span class="demo-tag">展示</span>
+          <div class="demo-row">
+            <span class="demo-k" id="demoTestsK">測驗圖示</span>
+            <div class="demo-seg" role="group" aria-labelledby="demoTestsK">
+              <button type="button" data-demo="tests" data-v="on" aria-pressed="true">全亮</button>
+              <button type="button" data-demo="tests" data-v="off" aria-pressed="false">全不亮</button>
+            </div>
+          </div>
+          <div class="demo-row">
+            <span class="demo-k" id="demoAngleK">角度</span>
+            <div class="demo-seg" role="group" aria-labelledby="demoAngleK">
+              <button type="button" data-demo="angle" data-v="ok" aria-pressed="true">正常</button>
+              <button type="button" data-demo="angle" data-v="out" aria-pressed="false">超出</button>
+            </div>
+          </div>
+        </div>
         <p class="dr-status" id="drStatus" aria-live="polite"></p>
         <div class="dr-sec" id="secSetup">
+          <!-- 測驗項目：亮＝可進行、不亮＝尚未就緒（setTestReady）；不顯示名稱，滑鼠移上去看 title，讀屏念 .sr-only -->
+          <ul class="tests-ready" aria-label="測驗項目">
+            <li class="tready is-ready" data-tr="chair"><span class="tr-icon" aria-hidden="true" title="起坐"><i class="ti ti-armchair"></i></span><span class="sr-only"></span></li>
+            <li class="tready is-ready" data-tr="balance"><span class="tr-icon" aria-hidden="true" title="平衡"><i class="ti ti-stretching"></i></span><span class="sr-only"></span></li>
+            <li class="tready is-ready" data-tr="walk"><span class="tr-icon" aria-hidden="true" title="步行"><i class="ti ti-walk"></i></span><span class="sr-only"></span></li>
+          </ul>
           <h3 class="dr-sub">鏡頭角度</h3>
           <!-- TODO：之後由感測器即時更新角度；目前固定數字 -->
           <div class="angles">
@@ -765,7 +854,6 @@
       </div>
       <div class="dr-foot">
         <div class="dr-btns" id="drBtns"></div>
-        <button class="clear" id="clear" type="button"><i class="ti ti-trash" aria-hidden="true"></i>清除校準紀錄</button>
       </div>
     </aside>
 
@@ -803,6 +891,10 @@
       const H_MAX = 220;
       // TODO：之後由感測器提供鏡頭角度；目前固定
       const TILT = { vertical: 88, lateral: 2 };
+      // 鏡頭角度的正常範圍（含兩端）：與地垂直 88°～92°、左右偏移 ±3° 以內
+      // TODO：範圍先暫定，之後依實際標準調整
+      const ANGLE_RANGE = { vertical: [88, 92], lateral: [-3, 3] };
+      const DEMO_TILT_OUT = { vertical: 79, lateral: 7 }; // 展示「超出」時顯示的角度（只改畫面，存檔仍用 TILT）
       const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
       let cal = KfmDevices.calibration();
@@ -874,7 +966,7 @@
         const st = $("#drStatus");
         const detecting = state === "detecting";
         $("#secSetup").hidden = detecting;
-        $("#clear").hidden = detecting;
+        $("#demoBox").hidden = !DEMO || detecting;
         if (detecting) {
           st.className = "dr-status is-busy";
           st.innerHTML = '<i class="ti ti-loader-2 spin" aria-hidden="true"></i>偵測人體中…';
@@ -889,15 +981,60 @@
           st.className = "dr-status is-warn";
           st.innerHTML = '<i class="ti ti-alert-triangle" aria-hidden="true"></i>尚未校準';
         }
-        $("#angV").textContent = `${TILT.vertical}°`;
-        $("#angL").textContent = `${TILT.lateral}°`;
+        renderAngles();
+        setTestReady();
         $("#drBtns").innerHTML =
           valid && !forced
             ? btn("start", "重新校準", "secondary", "ti-refresh", true) + (RESUME ? btn("home", "繼續檢測", "primary", "ti-arrow-right") : btn("home", "返回", "primary", "ti-arrow-left"))
             : btn("start", "開始校準", "primary", "ti-player-play", true);
-        $("#clear").disabled = !valid;
         renderHeight();
       }
+      /* ===== 鏡頭角度：數字依正常範圍變色（正常 #2f8a4e、超出 #b3393a），讀屏在數字後加念「正常」或「需調整」 ===== */
+      let demoAngleOut = false; // 展示：角度超出
+      const angleOk = (key, v) => v >= ANGLE_RANGE[key][0] && v <= ANGLE_RANGE[key][1];
+      function renderAngles() {
+        const tilt = DEMO && demoAngleOut ? DEMO_TILT_OUT : TILT;
+        [
+          ["vertical", "#angV"],
+          ["lateral", "#angL"],
+        ].forEach(([key, sel]) => {
+          const ok = angleOk(key, tilt[key]);
+          const el = $(sel);
+          el.className = `angle-num ${ok ? "is-ok" : "is-bad"}`;
+          el.innerHTML = `${tilt[key]}°<span class="sr-only">，${ok ? "正常" : "需調整"}</span>`;
+        });
+      }
+
+      /* ===== 測驗項目：三個圖示（亮＝可進行、不亮＝尚未就緒） =====
+       * setTestReady({ chair, balance, walk })：true 亮、false 不亮；沒帶的項目維持原本的狀態
+       * 讀屏：「起坐，可進行」／「起坐，尚未就緒」
+       * TODO：之後由校準或感測結果決定哪些亮；目前預設全亮（展示模式可切換全亮／全不亮） */
+      const TEST_NAMES = { chair: "起坐", balance: "平衡", walk: "步行" };
+      const testReady = { chair: true, balance: true, walk: true };
+      function setTestReady(ready = {}) {
+        Object.keys(TEST_NAMES).forEach((k) => {
+          if (typeof ready[k] === "boolean") testReady[k] = ready[k];
+          const li = document.querySelector(`[data-tr="${k}"]`);
+          li.classList.toggle("is-ready", testReady[k]);
+          li.querySelector(".sr-only").textContent = `${TEST_NAMES[k]}，${testReady[k] ? "可進行" : "尚未就緒"}`;
+        });
+      }
+      window.setTestReady = setTestReady;
+
+      /* ===== 展示用切換（KfmDevices.DEMO）：預設圖示全亮、角度正常 ===== */
+      $("#demoBox").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-demo]");
+        if (!b) return;
+        b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        if (b.dataset.demo === "tests") {
+          const on = b.dataset.v === "on";
+          setTestReady({ chair: on, balance: on, walk: on });
+        } else {
+          demoAngleOut = b.dataset.v === "out";
+          renderAngles();
+        }
+      });
+
       $("#drBtns").addEventListener("click", (e) => {
         const act = e.target.closest("[data-act]")?.dataset.act;
         if (act === "start") startDetect();
@@ -1011,21 +1148,6 @@
         }
         setTimeout(() => location.replace(NEXT), DONE_MS);
       };
-
-      /* ===== 清除校準紀錄 ===== */
-      $("#clear").addEventListener("click", (e) => {
-        ConfirmDialog.open("clearCalibration", {
-          trigger: e.currentTarget,
-          onConfirm: () => {
-            KfmDevices.clearCalibration();
-            cal = KfmDevices.calibration();
-            forced = true; // 回到「尚未校準」：只有「開始校準」
-            renderDrawer(); // 身高保留目前的數字
-            renderChrome();
-            heightEl.focus({ preventScroll: true });
-          },
-        });
-      });
 
       /* ===== 標題列 ===== */
       $("#back").addEventListener("click", () => location.replace(BACK));

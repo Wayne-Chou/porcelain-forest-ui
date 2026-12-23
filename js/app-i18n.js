@@ -112,6 +112,7 @@ try {
       /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
       "dev.sleep": "待機",
       "dev.shutdown": "關機",
+      "dev.shutdownNote": "關機後，如需重新開機，請拔除電源插頭後再重新插上。", // 設定頁關機列下方的說明
       "dev.sleepEyebrow": "裝置・待機",
       "dev.shutdownEyebrow": "裝置・關機",
       "dev.sleepTitle": "確定要進入待機嗎？",
@@ -121,6 +122,21 @@ try {
       "dev.wakeLabel": "喚醒方式",
       "dev.wakeText": "在螢幕上連點 2 下",
       "dev.cancel": "取消",
+      /* 插入健保卡：先選場域、再選測驗（pages/home.html、mobile/pages/home.html；畫面與讀屏都不顯示姓名） */
+      "card.read": "已讀取健保卡",
+      "card.pickField": "請選擇場域",
+      "card.next": "下一步",
+      "card.field": "場域",
+      "card.ask": "要做哪一項測驗？",
+      "card.testSppb": "簡易身體功能評估（SPPB）", // 不再使用（選擇測驗改成單選：card.optSppb＋card.subSppb）
+      "card.testGait": "行走測驗", // 選項名稱（副標 card.subGait）
+      "card.optSppb": "簡易身體功能評估",
+      "card.subSppb": "SPPB・起坐、平衡、步行 3 項",
+      "card.subGait": "步態分析・走一段路即可",
+      "card.start": "開始測驗",
+      "card.back": "上一步",
+      "card.cancel": "取消",
+      "card.demo": "模擬插入健保卡",
       "dev.ok": "確定",
 
       /* 專家模式「聲明」（js/expert-notice.js，用 js/confirm-dialog.js 顯示）；{co} = 公司名稱，三語都不翻譯 */
@@ -200,13 +216,15 @@ try {
       "res.viviAria": "VIVIFRAIL 等級 {l}，{name}",
       "res.scoreLabel": "SPPB 總分", // 結果總覽的總分列
       "res.outOf12": "滿分 12 分", // 不再使用（結果總覽改用 res.scoreLabel；卡片 2 只留「9 /12」）
-      "res.peer.above": "優於 {n} 同齡長者",
-      "res.peer.below": "低於 {n} 同齡長者",
-      "res.peer.behind": "落後 {n} 同齡長者",
+      "res.peer.above": "優於 {n} 的 {range} 歲長者", // 同齡比較（{n} 百分比、{range} 5 歲年齡區間）
+      "res.peer.aboveNoAge": "優於 {n} 同齡長者", // 拿不到年齡時
+      "res.peer.range": "{a}~{b}", // 年齡區間（{a} 下限、{b} 上限）
+      "res.peer.below": "低於 {n} 同齡長者", // 不再使用（一律寫「優於 X%」）
+      "res.peer.behind": "落後 {n} 同齡長者", // 不再使用（一律寫「優於 X%」）
       "res.you": "您",
-      "res.weaker": "表現較弱",
-      "res.middle": "中間",
-      "res.stronger": "表現較好",
+      "res.weaker": "表現較弱", // 不再使用（位置尺下方的 peer-ends 已移除）
+      "res.middle": "中間", // 不再使用
+      "res.stronger": "表現較好", // 不再使用
       "res.cardChart": "行動力評估 SPPB 評分",
       "res.cardData": "檢測數據 各項結果",
       "res.details": "詳細數據", // 不再使用（卡片 3 改用 res.testData）
@@ -330,6 +348,7 @@ try {
       /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
       "dev.sleep": "スリープ",
       "dev.shutdown": "電源オフ",
+      "dev.shutdownNote": "電源を切った後に再起動するには、電源プラグを抜いてから差し直してください。", // 設定頁關機列下方的說明
       "dev.sleepEyebrow": "デバイス・スリープ",
       "dev.shutdownEyebrow": "デバイス・電源オフ",
       "dev.sleepTitle": "スリープしますか？",
@@ -339,6 +358,21 @@ try {
       "dev.wakeLabel": "復帰方法",
       "dev.wakeText": "画面をダブルタップ",
       "dev.cancel": "キャンセル",
+      /* 插入健保卡：先選場域、再選測驗（pages/home.html、mobile/pages/home.html；畫面與讀屏都不顯示姓名） */
+      "card.read": "保険証を読み取りました",
+      "card.pickField": "会場を選んでください",
+      "card.next": "次へ",
+      "card.field": "会場",
+      "card.ask": "どのテストを行いますか？",
+      "card.testSppb": "簡易身体機能評価（SPPB）", // 不再使用（選擇測驗改成單選：card.optSppb＋card.subSppb）
+      "card.testGait": "歩行テスト", // 選項名稱（副標 card.subGait）
+      "card.optSppb": "簡易身体機能評価",
+      "card.subSppb": "SPPB・椅子立ち上がり・バランス・歩行の3項目",
+      "card.subGait": "歩行分析・少し歩くだけ",
+      "card.start": "測定を開始",
+      "card.back": "戻る",
+      "card.cancel": "キャンセル",
+      "card.demo": "保険証挿入（デモ）",
       "dev.ok": "OK",
 
       /* 專家模式「聲明」 */
@@ -416,13 +450,15 @@ try {
       "res.viviAria": "VIVIFRAIL レベル {l}、{name}",
       "res.outOf12": "満点 12 点",
       "res.scoreLabel": "SPPB 合計点",
-      "res.peer.above": "同年代の {n} より上",
-      "res.peer.below": "同年代の {n} より下",
-      "res.peer.behind": "同年代の {n} に及ばない",
+      "res.peer.above": "{range}歳の方の {n} より上", // 同齡比較（{n} 百分比、{range} 5 歲年齡區間）
+      "res.peer.aboveNoAge": "同年代の {n} より上", // 拿不到年齡時
+      "res.peer.range": "{a}〜{b}", // 年齡區間（{a} 下限、{b} 上限）
+      "res.peer.below": "同年代の {n} より下", // 不再使用（一律寫「優於 X%」）
+      "res.peer.behind": "同年代の {n} に及ばない", // 不再使用（一律寫「優於 X%」）
       "res.you": "あなた",
-      "res.weaker": "低め",
-      "res.middle": "中間",
-      "res.stronger": "高め",
+      "res.weaker": "低め", // 不再使用（位置尺下方的 peer-ends 已移除）
+      "res.middle": "中間", // 不再使用
+      "res.stronger": "高め", // 不再使用
       "res.cardChart": "移動能力評価 SPPB スコア",
       "res.cardData": "測定データ 項目別の結果",
       "res.details": "詳細データ",
@@ -546,6 +582,7 @@ try {
       /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
       "dev.sleep": "Sleep",
       "dev.shutdown": "Shut Down",
+      "dev.shutdownNote": "After shutting down, unplug the power cord and plug it back in to restart.", // 設定頁關機列下方的說明
       "dev.sleepEyebrow": "Device · Sleep",
       "dev.shutdownEyebrow": "Device · Shut down",
       "dev.sleepTitle": "Put the device to sleep?",
@@ -555,6 +592,21 @@ try {
       "dev.wakeLabel": "To wake",
       "dev.wakeText": "Double-tap the screen",
       "dev.cancel": "Cancel",
+      /* 插入健保卡：先選場域、再選測驗（pages/home.html、mobile/pages/home.html；畫面與讀屏都不顯示姓名） */
+      "card.read": "Health insurance card read",
+      "card.pickField": "Please choose a site",
+      "card.next": "Next",
+      "card.field": "Site",
+      "card.ask": "Which test would you like to do?",
+      "card.testSppb": "Physical Function Test (SPPB)", // 不再使用（選擇測驗改成單選：card.optSppb＋card.subSppb）
+      "card.testGait": "Walking test", // 選項名稱（副標 card.subGait）
+      "card.optSppb": "Physical Function Test",
+      "card.subSppb": "SPPB · chair stand, balance, walk",
+      "card.subGait": "Gait analysis · just a short walk",
+      "card.start": "Start test",
+      "card.back": "Back",
+      "card.cancel": "Cancel",
+      "card.demo": "Simulate card insert",
       "dev.ok": "OK",
 
       /* 專家模式「聲明」 */
@@ -632,13 +684,15 @@ try {
       "res.viviAria": "VIVIFRAIL level {l}: {name}",
       "res.outOf12": "Out of 12 points",
       "res.scoreLabel": "SPPB total score",
-      "res.peer.above": "Better than {n} of peers",
-      "res.peer.below": "Below {n} of peers",
-      "res.peer.behind": "Behind {n} of peers",
+      "res.peer.above": "Better than {n} of people aged {range}", // 同齡比較（{n} 百分比、{range} 5 歲年齡區間）
+      "res.peer.aboveNoAge": "Better than {n} of peers", // 拿不到年齡時
+      "res.peer.range": "{a}–{b}", // 年齡區間（{a} 下限、{b} 上限）
+      "res.peer.below": "Below {n} of peers", // 不再使用（一律寫「優於 X%」）
+      "res.peer.behind": "Behind {n} of peers", // 不再使用（一律寫「優於 X%」）
       "res.you": "You",
-      "res.weaker": "Weaker",
-      "res.middle": "Middle",
-      "res.stronger": "Stronger",
+      "res.weaker": "Weaker", // 不再使用（位置尺下方的 peer-ends 已移除）
+      "res.middle": "Middle", // 不再使用
+      "res.stronger": "Stronger", // 不再使用
       "res.cardChart": "Mobility assessment: SPPB score",
       "res.cardData": "Test data: results by item",
       "res.details": "Details",

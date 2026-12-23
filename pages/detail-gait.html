@@ -25,8 +25,8 @@
     <script src="../js/lang-picker.js"></script>
   </head>
   <body class="page-gait">
-    <!-- 儲存視窗（進入頁面時先顯示） -->
-    <div class="modal-overlay show" id="saveModal" data-html2canvas-ignore>
+    <!-- 儲存視窗：進入頁面時不顯示；按頁面最下方的「儲存報告」按鈕（triggerSave）才打開 -->
+    <div class="modal-overlay" id="saveModal" data-html2canvas-ignore>
       <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-handle"></div>
         <div class="modal-icon-wrap"><i class="ti ti-photo"></i></div>
@@ -85,7 +85,30 @@
         </div>
       </section>
 
-      <!-- ② 步行速度：上段深綠大數字、下段區間條與說明 -->
+      <!-- ② 身體晃動（行動力狀態）：放在步行速度上方；插圖為主角（手機上下、≥ 768px 左右兩欄） -->
+      <section class="wrap blk" id="secMobility">
+        <div class="pv-box" data-pv="sway" hidden data-html2canvas-ignore></div>
+        <article class="blk-card mob reveal" id="mobCard">
+          <div class="img-frame mob-art" id="mobArt">
+            <span class="mob-badge" data-i18n-pill="mob.badge"><i class="ti ti-arrows-left-right"></i></span>
+            <img id="mobImg" alt="" onerror="imgMissing(this)" />
+            <i class="ti ti-photo ph-icon"></i>
+          </div>
+          <div class="mob-body">
+            <div class="blk-eyebrow" data-i18n="mobility.title"></div>
+            <h2 class="mob-title" id="mobTitle"></h2>
+            <div class="mtrack">
+              <div class="mseg" data-l="low"><span class="mseg-bar"><span class="mseg-fill"></span></span><span class="mseg-lbl" data-i18n="sway.word.low"></span></div>
+              <div class="mseg" data-l="medium"><span class="mseg-bar"><span class="mseg-fill"></span></span><span class="mseg-lbl" data-i18n="sway.word.medium"></span></div>
+              <div class="mseg" data-l="high"><span class="mseg-bar"><span class="mseg-fill"></span></span><span class="mseg-lbl" data-i18n="sway.word.high"></span></div>
+            </div>
+            <div class="pill" id="swayPill"></div>
+            <p class="desc" id="swayDesc"></p>
+          </div>
+        </article>
+      </section>
+
+      <!-- ③ 步行速度：上段深綠大數字、下段區間條與說明 -->
       <section class="wrap blk" id="secSpeed">
         <article class="blk-card reveal" id="speedCard">
           <div class="spd-top">
@@ -109,7 +132,7 @@
         </article>
       </section>
 
-      <!-- ③ 步行速度趨勢：最近 6 次的曲線（<canvas>，共用 js/detail-common.js 的 drawTrend）；只有一次檢測時改成提示框 -->
+      <!-- ④ 步行速度趨勢：最近 6 次的曲線（<canvas>，共用 js/detail-common.js 的 drawTrend）；只有一次檢測時改成提示框 -->
       <section class="wrap blk" id="secTrend">
         <div class="pv-box" data-pv="trend" hidden data-html2canvas-ignore></div>
         <article class="blk-card trend reveal" id="trendCard">
@@ -130,31 +153,6 @@
               <b data-i18n="trend.first"></b>
               <p data-i18n="trend.firstDesc"></p>
             </div>
-          </div>
-        </article>
-      </section>
-
-      <!-- ④ 行動力狀態：插圖為主角（手機上下、≥ 768px 左右兩欄） -->
-      <section class="wrap blk" id="secMobility">
-        <div class="pv-box" data-pv="sway" hidden data-html2canvas-ignore></div>
-        <article class="blk-card mob reveal" id="mobCard">
-          <div class="img-frame mob-art" id="mobArt">
-            <span class="mob-badge" data-i18n-pill="mob.badge"><i class="ti ti-arrows-left-right"></i></span>
-            <img id="mobImg" alt="" onerror="imgMissing(this)" />
-            <i class="ti ti-photo ph-icon"></i>
-          </div>
-          <div class="mob-body">
-            <div class="blk-eyebrow" data-i18n="mobility.title"></div>
-            <h2 class="mob-title" id="mobTitle"></h2>
-            <div class="mtrack">
-              <div class="mseg" data-l="low"><span class="mseg-bar"><span class="mseg-fill"></span></span><span class="mseg-lbl" data-i18n="sway.word.low"></span></div>
-              <div class="mseg" data-l="medium"><span class="mseg-bar"><span class="mseg-fill"></span></span><span class="mseg-lbl" data-i18n="sway.word.medium"></span></div>
-              <div class="mseg" data-l="high"><span class="mseg-bar"><span class="mseg-fill"></span></span><span class="mseg-lbl" data-i18n="sway.word.high"></span></div>
-            </div>
-            <div class="pill" id="swayPill"></div>
-            <p class="desc" id="mobDesc"></p>
-            <hr class="mob-rule" />
-            <p class="desc" id="swayDesc"></p>
           </div>
         </article>
       </section>
@@ -271,7 +269,7 @@
         </div>
       </footer>
 
-      <!-- 儲存報告：固定在畫面底部的浮動膠囊（存圖時不顯示） -->
+      <!-- 儲存報告：整份報告最下方（頁尾之後）的一般按鈕，捲到最底才看得到（存圖時不顯示） -->
       <div class="save-dock" id="saveDock" data-html2canvas-ignore>
         <button class="save-pill" type="button" onclick="triggerSave()">
           <i class="ti ti-download"></i><span data-i18n="save.short"></span><small id="dockCountdown">…</small>
@@ -304,7 +302,7 @@
         return 1;
       }
 
-      /* ── ② 步行速度：大數字（進場時從 0 數到實際值）＋區間條（所在區段由左往右填色） ── */
+      /* ── ③ 步行速度：大數字（進場時從 0 數到實際值）＋區間條（所在區段由左往右填色） ── */
       let speedCounter = null;
       function renderSpeed(speed) {
         const score = getSppbScore(speed);
@@ -316,16 +314,53 @@
         $("#speedDesc").textContent = t("walk.desc." + score, { v: speedText });
       }
 
-      /* ── ③ 步行速度趨勢：最近 TREND_MAX 次的折線（共用 js/detail-common.js 的 drawTrend、makeTrendGroup） ──
-       * 資料：examData.history = [{ date: "2026-06-12" 或時間戳, speed: 52 }, …]（包含這一次；speed 為 null＝無法完成，不畫點、曲線連到前後兩點）
+      /* ── ④ 步行速度趨勢：最近 TREND_MAX 次的折線（共用 js/detail-common.js 的 drawTrend、makeTrendGroup） ──
+       * 資料：examData.history = [{ date: "2026-06-12" 或時間戳, speed: 52 }, …]（包含這一次；speed 為 null＝無法完成，一律當 0 cm/s：照一般的點畫、標 0、曲線連過去，Y 軸下限含 0；讀屏列表仍念「無法完成」）
        * TODO：之後由 API 提供 history；沒有提供時只用這一次（顯示「這是第一次檢測」）
        * 依日期由舊到新排序，超過 TREND_MAX 筆只取最新的 */
       const TREND_GOAL = 83; // 正常範圍（步速區間 > 83 為 4 分）
       const trendGroup = makeTrendGroup($("#trendCard"));
 
+      /* 一句話總結：最新一次和上一次（目前預覽範圍內、有速度的倒數第二筆）的步行速度比較
+       *   變化率 =（最新 − 上一次）÷ 上一次 × 100，四捨五入到整數 %
+       *   ≥ +1%：比上次進步 {v}%（--forest，ti-trending-up）
+       *   ≤ −1%：比上次慢了 {v}%（--brass-text，ti-trending-down；{v} 寫正數）
+       *   兩者之間：最新一次 ≥ 83（正常範圍）→ 維持在正常範圍（--forest，ti-circle-check）；否則 → 和上次差不多（--muted，ti-minus）
+       *   上一次是 0 或缺值：不顯示摘要句（回傳 false）
+       *   顏色用 .trend-sum.is-up／is-down／is-keep／is-same（css/detail.css）；不用風險五色或紅色 */
+      const TREND_CMP_MIN = 1; // 變化率達 1% 才算進步或變慢
+      function setTrendCompare(el, cur, prev) {
+        if (!prev) return false; // 上一次是 0、null 或缺值
+        const r = ((cur - prev) / prev) * 100;
+        const d = Math.sign(r) * Math.round(Math.abs(r)); // 四捨五入（負數也是 −7.5 → −8，不用 Math.round 的 −7）
+        const c =
+          d >= TREND_CMP_MIN
+            ? { tone: "up", icon: "ti-trending-up", key: "trend.cmp.up", v: d }
+            : d <= -TREND_CMP_MIN
+              ? { tone: "down", icon: "ti-trending-down", key: "trend.cmp.down", v: -d }
+              : cur >= TREND_GOAL
+                ? { tone: "keep", icon: "ti-circle-check", key: "trend.cmp.keep" }
+                : { tone: "same", icon: "ti-minus", key: "trend.cmp.same" };
+        el.classList.remove("is-up", "is-down", "is-keep", "is-same");
+        el.classList.add("is-" + c.tone);
+        el.innerHTML = `<i class="ti ${c.icon}" aria-hidden="true"></i>`;
+        const s = t(c.key);
+        if (c.v === undefined) return el.append(s), true;
+        // {v}：放大的數字（顏色跟著整句）
+        const [pre, post = ""] = s.split("{v}");
+        const b = document.createElement("b");
+        b.className = "trend-v";
+        b.textContent = c.v;
+        el.append(pre, b, post);
+        return true;
+      }
+
       function renderTrend(history, examData) {
         const src = Array.isArray(history) && history.length ? history : [{ date: examData?.date, speed: examData?.speed }];
-        const list = trendList(src, (h) => ({ speed: trendNum(h.speed) }));
+        const list = trendList(src, (h) => {
+          const speed = trendNum(h.speed);
+          return { speed: speed ?? 0, unable: speed === null }; // 無法完成＝0 cm/s
+        });
         const n = list.length;
         const single = n <= 1;
         $("#trendCount").hidden = single;
@@ -335,16 +370,16 @@
         $("#trendChart").hidden = single;
         // 讀屏用列表
         $("#trendList").innerHTML = list
-          .map((h) => "<li>" + trendDateText(h.date) + "：" + (h.speed === null ? t("common.unable") : formatSpeed(h.speed) + " cm/s") + "</li>")
+          .map((h) => "<li>" + trendDateText(h.date) + "：" + (h.unable ? t("common.unable") : formatSpeed(h.speed) + " cm/s") + "</li>")
           .join("");
-        const valid = list.filter((h) => h.speed !== null);
+        // 無法完成已當 0 cm/s，每一筆都有速度；上一次是 0 時 setTrendCompare 不顯示比較句，最新一次是 0 時照常計算
+        const valid = list;
         const first = valid[0];
-        const last = valid[valid.length - 1]; // 最新一次（沒有速度時用最後一筆有速度的）
+        const last = valid[valid.length - 1];
         if (!single) {
           // 一句話總結
           const sum = $("#trendSum");
-          sum.hidden = !last;
-          if (last) setTrendSum(sum, last.speed >= TREND_GOAL, last.speed >= TREND_GOAL ? "trend.inRange" : "trend.toGoal", formatSpeed(Math.round((TREND_GOAL - last.speed) * 100) / 100));
+          sum.hidden = !(last && setTrendCompare(sum, last.speed, valid.length > 1 ? valid[valid.length - 2].speed : null));
           $("#trendCanvas").setAttribute(
             "aria-label",
             t("trend.aria", { n, a: first ? formatSpeed(first.speed) : "—", b: last ? formatSpeed(last.speed) : "—" }),
@@ -360,7 +395,8 @@
                 hi: 95,
                 pad: 6,
                 round: true,
-                grid: [46, 65, 83], // Y 軸只標步速區間的分界
+                min: 0, // 有 0 cm/s（無法完成）時 Y 軸下限就是 0
+                grid: list.some((h) => h.speed === 0) ? [0, 46, 65, 83] : [46, 65, 83], // Y 軸只標步速區間的分界；有 0 時加標 0
                 goal: TREND_GOAL,
                 goalText: t("trend.goal"),
                 unit: t("trend.axisSpeed"),
@@ -469,7 +505,7 @@
        * 預覽模式（?preview=1，開發用）
        * 假資料：王*明、男性、72 歲、今天、speed 70、左右偏移 3／2、riskLevel 1、一則消息、推薦影片
        * 歷次（步行速度趨勢）：6/12 52、7/20 58、8/25 57、10/2 66、11/8 72、最新一次＝今天＋步行速度卡的預覽值（切換 1／3／6 次＝取最新幾筆）
-       * 切換位置：① 結果卡＝風險等級、② 步行速度＝分數、③ 步行速度趨勢＝1／3／6 次、④ 行動力＝晃動、
+       * 切換位置：① 結果卡＝風險等級、② 身體晃動（行動力）＝晃動、③ 步行速度＝分數、④ 步行速度趨勢＝1／3／6 次、
        *          ⑤ 衛教資訊＝跟著風險等級、⑥ 最新消息＝有／無、⑦ 推薦影片＝有／無；頁尾下方＝過期頁／無權限頁
        * ========================================================= */
       const PREVIEW_OPTIONS = {

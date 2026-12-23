@@ -7,7 +7,7 @@
  *   超過 CONFIG.calibrationValidHours 小時＝過期（紀錄保留，畫面顯示「需重新校準」和上次校準時間）
  *   KfmDevices.calibration() → { status: "valid" | "expired" | "none", at, height, tilt }（expired 時 at 是上次校準時間，height、tilt 為 null）
  *   KfmDevices.saveCalibration({ height, tilt })：寫入目前時間＋身高＋鏡頭角度
- *   KfmDevices.clearCalibration()：清除校準紀錄
+ *   KfmDevices.clearCalibration()：清除校準紀錄（不再使用：校準頁已拿掉「清除校準紀錄」，每次都會重新校準）
  *   KfmDevices.ensureCalibrated(onReady, resume)：開始檢測前檢查（首頁「開始測驗」、之後的插卡直接進測驗）
  *     有效 → 直接執行 onReady()；沒有紀錄或過期 → 確認視窗（../js/confirm-dialog.js，需先載入）
  *     「稍後」：關閉、留在原頁；「前往校準」：calibrate.html?force=1&back=home.html&resume={resume}（校準完回首頁並接著打開那項測驗）
@@ -65,6 +65,7 @@
       localStorage.setItem(CAL_KEY, JSON.stringify(rec));
     } catch (e) {}
   }
+  // 不再使用（校準頁已拿掉「清除校準紀錄」按鈕）；先保留
   function clearCalibration() {
     try {
       localStorage.removeItem(CAL_KEY);

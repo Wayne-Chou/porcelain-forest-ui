@@ -13,7 +13,7 @@
  * 輸入框（選填，preset.input = { type, label, placeholder, reveal }）：在說明下方；按 Enter 等同按確定；
  *   打開、關閉時都清空，值不會傳出去（目前只有安全提醒用，不驗證）；reveal：右側顯示／隱藏密碼的眼睛按鈕
  * dismissible: false 的視窗（聲明）：點遮罩、Esc 都不會關閉，一定要選一個按鈕
- * 說明可以是一段或多段（body 為陣列），也可以沒有（body: null，例如關機）；內容超過畫面高度時說明區在視窗內捲動，按鈕固定在底部
+ * 說明可以是一段或多段（body 為陣列），也可以沒有（body: null）；說明最後可再加一段小字附註（note，例如關機的重新開機方式）；內容超過畫面高度時說明區在視窗內捲動，按鈕固定在底部
  * ========================================================= */
 (function () {
   const tr = (key, fallback) => (window.AppI18n && AppI18n.has(key) ? AppI18n.t(key) : fallback);
@@ -34,7 +34,8 @@
       icon: "ti-power",
       eyebrow: ["dev.shutdownEyebrow", "裝置・關機"],
       title: ["dev.shutdownTitle", "確定要關機嗎？"],
-      body: null, // 不顯示說明：只有圖示、小標題、標題和按鈕（dev.shutdownBody 不再使用）
+      body: null, // 不顯示一般說明（dev.shutdownBody 不再使用）
+      note: ["dev.shutdownNote", "關機後，如需重新開機，請拔除電源插頭後再重新插上。"], // 內文最後的小字附註
       hint: null,
     },
     // 專家模式「聲明」（js/expert-notice.js）
@@ -194,13 +195,20 @@
     eyebrow.hidden = !p.eyebrow;
     eyebrow.textContent = p.eyebrow ? tr(...p.eyebrow) : "";
     $(".cd-title").textContent = tr(...p.title);
-    // 沒有說明（body: null）的視窗：說明區隱藏，標題列下面直接是按鈕；也不用 aria-describedby
+    // 沒有說明也沒有附註的視窗：說明區隱藏，標題列下面直接是按鈕；也不用 aria-describedby
     const bodyEl = $(".cd-body");
     const card = $(".cd-card");
-    bodyEl.hidden = !p.body;
-    if (p.body) {
-      const paras = Array.isArray(p.body[0]) ? p.body : [p.body];
-      bodyEl.replaceChildren(...paras.map((b) => para(tr(...b))));
+    bodyEl.hidden = !p.body && !p.note;
+    if (p.body || p.note) {
+      const paras = !p.body ? [] : Array.isArray(p.body[0]) ? p.body : [p.body];
+      const nodes = paras.map((b) => para(tr(...b)));
+      // 附註：放在內文最後，小字、次要色
+      if (p.note) {
+        const n = para(tr(...p.note));
+        n.className = "cd-note";
+        nodes.push(n);
+      }
+      bodyEl.replaceChildren(...nodes);
       card.setAttribute("aria-describedby", "cdBody");
     } else {
       bodyEl.replaceChildren();

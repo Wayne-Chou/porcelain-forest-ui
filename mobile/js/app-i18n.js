@@ -96,6 +96,21 @@
       "dev.wakeLabel": "喚醒方式",
       "dev.wakeText": "在螢幕上連點 2 下",
       "dev.cancel": "取消",
+      /* 插入健保卡：先選場域、再選測驗（pages/home.html、mobile/pages/home.html；畫面與讀屏都不顯示姓名） */
+      "card.read": "已讀取健保卡",
+      "card.pickField": "請選擇場域",
+      "card.next": "下一步",
+      "card.field": "場域",
+      "card.ask": "要做哪一項測驗？",
+      "card.testSppb": "簡易身體功能評估（SPPB）", // 不再使用（選擇測驗改成單選：card.optSppb＋card.subSppb）
+      "card.testGait": "行走測驗", // 選項名稱（副標 card.subGait）
+      "card.optSppb": "簡易身體功能評估",
+      "card.subSppb": "SPPB・起坐、平衡、步行 3 項",
+      "card.subGait": "步態分析・走一段路即可",
+      "card.start": "開始測驗",
+      "card.back": "上一步",
+      "card.cancel": "取消",
+      "card.demo": "模擬插入健保卡",
       "dev.ok": "確定",
 
       /* 專家模式「聲明」（js/expert-notice.js，用 js/confirm-dialog.js 顯示）；{co} = 公司名稱，三語都不翻譯 */
@@ -281,6 +296,21 @@
       "dev.wakeLabel": "復帰方法",
       "dev.wakeText": "画面をダブルタップ",
       "dev.cancel": "キャンセル",
+      /* 插入健保卡：先選場域、再選測驗（pages/home.html、mobile/pages/home.html；畫面與讀屏都不顯示姓名） */
+      "card.read": "保険証を読み取りました",
+      "card.pickField": "会場を選んでください",
+      "card.next": "次へ",
+      "card.field": "会場",
+      "card.ask": "どのテストを行いますか？",
+      "card.testSppb": "簡易身体機能評価（SPPB）", // 不再使用（選擇測驗改成單選：card.optSppb＋card.subSppb）
+      "card.testGait": "歩行テスト", // 選項名稱（副標 card.subGait）
+      "card.optSppb": "簡易身体機能評価",
+      "card.subSppb": "SPPB・椅子立ち上がり・バランス・歩行の3項目",
+      "card.subGait": "歩行分析・少し歩くだけ",
+      "card.start": "測定を開始",
+      "card.back": "戻る",
+      "card.cancel": "キャンセル",
+      "card.demo": "保険証挿入（デモ）",
       "dev.ok": "OK",
 
       /* 專家模式「聲明」 */
@@ -465,6 +495,21 @@
       "dev.wakeLabel": "To wake",
       "dev.wakeText": "Double-tap the screen",
       "dev.cancel": "Cancel",
+      /* 插入健保卡：先選場域、再選測驗（pages/home.html、mobile/pages/home.html；畫面與讀屏都不顯示姓名） */
+      "card.read": "Health insurance card read",
+      "card.pickField": "Please choose a site",
+      "card.next": "Next",
+      "card.field": "Site",
+      "card.ask": "Which test would you like to do?",
+      "card.testSppb": "Physical Function Test (SPPB)", // 不再使用（選擇測驗改成單選：card.optSppb＋card.subSppb）
+      "card.testGait": "Walking test", // 選項名稱（副標 card.subGait）
+      "card.optSppb": "Physical Function Test",
+      "card.subSppb": "SPPB · chair stand, balance, walk",
+      "card.subGait": "Gait analysis · just a short walk",
+      "card.start": "Start test",
+      "card.back": "Back",
+      "card.cancel": "Cancel",
+      "card.demo": "Simulate card insert",
       "dev.ok": "OK",
 
       /* 專家模式「聲明」 */

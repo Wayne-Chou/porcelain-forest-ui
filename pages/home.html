@@ -268,6 +268,38 @@
           display: none;
         }
       }
+      /* 展示用「模擬插入健保卡」（DEMO_CARD）：虛線膠囊，和行動版首頁的 #demoCard 同一種樣子；窄螢幕只顯示圖示 */
+      .demo-btn {
+        min-height: 44px;
+        height: calc(64 * var(--u));
+        padding: 0 calc(18 * var(--u));
+        display: inline-flex;
+        align-items: center;
+        gap: calc(6 * var(--u));
+        border-radius: 999px;
+        border: 1.5px dashed var(--brass);
+        background: var(--card);
+        color: var(--brass-text);
+        font-size: max(14px, calc(20 * var(--u)));
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .demo-btn[hidden] {
+        display: none;
+      }
+      .demo-btn .ti {
+        font-size: 1.25em;
+      }
+      @media (max-width: 599px) {
+        .demo-btn {
+          width: 44px;
+          padding: 0;
+          justify-content: center;
+        }
+        .demo-btn span {
+          display: none;
+        }
+      }
       .hero-title {
         margin: 0;
         padding: 0 var(--pad);
@@ -488,7 +520,7 @@
         transition: opacity 0.35s var(--ease-out);
         z-index: 200;
       }
-      body.sheet-open:not(.up-open) .sheet-mask {
+      body.sheet-open:not(.up-open):not(.card-open) .sheet-mask {
         opacity: 1;
         pointer-events: auto;
       }
@@ -617,6 +649,210 @@
       .sheet.up-sheet {
         height: auto;
         max-height: calc(var(--vh, 100dvh) - calc(120 * var(--u)));
+      }
+
+      /* =========================================================
+       * 插入健保卡（第二步「選擇測驗」）：從下方滑出的面板（外觀沿用上傳面板）；結構和行動版首頁相同
+       * ========================================================= */
+      .card-mask {
+        position: fixed;
+        inset: 0;
+        background: rgba(20, 30, 26, 0.45);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.35s var(--ease-out);
+        z-index: 200;
+      }
+      body.card-open .card-mask {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .cs-body {
+        padding: calc(8 * var(--u)) calc(56 * var(--u)) calc(calc(40 * var(--u)) + env(safe-area-inset-bottom));
+      }
+      .cs-ok {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(10 * var(--u));
+        font-size: max(18px, calc(var(--fs-title) - calc(4 * var(--u))));
+        font-weight: 700;
+        color: var(--forest);
+      }
+      .cs-ok .ti {
+        font-size: 1.15em;
+      }
+      /* ── 選擇測驗（C 版：先選再按開始）：兩邊（一體機、行動版）同一套 class 與尺寸，顏色由 #cardSheet 上的 --cs-* 對應各自的主題 ──
+       * 尺寸單位 --cs-s：行動版固定 1px；一體機 max(1px, 2 × --u)（390 寬時就是 px，1032 寬時等比放大，和場域面板的按鈕比例一致） */
+      #cardSheet {
+        --cs-s: max(1px, calc(2 * var(--u)));
+        --cs-primary: var(--forest);
+        --cs-on-primary: var(--on-forest);
+        --cs-tint: rgba(31, 59, 51, 0.07); /* 淺森林綠底：選中的選項、取消鈕 */
+        --cs-pill: rgba(31, 59, 51, 0.07);
+        --cs-card: var(--card);
+        --cs-line: var(--line);
+        --cs-line-strong: var(--line-soft);
+        --cs-ink: var(--ink);
+        --cs-muted: var(--muted);
+        --cs-focus: var(--brass);
+        --cs-shadow: rgba(31, 59, 51, 0.22);
+      }
+      /* 場域：小膠囊（圖示＋名稱），置中放在標題下方 */
+      .cs-place {
+        margin-top: calc(10 * var(--cs-s));
+        display: flex;
+        justify-content: center;
+      }
+      .cs-field {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(6 * var(--cs-s));
+        max-width: 100%;
+        padding: calc(6 * var(--cs-s)) calc(14 * var(--cs-s));
+        border-radius: 999px;
+        background: var(--cs-pill);
+        color: var(--cs-muted);
+        font-size: calc(14 * var(--cs-s));
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .cs-field .ti {
+        flex: none;
+        font-size: 1.15em;
+      }
+      .cs-ask {
+        margin: calc(22 * var(--cs-s)) 0 calc(10 * var(--cs-s));
+        font-size: calc(16 * var(--cs-s));
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--cs-ink);
+        text-align: left;
+      }
+      /* 兩個測驗選項：上下排列、單選（role="radio"）；整列都可以點 */
+      .cs-opts {
+        display: grid;
+        gap: calc(10 * var(--cs-s));
+      }
+      .cs-opt {
+        display: flex;
+        align-items: center;
+        gap: calc(12 * var(--cs-s));
+        min-height: calc(64 * var(--cs-s));
+        box-sizing: border-box;
+        padding: calc(14 * var(--cs-s));
+        border-radius: calc(18 * var(--cs-s));
+        border: calc(1.5 * var(--cs-s)) solid var(--cs-line);
+        background: var(--cs-card);
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+          background 0.2s,
+          border-color 0.2s;
+      }
+      /* 選中：淺主色底、2px 主色框（框變粗的 0.5 從內距扣掉，內容不跳動） */
+      .cs-opt[aria-checked="true"] {
+        padding: calc(13.5 * var(--cs-s));
+        border: calc(2 * var(--cs-s)) solid var(--cs-primary);
+        background: var(--cs-tint);
+      }
+      .cs-radio {
+        flex: none;
+        width: calc(26 * var(--cs-s));
+        height: calc(26 * var(--cs-s));
+        box-sizing: border-box;
+        border-radius: 50%;
+        border: calc(1.5 * var(--cs-s)) solid var(--cs-line-strong);
+        background: var(--cs-card);
+        display: grid;
+        place-items: center;
+      }
+      .cs-opt[aria-checked="true"] .cs-radio {
+        border: calc(2 * var(--cs-s)) solid var(--cs-primary);
+      }
+      .cs-opt[aria-checked="true"] .cs-radio::after {
+        content: "";
+        width: calc(12 * var(--cs-s));
+        height: calc(12 * var(--cs-s));
+        border-radius: 50%;
+        background: var(--cs-primary);
+      }
+      .cs-opt-ico {
+        flex: none;
+        font-size: calc(26 * var(--cs-s));
+        color: var(--cs-primary);
+      }
+      .cs-opt-txt {
+        display: flex;
+        flex-direction: column;
+        gap: calc(2 * var(--cs-s));
+        min-width: 0;
+      }
+      .cs-opt-name {
+        font-size: calc(16.5 * var(--cs-s));
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--cs-ink);
+      }
+      .cs-opt-sub {
+        font-size: calc(13 * var(--cs-s));
+        font-weight: 500;
+        line-height: 1.35;
+        color: var(--cs-muted);
+      }
+      /* 開始測驗：滿寬主色按鈕 */
+      .cs-start {
+        width: 100%;
+        height: calc(56 * var(--cs-s));
+        margin-top: calc(18 * var(--cs-s));
+        border-radius: 999px;
+        background: var(--cs-primary);
+        color: var(--cs-on-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(8 * var(--cs-s));
+        font-size: calc(17 * var(--cs-s));
+        font-weight: 700;
+        box-shadow: 0 calc(6 * var(--cs-s)) calc(16 * var(--cs-s)) var(--cs-shadow);
+      }
+      /* 下方：上一步（回到選擇場域）｜取消（結束整個流程）：並排、等寬 */
+      .cs-foot {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: calc(10 * var(--cs-s));
+        margin-top: calc(10 * var(--cs-s));
+      }
+      .cs-back,
+      .cs-cancel {
+        height: calc(52 * var(--cs-s));
+        box-sizing: border-box;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(6 * var(--cs-s));
+        font-size: calc(16 * var(--cs-s));
+        font-weight: 700;
+      }
+      .cs-back {
+        border: calc(1.5 * var(--cs-s)) solid var(--cs-primary);
+        background: var(--cs-card);
+        color: var(--cs-primary);
+      }
+      .cs-cancel {
+        border: calc(1.5 * var(--cs-s)) solid var(--cs-line);
+        background: var(--cs-tint);
+        color: var(--cs-ink);
+      }
+      .cs-opt:focus-visible,
+      .cs-start:focus-visible,
+      .cs-back:focus-visible,
+      .cs-cancel:focus-visible {
+        outline: 3px solid var(--cs-focus);
+        outline-offset: 2px;
       }
       .up-total {
         margin-top: calc(16 * var(--u));
@@ -903,6 +1139,8 @@
               <div class="hero-date" id="heroDate"></div>
             </div>
             <div class="hero-actions">
+              <!-- 展示用（DEMO_CARD）：模擬插入健保卡（名單裡的人和新受測者輪流）；一體機首頁沒有讀卡機連線狀態，一律可以按 -->
+              <button class="demo-btn" id="demoCard" type="button" hidden data-html2canvas-ignore><i class="ti ti-id" aria-hidden="true"></i><span data-i18n="card.demo">模擬插入健保卡</span></button>
               <!-- 首頁：回到一體機歡迎頁 kiosk.html -->
               <a class="lp-btn lp-btn--light kiosk-back" href="kiosk.html" aria-label="首頁" data-i18n-attr="aria-label:home.kiosk"><i class="ti ti-home" aria-hidden="true"></i><span class="kiosk-back-text" data-i18n="home.kiosk">首頁</span></a>
               <!-- 語系選擇（js/lang-picker.js，僅圖示）：按確定後由 js/app-i18n.js 立即切換 -->
@@ -955,6 +1193,37 @@
       <div class="up-body" id="upBody"></div>
     </section>
 
+    <!-- 插入健保卡（第二步「選擇測驗」）：底部面板；第一步「選擇場域」用上面的共用面板
+         結構和 mobile/pages/home.html（行動版）相同；不顯示受測者的姓名、年齡、性別 -->
+    <div class="card-mask" id="cardMask"></div>
+    <section class="sheet up-sheet" id="cardSheet" role="dialog" aria-modal="true" aria-labelledby="csOk" aria-describedby="csField" aria-hidden="true">
+      <div class="sheet-grab"><span class="grab-bar"></span></div>
+      <div class="cs-body">
+        <div class="cs-ok" id="csOk"><i class="ti ti-circle-check" aria-hidden="true"></i><span data-i18n="card.read">已讀取健保卡</span></div>
+        <!-- 剛選的場域（名稱不翻譯） -->
+        <div class="cs-place"><span class="cs-field" id="csField"><i class="ti ti-map-pin" aria-hidden="true"></i><span class="sr-only" data-i18n="card.field">場域</span><span class="i18n-co" lang="zh-Hant" id="csFieldName"></span></span></div>
+        <p class="cs-ask" id="csAsk" data-i18n="card.ask">要做哪一項測驗？</p>
+        <!-- 測驗選項：單選（上下／左右鍵切換，Enter／空白鍵選取）；預設簡易身體功能評估，按「開始測驗」才執行 -->
+        <div class="cs-opts" id="csOpts" role="radiogroup" aria-labelledby="csAsk">
+          <div class="cs-opt" role="radio" aria-checked="true" tabindex="0" data-cs-test="sppb">
+            <span class="cs-radio" aria-hidden="true"></span>
+            <i class="ti ti-list-check cs-opt-ico" aria-hidden="true"></i>
+            <span class="cs-opt-txt"><span class="cs-opt-name" data-i18n="card.optSppb">簡易身體功能評估</span><span class="cs-opt-sub" data-i18n="card.subSppb">SPPB・起坐、平衡、步行 3 項</span></span>
+          </div>
+          <div class="cs-opt" role="radio" aria-checked="false" tabindex="-1" data-cs-test="gait">
+            <span class="cs-radio" aria-hidden="true"></span>
+            <i class="ti ti-walk cs-opt-ico" aria-hidden="true"></i>
+            <span class="cs-opt-txt"><span class="cs-opt-name" data-i18n="card.testGait">行走測驗</span><span class="cs-opt-sub" data-i18n="card.subGait">步態分析・走一段路即可</span></span>
+          </div>
+        </div>
+        <button class="cs-start" id="csStart" type="button"><span data-i18n="card.start">開始測驗</span><i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+        <div class="cs-foot">
+          <button class="cs-back" id="csBack" type="button"><i class="ti ti-arrow-left" aria-hidden="true"></i><span data-i18n="card.back">上一步</span></button>
+          <button class="cs-cancel" id="csCancel" type="button"><i class="ti ti-x" aria-hidden="true"></i><span data-i18n="card.cancel">取消</span></button>
+        </div>
+      </div>
+    </section>
+
     <div class="toast" id="toast"></div>
 
     <script>
@@ -994,6 +1263,15 @@
           },
           // TODO：握力測驗的時間還沒定，打開前填 minutes
           // { id: "grip", name: "握力\n測驗", desc: "上肢肌力", minutes: null, output: "握力評估", icon: "ti-hand-grab" },
+        ],
+
+        // 受測人員（假資料；插入健保卡時依姓名＋生日找人用，內容和 roster.html 的 CONFIG.subjects 相同）
+        // TODO：之後改成依場域從 API 取得名單；birth：西元 "YYYY-MM-DD"
+        subjects: [
+          { id: "s001", code: "A001", name: "林淑芬", birth: "1948-03-12", gender: "女", source: "import" },
+          { id: "s002", code: "A002", name: "王小明", birth: "1954-07-21", gender: "男", source: "import" },
+          { id: "s003", code: "A003", name: "陳美玉", birth: "1945-01-30", gender: "女", source: "import" },
+          { id: "s004", code: "A004", name: "張志明", birth: "1957-05-08", gender: "男", source: "import" },
         ],
 
 
@@ -1180,6 +1458,199 @@
       function initFieldSheet() {
         document.addEventListener("keydown", (e) => {
           if (e.key === "Escape") fieldSheet.escape();
+        });
+      }
+
+      /* =========================================================
+       * 插入健保卡：先選場域、再選測驗
+       * 流程、文字、面板結構和 mobile/pages/home.html（行動版）相同；兩邊分開維護，改一邊要一起改另一邊
+       * card：{ name, gender, birth: { rocYear, month, day } }（讀卡機服務回傳的格式）
+       *   只留在程式裡（CS.card）用來對應受測者；畫面和讀屏都不顯示姓名、年齡、性別
+       * ① onCardInserted(card) → 選擇場域（共用 FieldSheet；標題「已讀取健保卡」、副標「請選擇場域」、確認鈕「下一步」；目前場域照常預先選好）
+       * ② 下一步 → 選擇測驗（#cardSheet：已讀取健保卡＋場域名稱、兩個測驗按鈕、上一步／取消）
+       *    上一步 → 回到 ①（保留剛才選的場域）
+       * ③ 選測驗 → startCardTest(test)：在選定場域的名單找這位受測者（cardSubjectId；找不到就自動加入名單），
+       *    直接前往 assess.html?test=…&field=…&subject=…（不經過名單頁）
+       * 任何一步按取消、點遮罩、往下拖、Esc：endCardFlow()（面板全部收起、卡片資料清掉，留在首頁）
+       * TODO：之後由讀卡機服務呼叫 window.onCardInserted；目前由展示按鈕「模擬插入健保卡」觸發
+       * ========================================================= */
+      const CS = { open: false, card: null, fieldId: null, test: "sppb", lastFocus: null };
+      function onCardInserted(card) {
+        if (!card?.name) return;
+        closeUpSheet();
+        closeCardSheet();
+        CS.card = card;
+        CS.fieldId = null;
+        CS.test = CARD_TEST_DEFAULT;
+        openCardFieldStep(KFFields.getCurrent()?.id ?? null);
+      }
+      window.onCardInserted = onCardInserted;
+      // ① 選擇場域（共用面板，只有這一次換標題、確認鈕；按 ✕／遮罩／往下拖／Esc＝取消整個流程）
+      function openCardFieldStep(selectedId) {
+        if (fieldSheet.isOpen) fieldSheet.close();
+        fieldSheet.open({
+          title: t("card.read"),
+          sub: t("card.pickField"),
+          confirmLabel: t("card.next"),
+          confirmIcon: "ti-arrow-right",
+          selectedId,
+          onConfirm: (field) => {
+            CS.fieldId = field.id;
+            fieldSheet.close();
+            setTimeout(openCardSheet, 350); // 等場域面板收合再滑出
+          },
+          onCancel: endCardFlow,
+        });
+      }
+      // ② 選擇測驗
+      function openCardSheet() {
+        const field = KFFields.byId(CS.fieldId);
+        if (!CS.card || !field) return endCardFlow();
+        $("#csFieldName").textContent = field.name;
+        if (CS.open) return;
+        CS.open = true;
+        CS.lastFocus = document.activeElement;
+        const sheet = $("#cardSheet");
+        sheet.classList.add("is-open");
+        sheet.setAttribute("aria-hidden", "false");
+        document.body.classList.add("sheet-open", "card-open");
+        $("#app").inert = true;
+        renderCardTest();
+        cardOpt(CS.test).focus({ preventScroll: true }); // 焦點放在已選的選項
+      }
+      function closeCardSheet() {
+        if (!CS.open) return;
+        CS.open = false;
+        const sheet = $("#cardSheet");
+        sheet.classList.remove("is-open");
+        sheet.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("sheet-open", "card-open");
+        $("#app").inert = false;
+        CS.lastFocus?.focus?.({ preventScroll: true });
+      }
+      // 上一步：回到選擇場域（保留剛才選的場域）
+      function cardBack() {
+        closeCardSheet();
+        setTimeout(() => CS.card && openCardFieldStep(CS.fieldId), 350);
+      }
+      // 結束插卡流程：面板全部收起、卡片資料清掉（留在首頁）
+      function endCardFlow() {
+        closeCardSheet();
+        if (fieldSheet.isOpen) fieldSheet.close();
+        CS.card = null;
+        CS.fieldId = null;
+      }
+      // ③ 選好測驗：找到（或自動加入）這位受測者，直接進測驗頁
+      function startCardTest(testId) {
+        const field = KFFields.byId(CS.fieldId);
+        const test = CONFIG.tests.find((x) => x.id === testId);
+        if (!CS.card || !field || !test) return endCardFlow();
+        const subjectId = cardSubjectId(CS.card, field.id);
+        KFFields.setCurrent(field.id);
+        endCardFlow();
+        setTimeout(() => {
+          location.href = `assess.html?test=${test.id}&field=${encodeURIComponent(field.id)}&subject=${encodeURIComponent(subjectId)}`;
+        }, 350);
+      }
+
+      /* 健保卡 → 受測者 id：在場域的受測名單依「姓名＋生日」找人
+       * 名單＝後台匯入（CONFIG.subjects，套用受測者頁的修改 edits）＋名單頁現場新增（kf.subjects.<fieldId>.added）
+       * 找不到：照名單頁「新增人員」的方式加入這個場域（source "onsite"、沒有編號），資料來自健保卡；名單頁、受測者頁之後都看得到 */
+      const pad2 = (n) => String(n).padStart(2, "0");
+      const cardBirth = (b) => `${b.rocYear + 1911}-${pad2(b.month)}-${pad2(b.day)}`;
+      function cardSubjectId(card, fid) {
+        const key = `kf.subjects.${fid}`;
+        const obj = (x) => (x && typeof x === "object" ? x : {});
+        let local = {};
+        try {
+          local = obj(JSON.parse(sessionStorage.getItem(key)));
+        } catch (e) {}
+        local = { ...local, added: Array.isArray(local.added) ? local.added : [], done: obj(local.done), edits: obj(local.edits) };
+        const birth = card.birth ? cardBirth(card.birth) : "";
+        const same = (s) => s.name === card.name && s.birth === birth;
+        const imported = CONFIG.subjects.find((s) => {
+          const e = local.edits[s.id] || {};
+          return same({ name: e.name ?? s.name, birth: e.birth ?? s.birth });
+        });
+        if (imported) return imported.id;
+        const added = local.added.find(same);
+        if (added) return added.id;
+        const subject = {
+          id: `onsite-${Date.now()}`,
+          code: null, // 現場新增沒有編號
+          name: card.name,
+          birth,
+          gender: card.gender || "",
+          phone: "", // 健保卡沒有手機
+          source: "onsite",
+          done: {},
+        };
+        local.added.push(subject);
+        try {
+          sessionStorage.setItem(key, JSON.stringify(local));
+        } catch (e) {}
+        return subject.id;
+      }
+
+      // ② 的測驗選項（單選）：預設簡易身體功能評估；上一步再回來、校準完接回都保留原本的選擇
+      //   roving tabindex：只有選中的那一列可以 Tab 到；上下／左右鍵切換並選取，Enter／空白鍵選取
+      const CARD_TEST_DEFAULT = "sppb";
+      const cardOpts = () => [...document.querySelectorAll("#csOpts [data-cs-test]")];
+      const cardOpt = (id) => cardOpts().find((o) => o.dataset.csTest === id) || cardOpts()[0];
+      function renderCardTest() {
+        cardOpts().forEach((o) => {
+          const on = o.dataset.csTest === CS.test;
+          o.setAttribute("aria-checked", String(on));
+          o.tabIndex = on ? 0 : -1;
+        });
+      }
+      function pickCardTest(id, focus) {
+        CS.test = cardOpt(id).dataset.csTest;
+        renderCardTest();
+        if (focus) cardOpt(CS.test).focus({ preventScroll: true });
+      }
+      function initCardSheet() {
+        $("#csCancel").addEventListener("click", endCardFlow);
+        $("#cardMask").addEventListener("click", endCardFlow);
+        $("#csBack").addEventListener("click", cardBack);
+        $("#csOpts").addEventListener("click", (e) => {
+          const o = e.target.closest("[data-cs-test]");
+          if (o) pickCardTest(o.dataset.csTest, true);
+        });
+        $("#csOpts").addEventListener("keydown", (e) => {
+          const list = cardOpts();
+          const i = list.findIndex((o) => o.dataset.csTest === CS.test);
+          const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+          if (step) {
+            e.preventDefault();
+            pickCardTest(list[(i + step + list.length) % list.length].dataset.csTest, true);
+          } else if (e.key === "Enter" || e.key === " ") {
+            const o = e.target.closest("[data-cs-test]");
+            if (!o) return;
+            e.preventDefault();
+            pickCardTest(o.dataset.csTest, true);
+          }
+        });
+        $("#csStart").addEventListener("click", () => startCardTest(CS.test)); // 依目前選中的測驗執行
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && CS.open) endCardFlow();
+        });
+      }
+
+      // 展示按鈕「模擬插入健保卡」：名單裡的人（王小明）和新受測者（黃美華）輪流；和行動版的 DEMO_CARDS 相同
+      // 正式上線改成 false（按鈕不顯示）
+      const DEMO_CARD = true;
+      const DEMO_CARDS = [
+        { name: "王小明", gender: "男", birth: { rocYear: 43, month: 7, day: 21 } },
+        { name: "黃美華", gender: "女", birth: { rocYear: 40, month: 3, day: 15 } },
+      ];
+      let demoCardIndex = 0;
+      function initDemoCard() {
+        if (!DEMO_CARD) return;
+        $("#demoCard").hidden = false;
+        $("#demoCard").addEventListener("click", () => {
+          onCardInserted(DEMO_CARDS[demoCardIndex]);
+          demoCardIndex = (demoCardIndex + 1) % DEMO_CARDS.length;
         });
       }
 
@@ -1418,7 +1889,7 @@
       }
 
       function openUpSheet() {
-        if (up.open || fieldSheet.isOpen) return;
+        if (up.open || fieldSheet.isOpen || CS.open) return;
         up.open = true;
         up.lastFocus = document.activeElement;
         const sheet = $("#upSheet");
@@ -1494,6 +1965,8 @@
         initFitCards();
         initUpload(); // 會一併更新導覽列的上傳徽章
         initFieldSheet();
+        initCardSheet();
+        initDemoCard();
         // 從其他頁的導覽列點「上傳」：home.html?upload=1 → 自動開啟上傳面板（開啟後把參數拿掉，重新整理不會再開）
         const q = new URLSearchParams(location.search);
         if (q.get("upload") === "1") {

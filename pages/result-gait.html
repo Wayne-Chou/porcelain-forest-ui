@@ -93,6 +93,8 @@
           </div>
           <svg class="gauge" id="gauge" viewBox="0 0 760 362" role="img" aria-label="跌倒風險半圓圖" data-i18n-attr="aria-label:res.gaugeAria"></svg>
           <div class="gauge-text" id="gaugeText"></div>
+          <!-- 分隔線：把半圓圖、說明和下面的同齡比較分開（樣式同 SPPB 頁總分列的細線） -->
+          <hr class="peer-sep" aria-hidden="true" />
           <!-- 同齡比較（B1 位置尺；樣式在 css/result.css、填入在 js/result-common.js renderPeerScale，兩頁共用） -->
           <div class="peer" id="peerBox" role="img">
             <div class="peer-line" aria-hidden="true"><span class="peer-word" data-f="before"></span><span class="peer-num" data-f="num"></span><span class="peer-word" data-f="after"></span></div>
@@ -102,7 +104,8 @@
               <span class="peer-tip"></span>
               <span class="peer-dot"></span>
             </div>
-            <div class="peer-ends" aria-hidden="true"><span data-i18n="res.weaker">表現較弱</span><span class="peer-c" data-i18n="res.middle">中間</span><span data-i18n="res.stronger">表現較好</span></div>
+            <!-- 位置尺下方的刻度：0%、50%、100%（三語相同；讀屏不念） -->
+            <div class="peer-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
           </div>
         </section>
 

@@ -9,9 +9,11 @@
  *     confirmLabel: "開始測驗", confirmIcon: "ti-arrow-right",
  *     toast: showToast,
  *     onConfirm(field),              // 按確認按鈕，或新增場域成功（＝點選該場域後確認）
+ *     onCancel(),                    // 使用者自己關閉（✕、遮罩、往下拖、Esc）；程式呼叫 close() 不觸發
  *     onRename(field),               // 自訂場域改名後：頁面更新顯示的名稱
  *   });
  *   fieldSheet.open({ sub, selectedId });  fieldSheet.close();  fieldSheet.escape()（表單→回列表；列表→關閉）
+ *   open 也可以只對這一次改：title、confirmLabel、confirmIcon、onConfirm、onCancel（插入健保卡的「選擇場域」用；下次 open 沒帶就回到 create 的設定）
  *
  * 畫面：場域列表 ⇄ 新增／編輯表單（同一個面板內左右滑動切換，回列表時保留搜尋字）
  * 鍵盤彈出：--vh（可見高度）、--kb（被鍵盤蓋住的高度）由 visualViewport 更新，面板縮到鍵盤上方，輸入框與主按鈕不被遮住
@@ -81,7 +83,7 @@
     const { sheet, mask, app } = opts;
     const id = `fsh${++uid}`;
     const toast = opts.toast || ((m) => console.info(m));
-    const S = { open: false, selectedId: null, query: "", mode: "list", editId: null, lastFocus: null, formFrom: null, rowFrom: null };
+    const S = { open: false, selectedId: null, query: "", mode: "list", editId: null, lastFocus: null, formFrom: null, rowFrom: null, onConfirm: null, onCancel: null };
 
     sheet.classList.add("fsh");
     sheet.setAttribute("aria-labelledby", `${id}-title`);
@@ -223,7 +225,7 @@
 
     // 確認場域（或新增場域成功）
     function requestConfirm(field) {
-      opts.onConfirm?.(field);
+      (S.onConfirm || opts.onConfirm)?.(field);
     }
 
     /* ── 畫面切換 ── */
@@ -310,8 +312,16 @@
     }
 
     /* ── 開關 ── */
-    function open({ sub = "", selectedId = null } = {}) {
+    // 標題、確認按鈕：這一次 open 有帶就用，沒帶就用 create 的設定
+    function setHead(title, label, icon) {
+      $(`#${id}-title`).textContent = title || opts.title || "選擇場域";
+      $(".fsh-confirm").innerHTML = `${esc(label || opts.confirmLabel || "確認場域")} <i class="ti ${icon || opts.confirmIcon || "ti-check"}"></i>`;
+    }
+    function open({ sub = "", selectedId = null, title, confirmLabel, confirmIcon, onConfirm, onCancel } = {}) {
       bindViewport();
+      setHead(title, confirmLabel, confirmIcon);
+      S.onConfirm = onConfirm || null;
+      S.onCancel = onCancel || opts.onCancel || null;
       S.open = true;
       S.query = "";
       S.rowFrom = null;
@@ -344,17 +354,24 @@
       // 面板收合後回到列表畫面
       setTimeout(() => !S.open && showView("list", true), 500);
     }
+    // 使用者自己關閉（✕、遮罩、往下拖、Esc）：關閉後通知 onCancel
+    function dismiss() {
+      if (!S.open) return;
+      const cb = S.onCancel;
+      close();
+      cb?.();
+    }
     // Esc：表單 → 回列表；列表 → 關閉；回傳是否有處理
     function escape() {
       if (!S.open) return false;
       if (S.mode !== "list") backToList();
-      else close();
+      else dismiss();
       return true;
     }
 
     /* ── 事件 ── */
-    sheet.querySelectorAll(".fsh-close").forEach((b) => b.addEventListener("click", close));
-    mask?.addEventListener("click", close);
+    sheet.querySelectorAll(".fsh-close").forEach((b) => b.addEventListener("click", dismiss));
+    mask?.addEventListener("click", dismiss);
     $(".fsh-confirm").addEventListener("click", confirm);
     $(".fsh-back").addEventListener("click", backToList);
     $(".fsh-add").addEventListener("click", () => openForm("add"));
@@ -438,7 +455,7 @@
       drag = null;
       sheet.classList.remove("is-dragging");
       sheet.style.transform = "";
-      if (dy > 120 * unitPx()) close();
+      if (dy > 120 * unitPx()) dismiss();
     };
     sheet.addEventListener("pointerup", endDrag);
     sheet.addEventListener("pointercancel", endDrag);

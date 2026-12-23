@@ -25,8 +25,8 @@
     <script src="../js/lang-picker.js"></script>
   </head>
   <body class="page-sppb">
-    <!-- 儲存視窗（進入頁面時先顯示） -->
-    <div class="modal-overlay show" id="saveModal" data-html2canvas-ignore>
+    <!-- 儲存視窗：進入頁面時不顯示；按頁面最下方的「儲存報告」按鈕（triggerSave）才打開 -->
+    <div class="modal-overlay" id="saveModal" data-html2canvas-ignore>
       <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-handle"></div>
         <div class="modal-icon-wrap"><i class="ti ti-photo"></i></div>
@@ -98,29 +98,15 @@
         </div>
       </section>
 
-      <!-- ② 三項測驗（儀表格）：深綠底座＋平衡／起坐／步行三塊白色儀表格
-           每格：左欄小儀表（4 段弧＋分數＋項目名稱）、右欄大數值（起坐、步行接區間條）＋狀態膠囊；平衡另有三列站姿進度條；最下方完整說明
+      <!-- ② 三項測驗（儀表格）：深綠底座＋起坐／平衡／步行三塊白色儀表格
+           每格同一套左右兩欄：左欄小儀表（4 段弧＋分數＋項目名稱）；右欄上面是大數值（起坐、步行接區間條）或三列站姿（平衡），下面接狀態膠囊
+           讀屏順序：分數 → 數值（平衡＝三種站姿秒數）→ 狀態
            小儀表的弧線與分數字色依狀態膠囊的 good／warn／danger -->
       <section class="wrap blk" id="secTests">
         <article class="tst" id="testsCard">
           <div class="tst-head">
             <div class="blk-eyebrow" data-i18n="sec.sppb"></div>
             <h2 class="blk-title" data-i18n="sppb.tests"></h2>
-          </div>
-
-          <!-- 平衡 -->
-          <div class="tcell reveal" id="balCell">
-            <div class="pv-box" data-pv="balance" hidden data-html2canvas-ignore></div>
-            <div class="tcell-top no-val">
-              <div class="mg">
-                <svg class="mg-arc" id="balArc" viewBox="0 0 120 62" aria-hidden="true"></svg>
-                <div class="mg-score"><span id="balScore">0</span><small>/4</small></div>
-                <div class="mg-name" data-i18n="test.balance"></div>
-              </div>
-              <div class="tcell-pill"><div class="pill" id="balancePill"></div></div>
-            </div>
-            <div class="brows" id="balRows"></div>
-            <p class="tcell-desc" id="balanceDesc"></p>
           </div>
 
           <!-- 起坐 -->
@@ -144,7 +130,21 @@
               </div>
               <div class="tcell-pill"><div class="pill" id="chairPill"></div></div>
             </div>
-            <p class="tcell-desc" id="chairDesc"></p>
+          </div>
+
+          <!-- 平衡 -->
+          <div class="tcell reveal" id="balCell">
+            <div class="pv-box" data-pv="balance" hidden data-html2canvas-ignore></div>
+            <div class="tcell-top">
+              <div class="mg">
+                <svg class="mg-arc" id="balArc" viewBox="0 0 120 62" aria-hidden="true"></svg>
+                <div class="mg-score"><span id="balScore">0</span><small>/4</small></div>
+                <div class="mg-name" data-i18n="test.balance"></div>
+              </div>
+              <!-- 右欄：三列站姿（放在起坐、步行大數值的位置），下面接狀態膠囊 -->
+              <div class="brows" id="balRows"></div>
+              <div class="tcell-pill"><div class="pill" id="balancePill"></div></div>
+            </div>
           </div>
 
           <!-- 步行 -->
@@ -167,12 +167,11 @@
               </div>
               <div class="tcell-pill"><div class="pill" id="walkPill"></div></div>
             </div>
-            <p class="tcell-desc" id="walkDesc"></p>
           </div>
         </article>
       </section>
 
-      <!-- ⑤ 三項測驗趨勢：一張卡、三張圖上下排（<canvas>，共用 js/detail-common.js 的 drawTrend）；只有一次檢測時改成提示框 -->
+      <!-- ⑤ 三項測驗趨勢：一張卡、三張圖上下排（起坐 → 平衡 → 步行；<canvas>，共用 js/detail-common.js 的 drawTrend）；只有一次檢測時改成提示框 -->
       <section class="wrap blk" id="secTrend">
         <div class="pv-box" data-pv="trend" hidden data-html2canvas-ignore></div>
         <article class="blk-card trend reveal" id="trendCard">
@@ -185,6 +184,16 @@
           </div>
           <!-- 只有一次檢測時加上 is-single：只留平衡的標題列與這次秒數（圖、圖例、起坐、步行隱藏），下面接「這是第一次檢測」 -->
           <div class="trend-items" id="trendItems" hidden>
+            <div class="trend-item trend-item--more">
+              <div class="trend-item-head">
+                <span class="trend-ic" aria-hidden="true"><i class="ti ti-armchair"></i></span>
+                <div class="trend-item-t">
+                  <div class="trend-name"><span data-i18n="trend.nameChair"></span><small data-i18n="trend.unitChair"></small></div>
+                </div>
+              </div>
+              <div class="trend-chart is-sm"><canvas id="trendCvChair" role="img"></canvas></div>
+              <ul class="trend-sr" id="trendSrChair"></ul>
+            </div>
             <div class="trend-item">
               <div class="trend-item-head">
                 <span class="trend-ic" aria-hidden="true"><i class="ti ti-stretching"></i></span>
@@ -203,21 +212,9 @@
             </div>
             <div class="trend-item trend-item--more">
               <div class="trend-item-head">
-                <span class="trend-ic" aria-hidden="true"><i class="ti ti-armchair"></i></span>
-                <div class="trend-item-t">
-                  <div class="trend-name"><span data-i18n="trend.nameChair"></span><small data-i18n="trend.unitChair"></small></div>
-                  <p class="trend-isum" id="trendSumChair"></p>
-                </div>
-              </div>
-              <div class="trend-chart is-sm"><canvas id="trendCvChair" role="img"></canvas></div>
-              <ul class="trend-sr" id="trendSrChair"></ul>
-            </div>
-            <div class="trend-item trend-item--more">
-              <div class="trend-item-head">
                 <span class="trend-ic" aria-hidden="true"><i class="ti ti-walk"></i></span>
                 <div class="trend-item-t">
                   <div class="trend-name"><span data-i18n="term.speed"></span><small>cm/s</small></div>
-                  <p class="trend-isum" id="trendSumWalk"></p>
                 </div>
               </div>
               <div class="trend-chart is-sm"><canvas id="trendCvWalk" role="img"></canvas></div>
@@ -253,8 +250,6 @@
               <div class="mseg" data-l="high"><span class="mseg-bar"><span class="mseg-fill"></span></span><span class="mseg-lbl" data-i18n="sway.word.high"></span></div>
             </div>
             <div class="pill" id="swayPill"></div>
-            <p class="desc" id="mobDesc"></p>
-            <hr class="mob-rule" />
             <p class="desc" id="swayDesc"></p>
           </div>
         </article>
@@ -373,7 +368,7 @@
         </div>
       </footer>
 
-      <!-- 儲存報告：固定在畫面底部的浮動膠囊（存圖時不顯示） -->
+      <!-- 儲存報告：整份報告最下方（頁尾之後）的一般按鈕，捲到最底才看得到（存圖時不顯示） -->
       <div class="save-dock" id="saveDock" data-html2canvas-ignore>
         <button class="save-pill" type="button" onclick="triggerSave()">
           <i class="ti ti-download"></i><span data-i18n="save.short"></span><small id="dockCountdown">…</small>
@@ -461,8 +456,8 @@
       /* ── ② 平衡（0–4）：並排 ≥10 秒 1 分 → 半並排 ≥10 秒 1 分 → 直線 ≥10 秒 2 分、3–9.99 秒 1 分、<3 秒 0 分
        * 前一項未達 10 秒（或沒有資料），後面的項目視為「未進行」 ── */
       const BAL_STAGES = ["sideBySide", "semiTandem", "tandem"];
-      // 站姿名稱：js/risk.js 的 SPPB_TERMS（與結果頁共用）
-      const STAND_TERM = { sideBySide: "stand.side", semiTandem: "stand.semi", tandem: "stand.tandem" };
+      // 站姿名稱：平衡格右欄較窄，用短名（js/detail-i18n.js 的 bal.short.*：並排、半並排、直線）；完整名稱在 js/risk.js 的 SPPB_TERMS
+      const STAND_SHORT = { sideBySide: "bal.short.side", semiTandem: "bal.short.semi", tandem: "bal.short.tandem" };
       function getBalanceResult(balance) {
         let score = 0;
         let stopped = false;
@@ -480,7 +475,7 @@
         });
         return { score, rows };
       }
-      // 平衡格沒有大數字：小儀表＋膠囊下面直接接三列站姿秒數
+      // 平衡格：右欄放三列站姿（短名＋進度條＋秒數＋打勾），下面接膠囊（和起坐、步行同一套版面）
       // 三列秒數：有秒數就顯示（前一項未達 10 秒時後面的不計分，但有資料照樣顯示，和趨勢圖一致）；沒有資料才顯示「未進行」
       function renderBalance(balance) {
         const { score } = getBalanceResult(balance);
@@ -498,14 +493,13 @@
               ? `<span class="brow-v is-skip">${t("bal.skipped")}</span>`
               : `<span class="brow-v">${t("sec", { v: fmt1(r.sec) })}${r.passed ? `<i class="ti ti-check" aria-label="${t("bal.passed")}"></i>` : ""}</span>`;
             return `<div class="brow${r.passed ? " is-pass" : ""}${r.skipped ? " is-skip" : ""}">
-              <span class="brow-k">${sppbTerm(STAND_TERM[r.key], I18N.lang)}</span>
+              <span class="brow-k">${t(STAND_SHORT[r.key])}</span>
               <span class="brow-bar"><span class="brow-fill" style="--w:${w.toFixed(1)}%"></span></span>
               ${v}
             </div>`;
           })
           .join("");
         setPill($("#balancePill"), PILL_KIND[score], t("bal.pill." + score));
-        $("#balanceDesc").textContent = t("bal.desc." + score);
         return score;
       }
 
@@ -527,7 +521,6 @@
         setMiniGauge("chair", score);
         setRange($("#chairBar"), $("#chairLbls"), score > 0 ? 4 - score : -1); // 4 分亮第 1 段 … 1 分亮第 4 段
         setPill($("#chairPill"), PILL_KIND[score], t("chair.pill." + score));
-        $("#chairDesc").textContent = t("chair.desc." + score, { x });
         return score;
       }
 
@@ -547,7 +540,6 @@
         setMiniGauge("walk", score);
         setRange($("#walkBar"), $("#walkLbls"), score - 1); // 1 分亮第 1 段 … 4 分亮第 4 段；0 分不亮
         setPill($("#walkPill"), PILL_KIND[score], t("walk.pill." + score));
-        $("#walkDesc").textContent = t("walk.desc." + score, { v: speedText });
         return score;
       }
 
@@ -556,8 +548,9 @@
        *   依日期由舊到新排序、包含這一次，最多取最近 TREND_MAX 筆
        *   平衡：side、semi、tandem＝並排、半並排、直線的秒數（每次三種都會做；null 或缺值當 0 秒）；沒有時用 balance（各站姿秒數）
        *         圖上方是這次秒數＋和上次比較（renderBalNow）；只有一次時圖隱藏、這次秒數照樣顯示（不比較）
-       *   起坐：基準 12 秒（目標虛線、格線、摘要句；計分門檻不變）
-       *   起坐：chairSec（或 chairStand）為 null 或超過 60 秒＝無法完成，不畫點；步行：speed 為 null＝無法完成
+       *   起坐：基準 12 秒（目標虛線、格線；計分門檻不變）
+       *   起坐：chairSec（或 chairStand）為 null 或超過 60 秒＝無法完成，不畫點
+       *   步行：speed 為 null＝無法完成，一律當 0 cm/s（照一般的點畫、標 0、曲線連過去；Y 軸下限含 0）；讀屏列表仍念「無法完成」
        *   balanceScore、total：趨勢卡目前沒有用到（原本給總分句；總分句已移除）
        * TODO：之後由 API 提供 history；沒有提供時只用這一次（顯示「這是第一次檢測」） */
       const trendGroup = makeTrendGroup($("#trendCard"));
@@ -569,7 +562,7 @@
         { field: "semi", name: "trend.standSemi", color: "--brass", text: "--brass", dy: 0 },
         { field: "tandem", name: "trend.standTandem", color: "--forest", text: "--forest", dy: 3 },
       ];
-      // 起坐趨勢的基準（目標虛線、格線、摘要句）；SPPB 計分門檻仍是 ≤ 11.19 秒 4 分（getChairScore）
+      // 起坐趨勢的基準（目標虛線、格線）；SPPB 計分門檻仍是 ≤ 11.19 秒 4 分（getChairScore）
       const CHAIR_GOAL = 12;
       const fmtChairGrid = (v) => (Number.isInteger(v) ? String(v) : fmtChair(v));
       // 起坐、步行：一張圖一條線，每個點標數值
@@ -582,7 +575,6 @@
           fmt: fmtChair,
           // Y 軸反過來：秒數少的在上面（三張圖都是「越往上越好」）
           opts: () => ({ lo: 10, hi: 18, pad: 1, invert: true, grid: [CHAIR_GOAL, 13.7, 16.7], gridFmt: fmtChairGrid, goal: CHAIR_GOAL, goalText: t("trend.goalChair"), unit: t("trend.axisSec") }),
-          sum: (v) => (v <= CHAIR_GOAL ? [true, "trend.chairOk"] : [false, "trend.chairToGoal", fmtChair(v - CHAIR_GOAL)]),
         },
         {
           key: "Walk",
@@ -590,8 +582,9 @@
           name: () => t("term.speed"),
           unit: () => "cm/s",
           fmt: formatSpeed,
-          opts: () => ({ lo: 40, hi: 95, pad: 6, round: true, grid: [46, 65, 83], goal: 83, goalText: t("trend.goalWalk"), unit: t("trend.axisSpeed") }),
-          sum: (v) => (v >= 83 ? [true, "trend.inRange"] : [false, "trend.toGoal", formatSpeed(Math.round((83 - v) * 100) / 100)]),
+          unable: "speedUnable", // 讀屏列表：這一次念「無法完成」
+          // min 0：有 0 cm/s（無法完成）時 Y 軸下限就是 0（不往下擴到負數）
+          opts: () => ({ lo: 40, hi: 95, pad: 6, round: true, min: 0, grid: [46, 65, 83], goal: 83, goalText: t("trend.goalWalk"), unit: t("trend.axisSpeed") }),
         },
       ];
 
@@ -632,7 +625,7 @@
           const sec = trendNum(h.chairSec ?? h.chairStand);
           const chair = sec !== null && sec <= 60 ? sec : null;
           const speed = trendNum(h.speed);
-          return { ...stances, chair, speed };
+          return { ...stances, chair, speed: speed ?? 0, speedUnable: speed === null }; // 步行無法完成＝0 cm/s
         });
         const n = list.length;
         const single = n <= 1;
@@ -669,16 +662,16 @@
           const last = valid[valid.length - 1];
           const unit = it.unit();
           $("#trendSr" + it.key).innerHTML = list
-            .map((h) => "<li>" + it.name() + " " + trendDateText(h.date) + "：" + (h[it.field] === null ? t("common.unable") : it.fmt(h[it.field]) + " " + unit) + "</li>")
+            .map((h) => "<li>" + it.name() + " " + trendDateText(h.date) + "：" + (h[it.field] === null || (it.unable && h[it.unable]) ? t("common.unable") : it.fmt(h[it.field]) + " " + unit) + "</li>")
             .join("");
-          const sum = $("#trendSum" + it.key);
-          sum.hidden = !last;
-          if (last) setTrendSum(sum, ...it.sum(last[it.field]));
           const canvas = $("#trendCv" + it.key);
           canvas.setAttribute("aria-label", t("trend.ariaItem", { name: it.name(), n, a: first ? it.fmt(first[it.field]) : "—", b: last ? it.fmt(last[it.field]) : "—", u: unit }));
-          return { canvas, opts: { ...it.opts(), pts: list.map((h) => ({ date: h.date, v: h[it.field] })), fmt: it.fmt } };
+          const opts = it.opts();
+          if (opts.min === 0 && list.some((h) => h[it.field] === 0)) opts.grid = [0, ...opts.grid]; // 有 0 時 Y 軸標出 0
+          return { canvas, opts: { ...opts, pts: list.map((h) => ({ date: h.date, v: h[it.field] })), fmt: it.fmt } };
         });
-        trendGroup.update([balChart, ...charts], !single);
+        // 順序：起坐 → 平衡 → 步行（和 #trendItems 的三段相同）
+        trendGroup.update([charts[0], balChart, charts[1]], !single);
       }
 
       /* 由總分決定風險等級：0–2 危險、3–5 高風險、6–8 中度、9–11 稍低、12 低（回傳 riskLevel 0–4） */

@@ -214,6 +214,7 @@ function findSubject(record) {
 const honorific = (s) => (s.visitor ? s.name : honorName(s.name, s.gender === "女" ? "f" : s.gender === "男" ? "m" : "", AppI18n.lang));
 // 姓名與檢測日期目前隱藏（HTML 已註解）：找不到元素就略過
 function renderWho(subject, date) {
+  PEER_AGE.age = subjectAge(subject); // 同齡比較的年齡區間用
   const nameEl = $("#whoName");
   const dateEl = $("#whoDate");
   if (nameEl) nameEl.textContent = honorific(subject);
@@ -350,17 +351,41 @@ function fitName() {
 }
 
 /* =========================================================
- * 同齡比較（兩頁結果總覽卡）：結果句用依語系的整句模板組字（res.peer.*，{n} = 百分比；日文、英文語序不同）
- *   above50 →「優於 50% 同齡長者」；below50 →「低於 50% 同齡長者」；behind80 →「落後 80% 同齡長者」
+ * 同齡比較（兩頁結果總覽卡）：結果句一律寫成「優於 X%」，用依語系的整句模板組字（日文、英文語序不同）
+ *   res.peer.above：{n} = 百分比、{range} = 受測者所在的 5 歲年齡區間（res.peer.range）
+ *     中文「優於 65% 的 70~75 歲長者」、日文「70〜75歳の方の 65% より上」、英文「Better than 65% of people aged 70–75」
+ *   拿不到年齡時退回 res.peer.aboveNoAge（「優於 65% 同齡長者」）
+ *   above50 → 優於 65%；below50 → 優於 35%；behind80 → 優於 12%（數字和尺上「您」的位置 pos 一致）
  *   兩頁都是 B1：整句模板的結果句＋位置尺（renderPeerScale；pos：「您」標記的位置 %）
  * 讀 record.norm；沒有時依風險等級推示範值；值不合法時整段隱藏
  * TODO：之後改成 API 回傳的值（record.norm）
  * ========================================================= */
 const PEERS = {
-  above50: { n: "50%", tpl: "res.peer.above", pos: 65 },
-  below50: { n: "50%", tpl: "res.peer.below", pos: 35 },
-  behind80: { n: "80%", tpl: "res.peer.behind", pos: 12 },
+  above50: { pct: 65 },
+  below50: { pct: 35 },
+  behind80: { pct: 12 },
 };
+// 受測者年齡：renderWho 時記下（兩頁都在畫同齡比較之前呼叫）；拿不到時 null
+const PEER_AGE = { age: null };
+// 年齡：birth 為西元 "YYYY-MM-DD"、{ rocYear, month, day }，或直接有 age；依今天日期計算，未滿生日減 1
+function subjectAge(s) {
+  if (!s) return null;
+  if (Number.isFinite(Number(s.age)) && s.age !== null && s.age !== "") return Math.floor(Number(s.age));
+  const b = s.birth;
+  let y, m, d;
+  if (typeof b === "string" && /^\d{4}-\d{1,2}-\d{1,2}/.test(b)) [y, m, d] = b.split(/[-T ]/).map(Number);
+  else if (b && Number.isFinite(Number(b.rocYear))) [y, m, d] = [Number(b.rocYear) + 1911, Number(b.month) || 1, Number(b.day) || 1];
+  else return null;
+  const now = new Date();
+  const age = now.getFullYear() - y - (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d) ? 1 : 0);
+  return age >= 0 && age < 130 ? age : null;
+}
+// 5 歲年齡區間：下限 = 年齡無條件捨去到 5 的倍數，上限 = 下限 + 5（72 → 70~75、60 → 60~65、64 → 60~65）
+function ageRange(age) {
+  if (age === null || age === undefined) return null;
+  const lo = Math.floor(age / 5) * 5;
+  return t("res.peer.range", { a: lo, b: lo + 5 });
+}
 // 示範規則：低、稍低 → above50；中 → below50；高、危險 → behind80
 const demoNorm = (riskKey) => ({ vlow: "above50", low: "above50", mid: "below50", high: "behind80", danger: "behind80" })[riskKey] ?? null;
 // 紀錄有 norm 就用它（不合法時回傳 null → 隱藏）；沒有時用示範值
@@ -368,18 +393,24 @@ function normOf(record, riskKey) {
   if (record && record.norm !== undefined && record.norm !== null) return Object.hasOwn(PEERS, record.norm) ? record.norm : null;
   return demoNorm(riskKey);
 }
-// 結果句：模板在 {n} 前後切開 → { before, num, after, text（整句） }；分類不合法時 null
+// 結果句：模板先填入年齡區間 {range}，再在 {n} 前後切開 → { before, num（百分比，大數字）, after, text（整句） }；分類不合法時 null
 function peerParts(key) {
   const p = Object.hasOwn(PEERS, key ?? "") ? PEERS[key] : null;
   if (!p) return null;
-  const [before, after = ""] = t(p.tpl).split("{n}");
-  return { before: before.trim(), num: p.n, after: after.trim(), text: t(p.tpl, { n: p.n }), pos: p.pos };
+  const range = ageRange(PEER_AGE.age);
+  const tpl = (range ? t("res.peer.above") : t("res.peer.aboveNoAge")).split("{range}").join(range ?? "");
+  const num = `${p.pct}%`;
+  const [before, after = ""] = tpl.split("{n}");
+  return { before: before.trim(), num, after: after.trim(), text: tpl.split("{n}").join(num), pos: p.pct };
 }
 // B1 位置尺（兩頁共用；box 是 #peerBox，樣式在 css/result.css .peer-*）：結果句依語系的整句模板組字（peerParts：前文｜數字｜後文）；
 // 分類不合法時整區隱藏；標記位置改變時有 0.3 秒位移（減少動態時直接定位）
 function renderPeerScale(box, key) {
   const p = peerParts(key);
   box.hidden = !p;
+  // 行走頁同齡比較上方的分隔線：跟著同齡比較一起顯示／隱藏
+  const sep = box.parentElement.querySelector(".peer-sep");
+  if (sep) sep.hidden = !p;
   if (!p) return;
   for (const k of ["before", "num", "after"]) {
     const el = box.querySelector(`[data-f="${k}"]`);

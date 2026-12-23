@@ -89,7 +89,8 @@ function startCountdown(examDateMs) {
   updateCountdown();
 }
 
-/* ── 過期頁／無權限頁：隱藏報告與儲存視窗，顯示狀態卡（卡片右上角同樣有 Language 按鈕） ── */
+/* ── 過期頁／無權限頁：隱藏報告與儲存視窗，顯示狀態卡（卡片右上角同樣有 Language 按鈕）
+ *    只有圖示＋標題（不顯示說明：expired.desc、unauth.desc 不再使用）；預覽時下方另有「返回預覽」 ── */
 let statusKind = null;
 function showStatusPage(kind) {
   statusKind = kind;
@@ -99,7 +100,6 @@ function showStatusPage(kind) {
       <div class="expired-top" data-html2canvas-ignore>${LangPicker.buttonHTML("light")}</div>
       <div class="expired-icon"><i class="ti ${kind === "expired" ? "ti-clock-x" : "ti-lock"}"></i></div>
       <div class="expired-title" data-i18n="${kind}.title"></div>
-      <div class="expired-desc" data-i18n="${kind}.desc"></div>
       ${PREVIEW ? `<button type="button" class="pv-back" id="pvBack" data-html2canvas-ignore data-i18n="pv.back"></button>` : ""}
     </div>`;
   I18N.apply(view);
@@ -316,7 +316,7 @@ function gaugeTo(target) {
     G.played = true;
     return setNeedle(target);
   }
-  // 進頁時儲存視窗還開著：先停在最左邊，關閉視窗後才播放進場動畫
+  // 進入頁面時儲存視窗不會打開，進場動畫直接播放；只有使用者在動畫播放前就按了「儲存報告」時，先停在最左邊，關閉視窗（或存圖）後才播放
   if (!G.played && modalOpen()) {
     G.waiting = true;
     return setNeedle(180);
@@ -356,7 +356,7 @@ function renderGaugeRisk(level, score) {
 
 /* =========================================================
  * SPPB 總分（拱門基座）：第一次從 0 數到目標（約 140ms 一格）；
- * 進頁時儲存視窗開著就等關閉後才播放；之後（切換語系、預覽）、減少動態、存圖時直接顯示最終值
+ * 頁面載入後直接播放（儲存視窗進入頁面時不會打開；動畫播放前就按了「儲存報告」時才等關閉後播放）；之後（切換語系、預覽）、減少動態、存圖時直接顯示最終值
  * ========================================================= */
 const COUNT = { timer: 0, target: null, played: false };
 function showTotal(v) {
@@ -459,24 +459,22 @@ function getSwayLevel(leftOffset, rightOffset) {
   return "high";
 }
 
+// 行動力狀態：標題＋示意圖（晃動說明 mobility.*.desc 不再顯示）
 function getBalanceStatus(left, right) {
   const swayDegree = Math.abs(parseFloat(left) || 0) + Math.abs(parseFloat(right) || 0);
   if (swayDegree < 8.0) {
     return {
       title: t("mobility.good.title"),
-      desc: t("mobility.good.desc"),
       illustration: "../img/detail/balance_status_good.png",
     };
   } else if (swayDegree < 14.0) {
     return {
       title: t("mobility.warn.title"),
-      desc: t("mobility.warn.desc"),
       illustration: "../img/detail/balance_status_warn.png",
     };
   } else {
     return {
       title: t("mobility.danger.title"),
-      desc: t("mobility.danger.desc"),
       illustration: "../img/detail/balance_status_danger.png",
     };
   }
@@ -498,7 +496,6 @@ function renderMobility(leftOffset, rightOffset) {
   $("#mobTitle").textContent = status.title;
   card.querySelectorAll(".mseg").forEach((s) => s.classList.toggle("is-on", s.dataset.l === level));
   setPill($("#swayPill"), SWAY_PILL[level], t("sway.pill." + level));
-  $("#mobDesc").textContent = status.desc;
   $("#swayDesc").textContent = t("sway.desc." + level);
 }
 
@@ -712,7 +709,7 @@ function initVideo() {
 
 /* =========================================================
  * 進場動畫：區塊進入畫面時加 .is-in（淡入上浮）並觸發 "revealed"；1.2 秒後加 .is-settled（之後變化不再延遲）
- * 儲存視窗開著時進入畫面的區塊，等關閉視窗後才播放
+ * 頁面載入後直接播放（儲存視窗進入頁面時不會打開）；使用者打開儲存視窗期間才進入畫面的區塊，等關閉視窗（或存圖）後才播放
  * ========================================================= */
 const REVEAL_WAITING = [];
 function initReveal() {
@@ -744,7 +741,7 @@ function initReveal() {
  * ========================================================= */
 function closeModal() {
   document.getElementById("saveModal").classList.remove("show");
-  // 進場動畫延到儲存視窗關閉後播放
+  // 動畫播放前就打開儲存視窗時延後的進場動畫：關閉時播放（G.waiting、COUNT.waiting、REVEAL_WAITING）
   if (G.waiting) {
     G.waiting = false;
     gaugeTo(G.target);
@@ -893,7 +890,6 @@ function syncPreviewButtons(options, state) {
  *   drawTrend(canvas, options)：畫一張圖；回傳每個數字的位置（測試用）
  *   makeTrendGroup(card)：同一張卡裡的圖一起播進場動畫（曲線 0.8 秒畫出、點和數字接著淡入）；減少動態、存圖時直接顯示
  *   trendList(history, pick)：依日期由舊到新排序、最多取最近 TREND_MAX 筆
- *   setTrendSum(el, ok, key, v, params)：一句話總結（ok＝打勾圖示＋文字；否則 {v} 換成放大的深綠數字；params 給其他 {…}）
  * ========================================================= */
 const TREND_MAX = 6;
 // 日期："2026-06-12" 當地日期（避免時區差一天），或時間戳
@@ -912,21 +908,6 @@ function trendList(history, pick) {
     .filter((h) => !Number.isNaN(h.date.getTime()))
     .sort((a, b) => a.date - b.date)
     .slice(-TREND_MAX);
-}
-function setTrendSum(el, ok, key, v, params) {
-  el.textContent = "";
-  if (ok) {
-    el.innerHTML = '<i class="ti ti-circle-check" aria-hidden="true"></i>';
-    el.append(t(key, params));
-    return;
-  }
-  const s = t(key, params);
-  if (v === undefined || !s.includes("{v}")) return el.append(s);
-  const [pre, post = ""] = s.split("{v}");
-  const b = document.createElement("b");
-  b.className = "trend-v";
-  b.textContent = v;
-  el.append(pre, b, post);
 }
 
 // 平滑曲線：monotone cubic（不會超過相鄰兩點的高低，同 d3 curveMonotoneX）
@@ -958,7 +939,7 @@ function trendMonotone(ctx, P) {
  *          每個點都標數值（fmt）：同一個日期數值相同的線只標一個、用 --ink；最高的放在點上方、其他放在點下方，框不重疊；
  *          左右兩端的數字不超出畫布、不蓋到 Y 軸數字；下方的數字放不下時，把圖的下緣往上移
  *   labels：單線時每個點標數值（預設 true）
- *   lo、hi：Y 軸預設範圍；pad：資料超出時往外擴的空間；round：擴大時取整數
+ *   lo、hi：Y 軸預設範圍；pad：資料超出時往外擴的空間；round：擴大時取整數；min：往下擴時不低於這個值（例：步行速度 0 cm/s 時下限就是 0）
  *   grid：Y 軸只標這幾條淡格線；gridFmt：格線數字格式；unit：Y 軸單位（畫在最上面的格線數字正上方，點上的數字不加單位）
  *   goal、goalText：黃銅目標虛線與圖內標籤（預設左端虛線上方；碰到點或數字改放下方，上下都碰到改放右端）
  *   invert：Y 軸反過來（數值小的在上面，例：起坐秒數，讓「越往上越好」）
@@ -1030,7 +1011,7 @@ function drawTrend(canvas, o) {
   const sp = series.flatMap((s) => s.v).filter((v) => v !== null);
   const pad = o.pad ?? 0;
   const ext = (v, f) => (o.round ? f(v) : v);
-  const lo = sp.length ? Math.min(o.lo, ext(Math.min(...sp) - pad, Math.floor)) : o.lo;
+  const lo = sp.length ? Math.max(o.min ?? -Infinity, Math.min(o.lo, ext(Math.min(...sp) - pad, Math.floor))) : o.lo;
   const hi = sp.length ? Math.max(o.hi, ext(Math.max(...sp) + pad, Math.ceil)) : o.hi;
 
   // 數字標籤的字與大小（先量，決定左右邊界）

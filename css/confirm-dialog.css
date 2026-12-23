@@ -138,7 +138,7 @@ html.cd-lock body {
   line-height: 1.7;
   color: #4b453b;
 }
-/* 沒有說明的視窗（關機）：不佔空間，標題列下面直接是按鈕（.cd-actions 的上邊距 46） */
+/* 沒有說明的視窗：不佔空間，標題列下面直接是按鈕（.cd-actions 的上邊距 46） */
 .cd-body[hidden] {
   display: none;
 }
@@ -152,6 +152,16 @@ html.cd-lock body {
 }
 .cd-body p + p {
   margin-top: 1.7em;
+}
+/* 內文最後的小字附註（關機的重新開機方式）：字稍小、次要色；前面有說明時用較小的間距和說明區隔 */
+.cd-body .cd-note {
+  margin-top: calc(-8 * var(--cu));
+  font-size: max(14px, calc(28 * var(--cu)));
+  line-height: 1.6;
+  color: var(--muted, #6f6656);
+}
+.cd-body p + .cd-note {
+  margin-top: calc(20 * var(--cu));
 }
 
 /* ②-2 輸入框（選填，安全提醒的解鎖密碼）：高度至少 56px，字級同受測者表單的輸入框（--fs-lead：32 單位、至少 16px） */

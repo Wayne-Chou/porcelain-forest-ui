@@ -92,12 +92,14 @@
     ],
 
     "expired.title": ["此報告已過期", "このレポートは期限切れです", "This report has expired"],
+    // 不再使用（過期頁只顯示標題）
     "expired.desc": [
       "報告僅保留至檢測日隔天，如需查看請洽檢測人員",
       "レポートは測定日の翌日まで保存されます。ご覧になりたい場合は、測定担当者にお問い合わせください",
       "Reports are kept until the day after the test. Please contact the testing staff if you need to view it.",
     ],
-    "unauth.title": ["您沒有訪問權限", "このレポートを表示する権限がありません", "You don't have access to this report"],
+    "unauth.title": ["您無權限訪問", "アクセス権限がありません", "You don't have access"],
+    // 不再使用（無權限頁只顯示標題）
     "unauth.desc": ["無法開啟此報告，請確認連結是否正確", "このレポートを開けません。リンクが正しいかご確認ください", "This report can't be opened. Please check that the link is correct."],
 
     /* ── 基本資料、行動力狀態 ── */
@@ -115,18 +117,21 @@
     "mobility.title": ["您的行動力狀態", "あなたの移動能力の状態", "Your mobility status"],
     "mobility.alt": ["平衡狀況示意圖", "バランスの状態のイラスト", "Illustration of your balance status"],
     "mobility.good.title": ["輕微搖晃", "軽い揺れ", "Slight sway"],
+    // 不再使用（行動力狀態卡已移除晃動說明 #mobDesc）
     "mobility.good.desc": [
       "身體保持穩定，僅有自然小幅晃動，重心維持於安全範圍",
       "体は安定しており、自然な小さな揺れのみです。重心は安全な範囲に保たれています",
       "Your body stays steady with only small, natural sway. Your center of balance stays within a safe range.",
     ],
     "mobility.warn.title": ["中度搖晃", "中程度の揺れ", "Moderate sway"],
+    // 不再使用（行動力狀態卡已移除晃動說明 #mobDesc）
     "mobility.warn.desc": [
       "身體出現明顯左右晃動，重心移動範圍增加，需要注意平衡能力",
       "体に左右の揺れがはっきり見られ、重心の動く範囲が広がっています。バランスに注意が必要です",
       "Your body sways noticeably from side to side and your balance shifts more widely. Please pay attention to your balance.",
     ],
     "mobility.danger.title": ["危險搖晃", "危険な揺れ", "Risky sway"],
+    // 不再使用（行動力狀態卡已移除晃動說明 #mobDesc）
     "mobility.danger.desc": [
       "身體大幅度晃動，重心偏移明顯，平衡能力下降，跌倒風險提高",
       "体が大きく揺れ、重心のずれが目立ちます。バランス能力が低下し、転倒リスクが高まっています",
@@ -160,6 +165,7 @@
     "walk.pill.2": ["偏慢，需加強", "遅め（要強化）", "Slow — needs work"],
     "walk.pill.1": ["步速過慢，高風險", "とても遅い（高リスク）", "Very slow — high risk"],
     "walk.pill.0": ["無法完成", "実施できず", "Unable to complete"],
+    // walk.desc.*：SPPB 詳細頁已不使用（移除 tcell-desc）；行走詳細頁的 #speedDesc 仍在使用
     "walk.desc.4": [
       "步行速度 {v} cm/s，符合 SPPB 4分標準（> 83 cm/s），代表下肢肌力與協調能力良好，建議維持每日至少 30 分鐘的規律步行習慣。",
       "歩行速度は {v} cm/s で、SPPB 4点の基準（83 cm/s 超）を満たしています。脚の筋力と協調性は良好です。毎日30分以上歩く習慣を続けましょう。",
@@ -222,6 +228,12 @@
     "trend.eyebrow": ["歷次變化", "これまでの変化", "History"],
     "trend.title": ["步行速度趨勢", "歩行速度の推移", "Gait speed trend"],
     "trend.count": ["近 {n} 次", "直近{n}回", "Last {n}"],
+    // 步行速度趨勢的一句話總結：和上一次比較（detail-gait.html 的 setTrendCompare）
+    "trend.cmp.up": ["比上次進步 {v}%", "前回より {v}% 向上", "{v}% faster than last time"],
+    "trend.cmp.down": ["比上次慢了 {v}%", "前回より {v}% 遅くなりました", "{v}% slower than last time"],
+    "trend.cmp.keep": ["維持在正常範圍", "正常範囲を維持しています", "Staying in the normal range"],
+    "trend.cmp.same": ["和上次差不多", "前回とほぼ同じです", "About the same as last time"],
+    // 不再使用（步行頁改成和上一次比較、SPPB 頁移除 trend-isum）：trend.toGoal、trend.inRange
     "trend.toGoal": ["再提升 {v} cm/s 就達到正常範圍", "もう {v} cm/s 上がると正常範囲です", "{v} cm/s more to reach the normal range"],
     "trend.inRange": ["已在正常範圍內，繼續保持", "正常範囲内です。この調子で続けましょう", "You're in the normal range — keep it up"],
     "trend.goal": ["正常 83↑", "正常 83↑", "Normal 83↑"],
@@ -236,7 +248,7 @@
     // 不再使用（平衡趨勢改成三種站姿秒數）：trend.balToGoal、trend.balFull、trend.unitBal、trend.goalBal、trend.ptShort
     "trend.balToGoal": ["再提升 {v} 分達到滿分", "あと {v} 点で満点", "{v} more to full score"],
     "trend.balFull": ["已達滿分 4 分", "満点の 4 点です", "Full score of 4"],
-    // 起坐趨勢的基準：12 秒（計分門檻仍是 ≤ 11.19 秒 4 分）
+    // 不再使用（SPPB 頁移除 trend-isum）：trend.chairToGoal、trend.chairOk
     "trend.chairToGoal": ["再快 {v} 秒達到 12 秒以內", "もう {v} 秒速くなると 12 秒以内です", "{v} s faster to reach 12 s"],
     "trend.chairOk": ["已達 12 秒以內", "12 秒以内です", "Within 12 s"],
     "trend.unitBal": ["分數（滿分 4）", "点数（満点 4）", "Score (max 4)"],
@@ -306,6 +318,10 @@
     "unit.semiTandem": ["秒・半並排", "秒・セミタンデム", "s · semi-tandem"],
     "unit.tandem": ["秒・直線", "秒・タンデム", "s · tandem"],
     "unit.chair": ["秒・五次", "秒・5回", "s · 5 stands"],
+    // 平衡格右欄的站姿短名（右欄較窄，同一列放名稱、進度條、秒數、打勾）
+    "bal.short.side": ["並排", "閉脚", "Side"],
+    "bal.short.semi": ["半並排", "セミ", "Semi"],
+    "bal.short.tandem": ["直線", "タンデム", "Tandem"],
     "bal.skipped": ["未進行", "未実施", "Not done"],
     "bal.passed": ["達 10 秒", "10秒達成", "Reached 10 s"],
     "sec": ["{v} 秒", "{v} 秒", "{v} s"],
@@ -314,6 +330,7 @@
     "bal.pill.2": ["平衡偏弱，需加強", "弱め（要強化）", "Weak — needs work"],
     "bal.pill.1": ["平衡不足，高風險", "バランス不足（高リスク）", "Poor balance — high risk"],
     "bal.pill.0": ["無法完成", "実施できず", "Unable to complete"],
+    // bal.desc.*：不再使用（SPPB 詳細頁三項測驗卡已移除說明 tcell-desc）
     "bal.desc.4": [
       "三種站姿皆達標，靜態平衡良好。建議持續每週 2 次平衡練習，如單腳站立、太極，維持現有表現。",
       "3つの立ち方すべてで基準を満たし、立っているときのバランスは良好です。片脚立ちや太極拳などのバランス練習を週2回続けて、今の状態を保ちましょう。",
@@ -344,6 +361,7 @@
     "chair.pill.2": ["偏慢，需加強", "遅め（要強化）", "Slow — needs work"],
     "chair.pill.1": ["過慢，高風險", "とても遅い（高リスク）", "Very slow — high risk"],
     "chair.pill.0": ["無法完成", "実施できず", "Unable to complete"],
+    // chair.desc.*：不再使用（SPPB 詳細頁三項測驗卡已移除說明 tcell-desc）
     "chair.desc.4": [
       "五次起坐 {x} 秒，符合 4 分標準（≤ 11.19 秒），下肢肌力良好。建議持續每週 2 次肌力訓練維持現有表現。",
       "5回椅子立ち上がりは {x} 秒で、4点の基準（11.19秒以下）を満たしています。脚の筋力は良好です。週2回の筋力トレーニングを続けて、今の状態を保ちましょう。",
@@ -478,7 +496,8 @@
     "video.play": ["播放影片", "動画を再生", "Play video"],
   };
 
-  /* 行動建議：每個風險等級一組 [標題, 說明]，三種語系各一份 */
+  /* 行動建議（衛教）：每個風險等級一組 [標題, 說明]，三種語系各一份
+   * 兩頁衛教共用步行詳細頁的內容：ACTIONS.sppb 直接引用 ACTIONS.gait（只有一份文字，改這裡兩頁一起變） */
   const A = (zh, ja, en) => [zh, ja, en];
   const ACTIONS = {
     gait: {
@@ -589,118 +608,8 @@
         ],
       ),
     },
-    sppb: {
-      low2: A(
-        [
-          ["維持規律運動", "每週累積 150 分鐘中等強度活動，如快走、騎單車，維持肌力與心肺功能。"],
-          ["持續肌力與平衡練習", "每週 2 次深蹲、單腳站立等練習，維持目前的良好表現。"],
-          ["參加社區健康促進課程", "可加入社區長者運動課程或太極、舞蹈等活動，增進身體協調與社交互動。"],
-          ["每 6 個月回測 SPPB", "定期追蹤體能變化，及早發現退化趨勢。"],
-        ],
-        [
-          ["運動の習慣を続けましょう", "早歩きや自転車など、ほどよい強さの運動を週に合計150分行い、筋力と心肺機能を保ちましょう。"],
-          ["筋力とバランスの練習を続けましょう", "週2回、スクワットや片脚立ちなどを行い、今の良い状態を保ちましょう。"],
-          ["地域の健康教室に参加しましょう", "地域の高齢者向け運動教室や、太極拳・ダンスなどに参加して、体の協調性を高め、交流を深めましょう。"],
-          ["6か月ごとに SPPB を再測定しましょう", "体力の変化を定期的に確認し、衰えに早く気づきましょう。"],
-        ],
-        [
-          ["Keep exercising regularly", "Get 150 minutes a week of moderate activity, such as brisk walking or cycling, to maintain strength and heart-lung fitness."],
-          ["Keep up strength and balance practice", "Do squats, one-leg stands and similar exercises twice a week to stay in good shape."],
-          ["Join community health classes", "Try senior exercise classes, tai chi or dancing to improve coordination and stay social."],
-          ["Retake the SPPB every 6 months", "Track changes in your physical fitness to spot any decline early."],
-        ],
-      ),
-      low: A(
-        [
-          ["加強下肢肌力", "每週 2～3 次椅子坐站、踮腳尖練習，每次 10～15 下 × 2 組。"],
-          ["每日平衡練習 10 分鐘", "扶著椅背練習半並排與直線站立，逐步延長維持時間。"],
-          ["檢視居家環境", "確認常用動線照明充足、地面防滑，浴室建議加裝扶手。"],
-          ["每 3 個月回測 SPPB", "追蹤三項分數變化，提早介入避免風險等級上升。"],
-        ],
-        [
-          ["脚の筋力を鍛えましょう", "週2〜3回、いすからの立ち座りやつま先立ちを、10〜15回×2セット行いましょう。"],
-          ["毎日10分バランス練習を", "いすの背につかまってセミタンデム立位とタンデム立位を練習し、少しずつ時間を延ばしましょう。"],
-          ["住まいの環境を見直しましょう", "よく通る場所が明るく滑りにくいか確認し、浴室には手すりをつけましょう。"],
-          ["3か月ごとに SPPB を再測定しましょう", "3つのテストの点数の変化を確認し、リスクが上がる前に対策しましょう。"],
-        ],
-        [
-          ["Build leg strength", "Do sit-to-stands from a chair and heel raises 2–3 times a week, 10–15 times × 2 sets."],
-          ["Practice balance 10 minutes a day", "Hold the back of a chair and practice the semi-tandem and tandem stands, gradually holding them longer."],
-          ["Check your home", "Make sure the paths you use often are well lit and non-slip, and consider grab bars in the bathroom."],
-          ["Retake the SPPB every 3 months", "Track your scores on the 3 tests and act early, before your risk level rises."],
-        ],
-      ),
-      medium: A(
-        [
-          ["開始規律運動計畫", "依 VIVIFRAIL 等級，在專業人員指導下進行肌力、平衡與步行訓練。"],
-          ["前往家醫科評估", "請醫師檢視用藥、視力、骨質與營養狀況，排除可改善的跌倒因子。"],
-          ["進行居家安全改造", "浴室、走廊、床邊加裝扶手，移除地面障礙物，夜間保持照明。"],
-          ["評估是否需要輔具", "外出或長距離行走時，可依需求使用手杖或助行器。"],
-          ["每 1～2 個月回測 SPPB", "確認訓練成效並調整計畫。"],
-        ],
-        [
-          ["運動計画を始めましょう", "VIVIFRAIL の区分に合わせて、専門家の指導のもとで筋力・バランス・歩行の訓練を行いましょう。"],
-          ["かかりつけ医で評価を受けましょう", "医師にお薬・視力・骨・栄養の状態を確認してもらい、改善できる転倒の原因を取り除きましょう。"],
-          ["住まいを安全に整えましょう", "浴室・廊下・ベッドのそばに手すりをつけ、床の物を片付け、夜も明かりをつけておきましょう。"],
-          ["歩行補助具が必要か確認しましょう", "外出時や長く歩くときは、必要に応じて杖や歩行器を使いましょう。"],
-          ["1〜2か月ごとに SPPB を再測定しましょう", "訓練の効果を確認し、計画を見直しましょう。"],
-        ],
-        [
-          ["Start a regular exercise plan", "Based on your VIVIFRAIL grade, do strength, balance and walking training with guidance from a professional."],
-          ["See your family doctor", "Ask your doctor to review your medicines, eyesight, bone health and nutrition to address fall risks that can be improved."],
-          ["Make your home safer", "Add grab bars in the bathroom, hallway and by the bed, clear the floor, and keep lights on at night."],
-          ["Check whether you need a walking aid", "Use a cane or walker when needed for outings or longer walks."],
-          ["Retake the SPPB every 1–2 months", "Check your progress and adjust your plan."],
-        ],
-      ),
-      high: A(
-        [
-          ["儘速安排醫療諮詢", "建議前往復健科或家醫科進行完整評估與防跌指導。"],
-          ["在陪同下進行肌力訓練", "由家人或照護者在旁協助，從坐姿抬腿等安全動作開始。"],
-          ["改善居家環境安全", "檢查扶手、照明與地面障礙物，降低居家跌倒風險。"],
-          ["外出使用輔具", "外出時使用手杖或助行器，避免獨自前往陌生或濕滑環境。"],
-          ["每月回測追蹤", "每月進行一次 SPPB，追蹤改善成效。"],
-        ],
-        [
-          ["早めに医療機関に相談しましょう", "リハビリ科やかかりつけ医で、詳しい評価と転倒予防の指導を受けましょう。"],
-          ["付き添いのもとで筋力訓練を", "ご家族や介護者に付き添ってもらい、座ったまま脚を上げるなどの安全な運動から始めましょう。"],
-          ["住まいの安全を高めましょう", "手すり・明かり・床の障害物を確認し、家の中での転倒を防ぎましょう。"],
-          ["外出時は歩行補助具を", "外出時は杖や歩行器を使い、慣れない場所や滑りやすい場所へ一人で行くのは避けましょう。"],
-          ["毎月再測定しましょう", "月に1回 SPPB を受けて、改善の様子を確認しましょう。"],
-        ],
-        [
-          ["Seek medical advice soon", "Visit a rehabilitation clinic or your family doctor for a full assessment and fall-prevention advice."],
-          ["Do strength training with someone nearby", "With a family member or caregiver helping, start with safe moves such as seated leg raises."],
-          ["Improve home safety", "Check handrails, lighting and floor clutter to lower your risk of falling at home."],
-          ["Use a walking aid outdoors", "Use a cane or walker when going out, and avoid going alone to unfamiliar or slippery places."],
-          ["Recheck monthly", "Take the SPPB once a month to track your progress."],
-        ],
-      ),
-      danger: A(
-        [
-          ["建議安排醫療評估", "請勿延誤，至老年醫學科、家醫科或復健科進行完整評估。"],
-          ["全天候使用輔具", "室內外行走均使用手杖或助行器，避免獨自進行高風險活動。"],
-          ["居家全面安全改造", "馬桶旁、浴缸旁、床邊、樓梯加裝扶手，移除地毯與電線，夜間保持夜燈。"],
-          ["規劃專業復健療程", "由醫療或復健專業人員評估後，安排合適的肌力、平衡與步行訓練。"],
-          ["建立緊急聯絡機制", "設定緊急呼叫裝置或一鍵撥號，並請家人或鄰居每日確認安全。"],
-        ],
-        [
-          ["医療機関で評価を受けましょう", "先延ばしにせず、老年内科・かかりつけ医・リハビリ科で詳しい評価を受けましょう。"],
-          ["いつも歩行補助具を使いましょう", "屋内でも屋外でも杖や歩行器を使い、危険な動作を一人で行わないようにしましょう。"],
-          ["住まい全体を安全に整えましょう", "トイレ・浴槽・ベッドのそば・階段に手すりをつけ、マットや電気コードを片付け、夜は常夜灯をつけましょう。"],
-          ["専門的なリハビリを計画しましょう", "医療やリハビリの専門家に評価してもらい、状態に合った筋力・バランス・歩行の訓練を行いましょう。"],
-          ["緊急時の連絡方法を決めておきましょう", "緊急通報装置やワンタッチ発信を設定し、ご家族やご近所の方に毎日の安否確認をお願いしましょう。"],
-        ],
-        [
-          ["Get a medical assessment", "Please don't delay. Visit a geriatrics, family medicine or rehabilitation clinic for a full assessment."],
-          ["Use a walking aid at all times", "Use a cane or walker indoors and outdoors, and avoid risky activities alone."],
-          ["Make your whole home safer", "Add grab bars by the toilet, bathtub, bed and stairs; remove rugs and cords; and use night lights."],
-          ["Plan professional rehabilitation", "After an assessment by a medical or rehabilitation professional, follow strength, balance and walking training suited to you."],
-          ["Set up emergency contact", "Set up an emergency call device or one-touch dialing, and ask family or neighbors to check on you daily."],
-        ],
-      ),
-    },
   };
+  ACTIONS.sppb = ACTIONS.gait; // 兩頁衛教共用步行詳細頁的內容
 
   /* ── 語系判斷與保存 ── */
   function detect() {

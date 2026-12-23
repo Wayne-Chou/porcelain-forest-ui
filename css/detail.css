@@ -1,7 +1,8 @@
 /* =========================================================
  * 瓷白森林 Porcelain Forest — 詳細報告共用樣式（detail-gait.html、detail-sppb.html）
- * 兩頁同一套區塊設計：頂帶＋結果（行走頁＝結果卡、SPPB＝拱門＋奶油色基座）→ 測驗（行走頁＝步行速度區塊、SPPB＝三項測驗儀表格）
- *   → 行動力狀態（SPPB 頁暫時註解）→ 衛教資訊（深綠卡）→ 最新消息（森林封面）→ 推薦影片 → 頁尾說明；儲存膠囊固定在畫面底部
+ * 兩頁同一套區塊設計：頂帶＋結果（行走頁＝結果卡、SPPB＝拱門＋奶油色基座）
+ *   → 行走頁：身體晃動（行動力狀態）→ 步行速度 → 步行速度趨勢；SPPB：三項測驗儀表格 → 趨勢（行動力狀態暫時註解）
+ *   → 衛教資訊（深綠卡）→ 最新消息（森林封面）→ 推薦影片 → 頁尾說明 → 儲存報告按鈕（頁面最下方的一般區塊，不浮動）
  * 以手機 390px 寬為基準，最小 360px；≥ 768px 內容寬 760px、≥ 1024px 內容寬 960px
  * 存圖使用 html2canvas：
  *   - 頁面內容不使用 backdrop-filter、filter、3D transform
@@ -385,21 +386,13 @@ button {
   color: var(--muted);
 }
 
-/* ===== 儲存膠囊：固定在畫面底部（存圖時不顯示） ===== */
+/* ===== 儲存報告：整份報告最下方（頁尾、預覽切換區之後）的一般區塊，置中；捲到最底才看得到，不浮動（存圖時不顯示） ===== */
 .save-dock {
-  position: sticky;
-  bottom: calc(14px + env(safe-area-inset-bottom));
-  z-index: 45;
   display: flex;
   justify-content: center;
-  margin-top: 20px;
-  padding-bottom: calc(
-    14px + env(safe-area-inset-bottom)
-  ); /* 頁面最底部留空間，膠囊不蓋住頁尾 */
-  pointer-events: none;
+  padding: 24px var(--page-x) calc(24px + env(safe-area-inset-bottom));
 }
 .save-pill {
-  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -408,9 +401,10 @@ button {
   border-radius: 99px;
   background: var(--forest);
   color: var(--on-forest);
+  /* 不再浮在內容上：陰影減輕 */
   box-shadow:
     0 0 0 2px #b08d57,
-    0 14px 30px rgba(20, 30, 26, 0.35);
+    0 6px 14px rgba(20, 30, 26, 0.16);
   font-size: 17px;
   font-weight: 700;
   line-height: 1.2;
@@ -662,19 +656,13 @@ button {
   place-items: center;
   font-size: 40px;
 }
+/* 標題下方沒有說明（預覽時另有「返回預覽」）：不留下邊距，底部留白由卡片 padding 決定 */
 .expired-title {
-  margin-bottom: 8px;
   font-family: var(--font-serif);
   font-weight: 600;
   font-size: 26px;
   line-height: 1.35;
   color: var(--ink);
-}
-.expired-desc {
-  padding: 0 10px;
-  font-size: 16px;
-  line-height: 1.7;
-  color: var(--muted);
 }
 /* ===== 右下角 build version（開發用小字，不列入字級規範） ===== */
 .build-version {
@@ -1002,14 +990,9 @@ button {
   grid-area: pill;
   margin-top: 10px;
 }
-/* 平衡格：沒有大數字，膠囊和小儀表垂直置中 */
-.tcell-top.no-val {
-  grid-template-rows: auto;
-  grid-template-areas: "mg pill";
-  align-items: center;
-}
-.tcell-top.no-val .tcell-pill {
-  margin-top: 0;
+/* 平衡格：和起坐、步行同一套格線（沒有區間條）；右欄大數值的位置換成三列站姿 .brows，膠囊接在下面 */
+.tcell-top > .brows {
+  grid-area: val;
 }
 .tcell-range {
   grid-area: rng;
@@ -1087,15 +1070,6 @@ button {
   font-size: 22px;
   line-height: 1.25;
 }
-.tcell .brows {
-  margin-top: 14px;
-}
-.tcell-desc {
-  margin-top: 12px;
-  font-size: 15px;
-  line-height: 1.7;
-  color: #4f4a40;
-}
 @media (min-width: 768px) {
   .tst {
     padding: 26px 24px 22px;
@@ -1135,30 +1109,34 @@ button {
   }
 }
 
-/* 平衡：三種站姿（名稱＋進度條＋秒數） */
+/* 平衡：三種站姿（短名＋進度條＋秒數＋打勾），放在平衡格的右欄；每列同一行不換行，高約 34
+ * 三列共用欄寬（subgrid）：名稱、秒數欄依最寬的一列，進度條吃剩下的寬（最少 20）；右欄太窄時先縮進度條 */
+.brows {
+  display: grid;
+  grid-template-columns: auto minmax(20px, 1fr) auto;
+  column-gap: 8px;
+  min-width: 0;
+}
 .brow {
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr) 74px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-}
-.brow:first-child {
-  padding-top: 0;
+  min-height: 34px;
+  white-space: nowrap;
 }
 .brow + .brow {
   border-top: 1px solid #ece4d6;
 }
 .brow-k {
-  min-width: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.35;
   color: var(--ink);
 }
 .brow-bar {
-  height: 10px;
-  border-radius: 5px;
+  height: 6px;
+  border-radius: 3px;
   overflow: hidden;
   background: #ece4d6;
 }
@@ -1167,7 +1145,7 @@ button {
   display: block;
   width: 0;
   height: 100%;
-  border-radius: 5px;
+  border-radius: 3px;
   background: #c9a46a;
   transition: width 0.6s var(--ease-out) 0.2s;
 }
@@ -1184,16 +1162,15 @@ button {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 3px;
-  font-size: 16px;
+  gap: 2px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.3;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 .brow-v i {
-  font-size: 18px;
+  font-size: 16px;
   color: #2f7a52;
 }
 .brow-v.is-skip {
@@ -1201,8 +1178,18 @@ button {
   color: var(--faint);
 }
 @media (min-width: 768px) {
+  .brows {
+    column-gap: 12px;
+  }
   .brow {
-    grid-template-columns: 160px minmax(0, 1fr) 90px;
+    min-height: 36px;
+  }
+  .brow-k,
+  .brow-v {
+    font-size: 15px;
+  }
+  .brow-v i {
+    font-size: 17px;
   }
 }
 
@@ -1462,17 +1449,8 @@ button {
   font-weight: 700;
   color: var(--sway-c);
 }
-.mob-rule {
-  height: 0;
-  margin: 14px 0 0;
-  border: none;
-  border-top: 1px solid var(--line);
-}
 .mob-body .desc {
   margin-top: 12px;
-}
-.mob-rule + .desc {
-  margin-top: 14px;
 }
 
 /* ===== ④ 行動建議：深綠卡 ===== */
@@ -1811,7 +1789,20 @@ button {
   margin-right: 6px;
   font-size: 1.2em;
   vertical-align: -0.15em;
+}
+/* 和上一次比較（步行詳細頁 setTrendCompare）：整句、圖示、數字同色 */
+.trend-sum.is-up,
+.trend-sum.is-keep {
   color: var(--forest);
+}
+.trend-sum.is-down {
+  color: var(--brass-text);
+}
+.trend-sum.is-same {
+  color: var(--muted);
+}
+.trend-sum .trend-v {
+  color: inherit;
 }
 .trend-v {
   margin: 0 3px;
@@ -1877,9 +1868,10 @@ button {
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
+/* 只有項目名稱一行（摘要句已移除）：和圖示垂直置中 */
 .trend-item-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
 }
 .trend-ic {
@@ -1912,25 +1904,6 @@ button {
   font-size: 13px;
   font-weight: 500;
   color: var(--muted);
-}
-.trend-isum {
-  margin-top: 2px;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.5;
-  color: var(--ink);
-}
-.trend-isum[hidden] {
-  display: none;
-}
-.trend-isum .ti {
-  margin-right: 4px;
-  font-size: 1.15em;
-  vertical-align: -0.15em;
-  color: var(--forest);
-}
-.trend-isum .trend-v {
-  font-size: 1.3em;
 }
 .trend-chart.is-sm {
   height: 170px;
@@ -1965,6 +1938,11 @@ button {
 .trend-items.is-single .trend-legend,
 .trend-items.is-single .trend-item--more {
   display: none;
+}
+/* 平衡不是第一段（順序：起坐 → 平衡 → 步行）：只剩平衡時不要上方的分隔線 */
+.trend-items.is-single .trend-item {
+  padding-top: 0;
+  border-top: 0;
 }
 
 /* 平衡圖上方：這次秒數＋和上次比較（SPPB ⑤）

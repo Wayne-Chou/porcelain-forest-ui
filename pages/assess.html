@@ -769,16 +769,6 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .who-meta {
-        max-width: 100%;
-        margin-top: 2px;
-        font-size: max(16px, calc(var(--fs-small) - 2px));
-        line-height: 1.3;
-        color: var(--muted);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
 
       /* 底部按鈕群 */
       /* 底部按鈕群：重新開始 →（calc(36 * var(--u))）→ 開始測試 →（calc(40 * var(--u))）→ 上一項
@@ -1593,8 +1583,8 @@
         border: 1px solid var(--line);
         border-radius: calc(999 * var(--m));
       }
+      /* 膠囊：頭像＋姓名一行（不顯示年齡、性別），寬度跟著姓名 */
       :where(html[data-style="stacked"]) .who-avatar {
-        grid-row: 1 / 3;
         width: calc(30 * var(--m));
         height: calc(30 * var(--m));
         font-size: calc(15 * var(--m));
@@ -1602,11 +1592,6 @@
       :where(html[data-style="stacked"]) .who-name {
         margin: 0;
         font-size: calc(14.5 * var(--m));
-        line-height: 1.25;
-      }
-      :where(html[data-style="stacked"]) .who-meta {
-        margin: 0;
-        font-size: calc(12 * var(--m));
         line-height: 1.25;
       }
 
@@ -2061,21 +2046,6 @@
           clip-path: inset(50%);
           white-space: nowrap;
         }
-        :where(html[data-style="columns"]) .who-meta {
-          max-width: 100%;
-          margin-top: 6px;
-          font-size: 10.5px;
-          line-height: 1.35;
-          white-space: normal;
-          overflow: visible;
-        }
-        :where(html[data-style="columns"]) .who-age,
-        :where(html[data-style="columns"]) .who-gender {
-          display: block;
-        }
-        :where(html[data-style="columns"]) .who-dot {
-          display: none;
-        }
 
         /* 左欄：重新開始 46、開始測試 60（金色雙圈）、上一關 40（外框；第一關隱藏但保留位置） */
         :where(html[data-style="columns"]) .actions > .act + .act,
@@ -2323,9 +2293,9 @@
         </button>
 
         <div class="who">
-          <div class="who-avatar serif" id="whoAvatar"></div>
+          <!-- 頭像只有姓氏（和姓名重複）：讀屏不念 -->
+          <div class="who-avatar serif" id="whoAvatar" aria-hidden="true"></div>
           <div class="who-name" id="whoName"></div>
-          <div class="who-meta" id="whoMeta"></div>
         </div>
 
 
@@ -2430,7 +2400,8 @@
             <button class="fin-disc" type="button" role="radio" aria-checked="false" data-aid="false" data-i18n="finish.no">否</button>
           </div>
           <!-- 提示條：還沒回答時顯示；選了「是／否」之後淡出（保留空間）；視窗打開時讀屏念出（role="status"） -->
-          <!-- 狀態字（一直顯示；setAid 依選擇切換圖示、文字、顏色）：還沒選＝提示（黃銅字）；選了＝已選擇「是／否」（深綠） -->
+          <!-- 狀態字（一直顯示；setAid 依選擇切換圖示、文字、顏色）：還沒選＝提示（黃銅字）；選了＝已選擇「是／否」（深綠）
+               打開彈窗時預設「否」（openFinish），所以一打開就是「已選擇「否」」 -->
           <p class="fin-need" id="finNeed" role="status"><i class="ti ti-info-circle" aria-hidden="true"></i><span id="finNeedText" data-i18n="finish.hint">請先回答是否使用輔具</span></p>
           <!-- 底部按鈕列：左「重測」（圓形圖示＋小字，整塊一顆按鈕）、右「送出結果」；Tab 順序同畫面左到右 -->
           <div class="fin-bar">
@@ -2553,15 +2524,15 @@
       }
       const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      // 年齡：依今天日期計算，未滿生日減 1；birth 為西元 "YYYY-MM-DD"
-      function ageFrom(iso) {
-        const [y, m, d] = iso.split("-").map(Number);
-        const now = new Date();
-        const beforeBirthday =
-          now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d);
-        return now.getFullYear() - y - (beforeBirthday ? 1 : 0);
+      /* 姓名遮罩（測驗頁的受測者姓名）：保留第一個字和最後一個字，中間的字都換成「*」
+       *   王小明 → 王*明；歐陽美玲 → 歐**玲；兩個字只保留第一個字：林志 → 林*；一個字不遮
+       *   用 [...] 拆字：中文以外的字（例如罕用字的 surrogate pair）也算一個字 */
+      function maskName(name) {
+        const c = [...String(name ?? "").trim()];
+        if (c.length <= 1) return c.join("");
+        if (c.length === 2) return c[0] + "*";
+        return c[0] + "*".repeat(c.length - 2) + c[c.length - 1];
       }
-      const subjectAge = (s) => (s.birth ? ageFrom(s.birth) : s.age);
 
       /* =========================================================
        * 網址參數＋sessionStorage（關閉分頁即清除；讀寫都包 try/catch）
@@ -2669,13 +2640,8 @@
           sr.className = "who-serial";
           sr.textContent = ` ${serial}`;
           nm.replaceChildren("訪客", sr);
-        } else nm.textContent = s.name;
+        } else nm.textContent = maskName(s.name); // 受測者：只顯示遮罩後的姓名（不顯示年齡、性別；讀屏也念遮罩後的姓名）
         nm.classList.toggle("is-long", !serial && [...s.name].length > 4); // 三欄式手機：超過 4 個字縮小字級
-        // 人名下方一律顯示「78 歲 · 男」（不顯示編號；起坐、平衡、行走都一樣）
-        // 分成三段：三欄式手機把「78 歲」「男」排成兩行、隱藏「 · 」；其他樣式看起來和原本相同
-        const meta = $("#whoMeta");
-        const part = (cls, text) => Object.assign(document.createElement("span"), { className: cls, textContent: text });
-        meta.replaceChildren(part("who-age", `${subjectAge(s)} 歲`), part("who-dot", " · "), part("who-gender", s.gender));
       }
 
       // 目前項目：右側標題、鏡頭中央圖示、定位框文字、上一項／下一項的名稱
@@ -3230,7 +3196,8 @@
        * 重測 → 清掉這次的資料，回到第一項
        * ========================================================= */
       const Fin = { open: false, aid: null }; // aid：null 未選／true 是（有使用輔具）／false 否
-      // 沒有選擇就不能送出：「送出結果」停用（aria-disabled）
+      // 打開彈窗時預設「否」（openFinish → setAid(false)），可以直接送出；使用者仍可改選「是」
+      // 沒有選擇（aid 為 null）時不能送出：「送出結果」停用（aria-disabled）；目前打開時都已預設「否」，不會出現這個狀態
       // 狀態字一直顯示（role="status"，切換時讀屏會念）：還沒選＝「請先回答是否使用輔具」；選了＝「已選擇「是」／「否」」
       const finDiscs = [...document.querySelectorAll(".fin-disc")];
       function setAid(v) {
@@ -3302,9 +3269,10 @@
 
       function openFinish() {
         speak("done"); // 語音：測驗完成（只有行走測驗）
-        setAid(null);
+        setAid(false); // 輔具預設「否」：圓盤選中、狀態字「已選擇「否」」、送出結果可以直接按（重測後再打開也回到「否」）
         toggleFinish(true);
-        finDiscs[0].focus({ preventScroll: true });
+        // 初始焦點：放在已選的圓盤（預設是「否」）
+        (finDiscs.find((d) => d.getAttribute("aria-checked") === "true") || finDiscs[0]).focus({ preventScroll: true });
       }
       function submitFinish() {
         if (finishing || Fin.aid === null) return; // 還沒回答：按鈕停用，不做任何事（提示已經顯示在按鈕下方）
@@ -3381,7 +3349,7 @@
           [test.id]: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
         };
         saveLocal(local);
-        showToast(`已完成 ${T.subject.name} 的 ${test.name}`);
+        showToast(`已完成 ${maskName(T.subject.name)} 的 ${test.name}`); // 測驗頁上的姓名一律遮罩
 
         // 其他測驗（目前沒有）：回到名單頁
         if (test.id !== "sppb" && test.id !== "gait") {
@@ -3419,7 +3387,7 @@
       // TODO：一體機版的 SPPB 結果頁之後再設計；目前只有行走測驗
       function finishKiosk(now, assistiveDevice) {
         const s = T.subject;
-        showToast(`已完成 ${s.name} 的 ${test.name}`);
+        showToast(`已完成 ${s.visitor ? s.name : maskName(s.name)} 的 ${test.name}`); // 健保卡姓名遮罩；訪客照舊（訪客 V-…）
         const record = {
           id: `${test.id === "gait" ? "g" : "s"}${now.getTime()}`,
           fieldId: "kiosk",
