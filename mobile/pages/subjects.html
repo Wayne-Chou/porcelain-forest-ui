@@ -381,20 +381,11 @@
         display: flex;
         align-items: center;
         gap: calc(26 * var(--u));
-        cursor: pointer;
-        transition: background 0.2s;
       }
       .srow + .srow {
         border-top: 2px solid var(--line);
       }
-      .srow:active {
-        background: var(--primary-soft);
-      }
-      .srow:focus-visible {
-        outline: calc(3 * var(--u)) solid var(--primary);
-        outline-offset: calc(-3 * var(--u));
-      }
-      /* 新增或編輯後：淡強調色底閃一次 */
+      /* 新增後：淡強調色底閃一次 */
       .srow.flash {
         animation: flash 1.2s var(--ease-out);
       }
@@ -454,27 +445,6 @@
         border-radius: calc(6 * var(--u));
         padding: 0;
       }
-      .btn-edit {
-        flex: 0 0 auto;
-        height: max(44px, calc(64 * var(--u)));
-        padding: 0 calc(26 * var(--u));
-        border-radius: calc(999 * var(--u));
-        background: transparent;
-        border: 2px solid var(--line-strong);
-        font-size: max(18px, calc(var(--fs-button) - calc(4 * var(--u))));
-        font-weight: 700;
-        color: var(--ink);
-        display: inline-flex;
-        align-items: center;
-        gap: calc(8 * var(--u));
-        transition: transform 0.2s var(--ease-out);
-      }
-      .btn-edit i {
-        font-size: 1.0769em;
-      }
-      .btn-edit:active {
-        transform: scale(0.95);
-      }
 
       /* 空狀態 */
       .empty {
@@ -497,7 +467,7 @@
       }
 
       /* =========================================================
-       * 底部面板共用（切換場域、新增／編輯人員）
+       * 底部面板共用（切換場域、新增人員）
        * --vh：可見高度；--kb：鍵盤高度（皆由 visualViewport 更新）
        * ========================================================= */
       .mask {
@@ -629,7 +599,7 @@
       }
 
 /* =========================================================
-       * 新增／編輯人員面板
+       * 新增人員面板
        * ========================================================= */
       .sheet-body {
         flex: 1 1 auto;
@@ -1106,13 +1076,6 @@
           outline: 3px solid var(--primary);
           outline-offset: 3px;
         }
-        /* 每列右邊：鉛筆圖示（取代「編輯」按鈕；點整列就打開編輯） */
-        .row-pencil {
-          display: block;
-          flex: none;
-          font-size: 20px;
-          color: var(--accent);
-        }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -1221,7 +1184,7 @@
     <div class="mask" id="fieldMask"></div>
     <section class="sheet field-sheet" id="fieldSheet" role="dialog" aria-modal="true" aria-hidden="true"></section>
 
-    <!-- 新增／編輯人員：底部面板 -->
+    <!-- 新增人員：底部面板（編輯功能已移除） -->
     <div class="mask" id="sheetMask"></div>
     <section
       class="sheet"
@@ -1250,7 +1213,7 @@
       </div>
 
       <form class="sheet-body" id="addForm" novalidate autocomplete="off">
-        <!-- 編輯面板不顯示編號（原本的「編號 A001 · 後台匯入」#fCode 已刪除，含 JS 與 .f-code、.s-tag 樣式） -->
+        <!-- 不顯示編號（原本的「編號 A001 · 後台匯入」#fCode 已刪除，含 JS 與 .f-code、.s-tag 樣式） -->
 
         <div class="f-field" id="fName">
           <label class="f-label" for="inName">姓名</label>
@@ -1270,7 +1233,7 @@
 
         <div class="f-field">
           <span class="f-label" id="genderLabel">性別</span>
-          <!-- 新增：預設「男」；編輯：依資料選取 -->
+          <!-- 預設「男」 -->
           <div
             class="seg gender"
             id="genderSeg"
@@ -1576,7 +1539,7 @@
        * kfm.recentFields  [{ id, usedAt }]：最近使用，最新在前，最多 20 筆
        * kfm.subjects.<fieldId>（與鑑測紀錄頁共用）
        *   { added: [現場新增的人員], done: {...}, edits: { 人員 id: { name, gender, birth, updatedAt } } }
-       *   後台匯入的人被編輯 → 存在 edits；現場新增的人被編輯 → 直接更新 added 裡那一筆
+       *   編輯功能已移除，edits 只保留讀取（舊資料裡已存在的修改照樣套用到名單，不再寫入）
        * ========================================================= */
 
       function readJSON(key, fallback) {
@@ -1639,7 +1602,7 @@
       // 姓名筆畫排序（繁體中文筆畫，由少到多）；筆畫相同時 Collator 會比下一個字
       const strokeCollator = new Intl.Collator("zh-Hant-TW-u-co-stroke");
       const byStroke = (a, b) => strokeCollator.compare(a.name, b.name);
-      // 名單：現場新增＋後台匯入（套用 edits 的修改），全部照姓名筆畫排序（不再照編號；新增的人也排進正確位置）
+      // 名單：現場新增＋後台匯入（套用 edits 的修改；編輯功能已移除，edits 只保留讀取），全部照姓名筆畫排序（不再照編號；新增的人也排進正確位置）
       function allSubjects() {
         if (!field) return [];
         const onsite = [...local.added]
@@ -1668,7 +1631,7 @@
       const searchInput = $("#searchInput");
       const searchClear = $("#searchClear");
       const R = { query: "" };
-      // 最近 10 秒內新增或編輯的人閃一次；記住已閃過的時間戳，重新渲染不會重複閃
+      // 最近 10 秒內新增的人閃一次；記住已閃過的時間戳，重新渲染不會重複閃
       const FLASH_WINDOW = 10000;
       const flashed = new Map();
       const touchedAt = (s) =>
@@ -1719,8 +1682,7 @@
         }, 300);
       }
 
-      // 整列是一顆按鈕（點整列打開編輯）；讀屏唸「編輯 林淑芬」
-      // iPad：右邊「編輯」膠囊只是外觀（不能單獨聚焦）；手機：右邊改成鉛筆圖示（css/list-phone.css）
+      // 每列只顯示資料、不能點（編輯功能已移除：原本整列是按鈕，右邊有「編輯」膠囊、手機是鉛筆圖示）
       function rowHTML(s, terms) {
         // 「78 歲 · 男」：不顯示編號（s.code 保留在資料裡；之後要顯示時改回
         //   `${s.code ? `${highlight(s.code, terms)} · ` : ""}${subjectAge(s)} 歲 · ${esc(s.gender)}`，搜尋也要加回比對編號，見 renderList）
@@ -1729,15 +1691,13 @@
         //   ${s.source === "onsite" ? '<span class="s-tag">現場新增</span>' : ""}
         // 樣式 .s-tag 也要加回（見樣式區的註解），手機版尺寸見 css/list-phone.css
         return `
-      <button class="srow" type="button" data-id="${esc(s.id)}" aria-label="編輯 ${esc(s.name)}">
+      <div class="srow" data-id="${esc(s.id)}">
         <span class="avatar serif">${esc(s.name.slice(0, 1))}</span>
         <span class="s-main">
           <span class="s-name">${highlight(s.name, terms)}</span>
           <span class="s-meta"><span class="s-meta-text">${meta}</span></span>
         </span>
-        <span class="btn-edit"><i class="ti ti-pencil"></i>編輯</span>
-        <i class="ti ti-pencil row-pencil"></i>
-      </button>`;
+      </div>`;
       }
 
       function emptyHTML(icon, title, sub) {
@@ -1809,7 +1769,7 @@
         searchClear.hidden = true;
       }
 
-      // 新增或編輯後：捲到那一列
+      // 新增後：捲到那一列
       function revealRow(id) {
         const row = list.querySelector(`[data-id="${CSS.escape(id)}"]`);
         if (row)
@@ -1903,8 +1863,7 @@
       $("#dlgOk").addEventListener("click", () => closeDialog(true));
 
       /* =========================================================
-       * 新增／編輯人員：底部面板
-       * mode："add" 新增（性別預設「男」）／"edit" 編輯（帶入現有資料）
+       * 新增人員：底部面板（性別預設「男」）；編輯功能已移除
        * ========================================================= */
       const sheet = $("#sheet");
       const form = $("#addForm");
@@ -1912,28 +1871,19 @@
       const inPhone = $("#inPhone");
       const genderSeg = $("#genderSeg");
       const DEFAULT_GENDER = "男";
-      // birth：西元 "YYYY-MM-DD"，未選擇為 null；orig：編輯前的資料（用來判斷有沒有修改）
+      // birth：西元 "YYYY-MM-DD"，未選擇為 null
       const A = {
         open: false,
-        mode: "add",
-        subject: null,
-        orig: null,
         gender: DEFAULT_GENDER,
         birth: null,
         lastFocus: null,
       };
 
-      // 新增：只看姓名、出生年月日、手機（性別有預設值，不算）；編輯：任何欄位和原本不同
+      // 有沒有輸入：只看姓名、出生年月日、手機（性別有預設值，不算）
       function isDirty() {
         const name = inName.value.trim();
         const phone = KFPhone.digits(inPhone.value);
-        if (A.mode === "add") return Boolean(name || A.birth || phone);
-        return (
-          name !== A.orig.name ||
-          A.gender !== A.orig.gender ||
-          A.birth !== A.orig.birth ||
-          phone !== A.orig.phone
-        );
+        return Boolean(name || A.birth || phone);
       }
 
       // 性別直接定位：暫時關掉滑塊與文字顏色的過場，避免看到滑動動畫
@@ -1953,40 +1903,21 @@
         animated.forEach((el) => (el.style.transition = ""));
       }
 
-      function openSheet(mode, subject = null) {
+      function openSheet() {
         form.reset();
         form
           .querySelectorAll(".has-error")
           .forEach((f) => f.classList.remove("has-error"));
-        A.mode = mode;
-        A.subject = subject;
-        const edit = mode === "edit";
         cardFill.reset();
-        cardFill.show(!edit); // 編輯人員不顯示健保卡帶入
+        cardFill.show(true);
 
-        $("#sheetTitle").textContent = edit ? "編輯人員" : "新增人員";
-        $("#sheetSub").textContent = edit
-          ? field.name
-          : `加入 ${field.name} 的受測名單`;
-        $("#submitText").textContent = edit ? "儲存變更" : "確認新增";
-        $("#submitIcon").className = `ti ${edit ? "ti-check" : "ti-plus"}`;
+        $("#sheetTitle").textContent = "新增人員";
+        $("#sheetSub").textContent = `加入 ${field.name} 的受測名單`;
+        $("#submitText").textContent = "確認新增";
+        $("#submitIcon").className = "ti ti-plus";
 
-        if (edit) {
-          A.orig = {
-            name: subject.name,
-            gender: subject.gender,
-            birth: subject.birth || null,
-            phone: subject.phone || "", // 舊資料沒有 phone
-          };
-          inName.value = subject.name;
-          inPhone.value = A.orig.phone;
-          setGenderInstant(subject.gender);
-          A.birth = A.orig.birth;
-        } else {
-          A.orig = null;
-          setGenderInstant(DEFAULT_GENDER);
-          A.birth = null;
-        }
+        setGenderInstant(DEFAULT_GENDER);
+        A.birth = null;
         renderBirthField();
 
         A.open = true;
@@ -1998,7 +1929,7 @@
         document.body.classList.add("sheet-open");
         $("#app").inert = true;
         form.scrollTop = 0;
-        if (!edit) inName.focus({ preventScroll: true }); // 新增：自動聚焦姓名
+        inName.focus({ preventScroll: true }); // 自動聚焦姓名
       }
 
       function closeSheet() {
@@ -2018,23 +1949,13 @@
       async function requestCloseSheet() {
         if (!A.open) return;
         if (!isDirty()) return closeSheet();
-        const discard = await confirmDialog(
-          A.mode === "edit"
-            ? {
-                icon: "ti-alert-circle",
-                title: "要放棄變更嗎？",
-                desc: "修改的內容不會保存",
-                cancel: "繼續編輯",
-                ok: "放棄",
-              }
-            : {
-                icon: "ti-alert-circle",
-                title: "要放棄新增嗎？",
-                desc: "已輸入的資料不會保存",
-                cancel: "繼續填寫",
-                ok: "放棄",
-              },
-        );
+        const discard = await confirmDialog({
+          icon: "ti-alert-circle",
+          title: "要放棄新增嗎？",
+          desc: "已輸入的資料不會保存",
+          cancel: "繼續填寫",
+          ok: "放棄",
+        });
         if (discard) closeSheet();
       }
 
@@ -2045,7 +1966,7 @@
           showToast("請先選擇場域");
           return;
         }
-        openSheet("add");
+        openSheet();
       }
 
       function submitSheet(e) {
@@ -2076,43 +1997,24 @@
         local = loadLocal(field.id);
         const now = Date.now();
 
-        if (A.mode === "add") {
-          const subject = {
-            id: `onsite-${now}`,
-            code: null, // 現場新增沒有編號
-            name,
-            birth: A.birth,
-            gender: A.gender,
-            phone, // 純數字；沒填時為空字串
-            source: "onsite",
-            done: {},
-            createdAt: now,
-          };
-          local.added.push(subject);
-          saveLocal(field.id, local);
-          closeSheet();
-          clearSearch(); // 清除搜尋，新人員排在最上面
-          renderList();
-          revealRow(subject.id);
-          showToast(`已新增 ${name}`);
-          return;
-        }
-
-        // 編輯：沒有任何變動 → 直接關閉，不顯示 toast
-        if (!isDirty()) return closeSheet();
-        const { subject } = A;
-        const changes = { name, gender: A.gender, birth: A.birth, phone };
-        if (subject.source === "onsite") {
-          const rec = local.added.find((x) => x.id === subject.id);
-          if (rec) Object.assign(rec, changes, { updatedAt: now });
-        } else {
-          local.edits[subject.id] = { ...changes, updatedAt: now };
-        }
+        const subject = {
+          id: `onsite-${now}`,
+          code: null, // 現場新增沒有編號
+          name,
+          birth: A.birth,
+          gender: A.gender,
+          phone, // 純數字；沒填時為空字串
+          source: "onsite",
+          done: {},
+          createdAt: now,
+        };
+        local.added.push(subject);
         saveLocal(field.id, local);
         closeSheet();
+        clearSearch(); // 清除搜尋，新人員排在最上面
         renderList();
         revealRow(subject.id);
-        showToast(`已更新 ${name}`);
+        showToast(`已新增 ${name}`);
       }
 
       function pickGender(btn) {
@@ -2128,7 +2030,7 @@
         sheet,
         before: $("#fName"),
         lock: [...form.querySelectorAll(".f-field"), sheet.querySelector(".sheet-foot")],
-        canInsert: () => A.open && A.mode === "add",
+        canInsert: () => A.open,
         steps: [
           {
             flash: $("#fName .f-input-wrap"),
@@ -2447,13 +2349,6 @@
           searchInput.focus({ preventScroll: true });
         });
 
-        // 點整列（每列是 <button>，鍵盤 Enter／Space 也會觸發）：打開編輯面板
-        list.addEventListener("click", (e) => {
-          const row = e.target.closest(".srow");
-          if (!row) return;
-          const subject = allSubjects().find((s) => s.id === row.dataset.id);
-          if (subject) openSheet("edit", subject);
-        });
 
         // Esc：對話框 → 日期選擇 → 人員面板 → 場域面板
         document.addEventListener("keydown", (e) => {

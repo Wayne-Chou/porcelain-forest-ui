@@ -13,7 +13,6 @@
   .cond,
   .rec-side,
   .rec-chev,
-  .row-pencil,
   .today-tag {
     display: none;
   }
@@ -21,14 +20,10 @@
     display: contents;
   }
 }
-/* 整列可以點的 <a>／<button>：外觀和原本的 <div> 列相同 */
+/* 整列可以點的 <a>（鑑測紀錄）：外觀和原本的 <div> 列相同 */
 a.srow {
   color: inherit;
   text-decoration: none;
-}
-button.srow {
-  width: 100%;
-  text-align: left;
 }
 .srow .s-name {
   display: block;
@@ -141,11 +136,11 @@ button.srow {
   .srow + .srow {
     border-top-width: 1px;
   }
-  /* 按壓回饋：底色稍微變深 */
-  .srow:active {
+  /* 按壓回饋：底色稍微變深（只有可以點的列：鑑測紀錄的 <a>；受測者頁的列不能點） */
+  a.srow:active {
     background: rgba(176, 141, 87, 0.16);
   }
-  .srow:focus-visible {
+  a.srow:focus-visible {
     outline: 3px solid var(--forest);
     outline-offset: -3px;
   }
@@ -169,7 +164,7 @@ button.srow {
     border-width: 1px;
     font-size: 11px;
   }
-  /* 原本的「鑑測結果」「編輯」按鈕：手機改成整列可點，右邊只放圖示 */
+  /* 鑑測紀錄的「鑑測結果」膠囊：手機改成整列可點，右邊只放圖示（受測者頁的「編輯」膠囊已移除） */
   .btn-edit {
     display: none;
   }
