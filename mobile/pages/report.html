@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-app-i18n>
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" href="../img/logo.png" />
     <link rel="apple-touch-icon" href="../img/logo.png" />
-    <title>建豐健康科技 - 鑑測紀錄</title>
+    <title data-i18n="rpt.docTitle">建豐健康科技 - 鑑測紀錄</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet" />
@@ -26,7 +26,7 @@
     <script src="../js/field-sheet.js"></script>
     <!-- 底部導覽（鑑測｜紀錄｜上傳｜受測者｜設定） -->
     <link rel="stylesheet" href="../css/nav.css" />
-    <!-- 多語系（導覽列文字也用它，要在 nav.js、confirm-dialog.js 之前）；這頁內容只有中文，<html> 沒有 data-app-i18n -->
+    <!-- 多語系（整頁翻譯，<html data-app-i18n>；導覽列文字也用它，要在 nav.js、confirm-dialog.js 之前） -->
     <link rel="stylesheet" href="../css/app-i18n.css" />
     <script src="../js/app-i18n.js"></script>
     <script src="../js/nav.js"></script>
@@ -970,8 +970,10 @@
       }
 
       /* 日期快速篩選：膠囊標籤，一次只能選一個 */
+      /* 日期膠囊：日文、英文比較長，放不下時換行 */
       .chips {
         display: flex;
+        flex-wrap: wrap;
         gap: calc(12 * var(--u));
       }
       .chip {
@@ -1382,7 +1384,7 @@
       <main class="page">
         <!-- 標題列 -->
         <header class="titlebar rise" style="--d: 0.05">
-          <h1 class="page-title">鑑測紀錄</h1>
+          <h1 class="page-title" data-i18n="rpt.title">鑑測紀錄</h1>
           <div class="hero-actions">
             <!-- 語系選擇（../js/lang-picker.js，僅圖示） -->
             <div id="hdrLang"></div>
@@ -1392,10 +1394,10 @@
         <!-- 沒有場域：一張大卡片（有場域時隱藏） -->
         <section class="nofield rise" style="--d: 0.11" id="noField" hidden>
           <span class="nf-icon"><i class="ti ti-map-pin"></i></span>
-          <h2 class="nf-title serif">請先選擇場域</h2>
-          <div class="nf-sub">選擇場域後即可查看該場域的鑑測紀錄</div>
+          <h2 class="nf-title serif" data-i18n="list.noFieldTitle">請先選擇場域</h2>
+          <div class="nf-sub" data-i18n="rpt.nfSub">選擇場域後即可查看該場域的鑑測紀錄</div>
           <button class="nf-btn" id="nfBtn" type="button">
-            <i class="ti ti-map-pin"></i>選擇場域
+            <i class="ti ti-map-pin"></i><span data-i18n="list.pickField">選擇場域</span>
           </button>
         </section>
 
@@ -1410,11 +1412,11 @@
           >
             <span class="fc-icon"><i class="ti ti-map-pin"></i></span>
             <span class="fc-main">
-              <span class="fc-label">目前場域</span>
+              <span class="fc-label" data-i18n="list.curField">目前場域</span>
               <span class="fc-name" id="fcName"></span>
             </span>
             <span class="fc-switch"
-              ><span>切換</span><i class="ti ti-chevron-right"></i
+              ><span data-i18n="list.switch">切換</span><i class="ti ti-chevron-right"></i
             ></span>
           </button>
           <!-- 手機（599px 以下）：場域膠囊，取代上面的場域卡；點了打開場域選單 -->
@@ -1434,6 +1436,8 @@
                   id="searchInput"
                   type="search"
                   placeholder="搜尋姓名"
+                  aria-label="搜尋姓名"
+                  data-i18n-attr="placeholder:list.search;aria-label:list.search"
                   autocomplete="off"
                   autocorrect="off"
                   spellcheck="false"
@@ -1444,6 +1448,7 @@
                   id="searchClear"
                   type="button"
                   aria-label="清除搜尋"
+                  data-i18n-attr="aria-label:list.clearSearch"
                   hidden
                 >
                   <i class="ti ti-x"></i>
@@ -1454,29 +1459,29 @@
               </button>
               </div>
 
-              <div class="seg" id="testSeg" role="tablist" aria-label="測驗篩選">
+              <div class="seg" id="testSeg" role="tablist" aria-label="測驗篩選" data-i18n-attr="aria-label:rpt.testAria">
                 <span class="seg-thumb"></span>
                 <button class="seg-btn is-active" type="button" role="tab" data-test="all" aria-selected="true">
-                  全部<em id="cntAll">0</em>
+                  <span data-i18n="rpt.all">全部</span><em id="cntAll">0</em>
                 </button>
                 <button class="seg-btn" type="button" role="tab" data-test="sppb" aria-selected="false">
                   SPPB<em id="cntSppb">0</em>
                 </button>
                 <button class="seg-btn" type="button" role="tab" data-test="gait" aria-selected="false">
-                  行走<span class="seg-long">測驗</span><em id="cntGait">0</em>
+                  <span data-i18n-html="rpt.segGait">行走<span class="seg-long">測驗</span></span><em id="cntGait">0</em>
                 </button>
               </div>
 
-              <div class="chips" id="dateChips" role="group" aria-label="日期篩選">
-                <button class="chip is-active" type="button" data-range="all" aria-pressed="true">全部日期</button>
-                <button class="chip" type="button" data-range="today" aria-pressed="false">今天</button>
-                <button class="chip" type="button" data-range="week" aria-pressed="false">本週</button>
-                <button class="chip" type="button" data-range="month" aria-pressed="false">本月</button>
+              <div class="chips" id="dateChips" role="group" aria-label="日期篩選" data-i18n-attr="aria-label:rpt.dateAria">
+                <button class="chip is-active" type="button" data-range="all" aria-pressed="true" data-i18n="rpt.allDates">全部日期</button>
+                <button class="chip" type="button" data-range="today" aria-pressed="false" data-i18n="rpt.today">今天</button>
+                <button class="chip" type="button" data-range="week" aria-pressed="false" data-i18n="rpt.week">本週</button>
+                <button class="chip" type="button" data-range="month" aria-pressed="false" data-i18n="rpt.month">本月</button>
                 <span class="chip chip-custom" id="customChip">
                   <button class="chip-hit" type="button" id="customBtn" data-range="custom" aria-pressed="false">
                     <i class="ti ti-calendar"></i><span id="customText">自訂日期</span>
                   </button>
-                  <button class="chip-x" type="button" id="customClear" aria-label="清除自訂日期" hidden>
+                  <button class="chip-x" type="button" id="customClear" aria-label="清除自訂日期" data-i18n-attr="aria-label:rpt.customClear" hidden>
                     <i class="ti ti-x"></i>
                   </button>
                 </span>
@@ -1523,6 +1528,7 @@
             id="rangeClose"
             type="button"
             aria-label="關閉"
+          data-i18n-attr="aria-label:list.close"
           >
             <i class="ti ti-x"></i>
           </button>
@@ -1531,13 +1537,13 @@
 
       <div class="sheet-body">
         <!-- 手機（日曆鈕打開）：快速選項＋「自訂日期」小標；iPad（自訂日期膠囊打開）只選自訂範圍，不顯示這兩塊 -->
-        <div class="qr-grid qr-only" id="qrGrid" role="group" aria-label="快速選擇">
-          <button class="qr-btn" type="button" data-range="all" aria-pressed="false">全部日期</button>
-          <button class="qr-btn" type="button" data-range="today" aria-pressed="false">今天</button>
-          <button class="qr-btn" type="button" data-range="week" aria-pressed="false">本週</button>
-          <button class="qr-btn" type="button" data-range="month" aria-pressed="false">本月</button>
+        <div class="qr-grid qr-only" id="qrGrid" role="group" aria-label="快速選擇" data-i18n-attr="aria-label:rpt.quickAria">
+          <button class="qr-btn" type="button" data-range="all" aria-pressed="false" data-i18n="rpt.allDates">全部日期</button>
+          <button class="qr-btn" type="button" data-range="today" aria-pressed="false" data-i18n="rpt.today">今天</button>
+          <button class="qr-btn" type="button" data-range="week" aria-pressed="false" data-i18n="rpt.week">本週</button>
+          <button class="qr-btn" type="button" data-range="month" aria-pressed="false" data-i18n="rpt.month">本月</button>
         </div>
-        <h3 class="qr-sub qr-only">自訂日期</h3>
+        <h3 class="qr-sub qr-only" data-i18n="rpt.custom">自訂日期</h3>
         <div class="f-field" id="fStart">
           <span class="f-label" id="startLabel">開始日期</span>
           <button
@@ -1566,14 +1572,14 @@
             <i class="ti ti-chevron-down birth-chev"></i>
           </button>
           <div class="f-error">
-            <i class="ti ti-alert-circle"></i>結束日期不能早於開始日期
+            <i class="ti ti-alert-circle"></i><span data-i18n="rpt.endErr">結束日期不能早於開始日期</span>
           </div>
         </div>
       </div>
 
       <footer class="sheet-foot">
         <button class="primary-btn" id="rangeApply" type="button">
-          套用 <i class="ti ti-check"></i>
+          <span data-i18n="rpt.apply">套用</span> <i class="ti ti-check"></i>
         </button>
       </footer>
     </section>
@@ -1589,12 +1595,13 @@
       aria-hidden="true"
     >
       <div class="picker-head">
-        <h2 class="picker-title serif" id="pickerTitle">選擇出生日期</h2>
+        <h2 class="picker-title serif" id="pickerTitle">選擇開始日期</h2>
         <button
           class="picker-close"
           id="pickerClose"
           type="button"
           aria-label="關閉"
+          data-i18n-attr="aria-label:list.close"
         >
           <i class="ti ti-x"></i>
         </button>
@@ -1602,15 +1609,15 @@
       <div class="picker-preview" id="pickerPreview" aria-live="polite"></div>
       <div class="wheels">
         <div class="wheel-band"></div>
-        <div class="wheel" id="wheelY" aria-label="民國年"></div>
-        <div class="wheel" id="wheelM" aria-label="月"></div>
-        <div class="wheel" id="wheelD" aria-label="日"></div>
+        <div class="wheel" id="wheelY" aria-label="民國年" data-i18n-attr="aria-label:list.wheelY"></div>
+        <div class="wheel" id="wheelM" aria-label="月" data-i18n-attr="aria-label:list.wheelM"></div>
+        <div class="wheel" id="wheelD" aria-label="日" data-i18n-attr="aria-label:list.wheelD"></div>
       </div>
       <div class="dlg-actions picker-actions">
-        <button class="dlg-btn secondary" id="pickerCancel" type="button">
+        <button class="dlg-btn secondary" id="pickerCancel" type="button" data-i18n="list.cancel">
           取消
         </button>
-        <button class="dlg-btn primary" id="pickerOk" type="button">
+        <button class="dlg-btn primary" id="pickerOk" type="button" data-i18n="list.ok">
           確定
         </button>
       </div>
@@ -1983,44 +1990,63 @@
         return terms.every((t) => text.includes(t));
       }
 
-      // 日期小標題：今年「11 月 12 日」；不是今年「民國 114 年 12 月 3 日」
+      /* =========================================================
+       * 多語系（js/app-i18n.js：t()、AppI18n.lang；共用文字 list.*）
+       * 受測者姓名、場域名稱不翻譯；性別資料仍存「男」「女」，只有顯示時翻譯
+       * 日期：繁中「民國 115 年 3 月 4 日」、日文「2026年3月4日」、英文「Mar 4, 2026」
+       * ========================================================= */
+      const genderLabel = (g) => (g === "男" ? t("list.g.male") : g === "女" ? t("list.g.female") : g);
+      const metaText = (s) => `${esc(t("list.age", { n: subjectAge(s) }))} · ${esc(genderLabel(s.gender))}`;
+      const monName = (m) => new Date(2000, m - 1, 1).toLocaleString("en-US", { month: "short" });
+      // y 為西元年
+      const dateText = (y, m, d) => t("list.date", { roc: y - 1911, y, m, d, mon: monName(m) });
+      const dateMD = (m, d) => t("list.dateMD", { m, d, mon: monName(m) });
+      // 日期滾輪的選項文字：年的 v 是民國年
+      function unitText(key, v) {
+        if (key === "y") return t("list.unitY", { roc: v, y: v + 1911 });
+        if (key === "m") return t("list.unitM", { m: v, mon: monName(v) });
+        return t("list.unitD", { d: v });
+      }
+
+      // 日期小標題：今年「11 月 12 日」；不是今年「民國 114 年 12 月 3 日」（日文、英文見 dateMD、dateText）
       function dayHeading(iso) {
         const [y, m, d] = iso.split("-").map(Number);
         return y === new Date().getFullYear()
-          ? `${m} 月 ${d} 日`
-          : `民國 ${y - 1911} 年 ${m} 月 ${d} 日`;
+          ? dateMD(m, d)
+          : dateText(y, m, d);
       }
-      // 膠囊上的民國日期「115/11/01」
+      // 膠囊上的日期：繁中民國「115/11/01」、日文英文西元「2026/11/01」
       function rocShort(iso) {
         const [y, m, d] = iso.split("-");
-        return `${Number(y) - 1911}/${m}/${d}`;
+        return t("list.dateShort", { roc: Number(y) - 1911, y, mm: m, dd: d });
       }
 
       // 鑑測結果頁：SPPB → result.html；行走測驗 → result-gait.html（帶 from=report：結果頁左上角「‹ 鑑測紀錄」回到這頁）
       const resultUrl = (r) => `${r.test === "gait" ? "result-gait.html" : "result.html"}?record=${encodeURIComponent(r.id)}&from=report`;
-      // 手機列上的測驗名稱（「行走測驗」縮寫成「行走」）
-      const SHORT = { sppb: "SPPB", gait: "行走" };
+      // 測驗名稱（rpt.test.*）；手機列上「行走測驗」縮寫成「行走」（rpt.short.gait）
+      const testName = (id) => (AppI18n.has(`rpt.test.${id}`) ? t(`rpt.test.${id}`) : testById.get(id)?.name || id);
+      const testShort = (id) => (id === "gait" ? t("rpt.short.gait") : testName(id));
 
       // 整列是一個連結（點整列進入鑑測結果頁）；讀屏唸「查看 林淑芬 SPPB 鑑測結果」
       // iPad：右邊「鑑測結果」膠囊只是外觀（不能單獨聚焦）；手機：右邊是測驗種類＋時間、最右邊箭頭（css/list-phone.css）
       function recRowHTML(r, terms) {
         const s = r.subject;
-        const t = testById.get(r.test);
+        const test = testById.get(r.test);
         // 「78 歲 · 女」：不顯示編號（s.code 保留；之後要顯示時改回 `${s.code ? `${highlight(s.code, terms)} · ` : ""}` 開頭）
-        const meta = `${subjectAge(s)} 歲 · ${esc(s.gender)}`;
+        const meta = metaText(s);
         return `
-      <a class="srow rec-row" data-id="${esc(r.id)}" href="${esc(resultUrl(r))}" aria-label="查看 ${esc(s.name)} ${esc(t.name)} 鑑測結果">
+      <a class="srow rec-row" data-id="${esc(r.id)}" href="${esc(resultUrl(r))}" aria-label="${esc(t("rpt.rowAria", { name: s.name, test: testName(r.test) }))}">
         <span class="avatar serif">${esc(s.name.slice(0, 1))}</span>
         <span class="s-main">
           <span class="s-name">${highlight(s.name, terms)}</span>
           <span class="s-meta"><span class="s-meta-text">${meta}</span></span>
-          <span class="rec-test"><i class="ti ${t.icon}"></i>${esc(t.name)} · ${esc(r.time)}</span>
+          <span class="rec-test"><i class="ti ${test.icon}"></i>${esc(testName(r.test))} · ${esc(r.time)}</span>
         </span>
         <span class="rec-side">
-          <span class="rec-kind"><i class="ti ${t.icon}"></i>${esc(SHORT[r.test] || t.name)}</span>
+          <span class="rec-kind"><i class="ti ${test.icon}"></i>${esc(testShort(r.test))}</span>
           <span class="rec-time">${esc(r.time)}</span>
         </span>
-        <span class="btn-edit">鑑測結果<i class="ti ti-chevron-right"></i></span>
+        <span class="btn-edit">${esc(t("rpt.result"))}<i class="ti ti-chevron-right"></i></span>
         <i class="ti ti-chevron-right rec-chev"></i>
       </a>`;
       }
@@ -2049,17 +2075,17 @@
         $("#cntSppb").textContent = base.filter((r) => r.test === "sppb").length;
         $("#cntGait").textContent = base.filter((r) => r.test === "gait").length;
         const shown = F.test === "all" ? base : base.filter((r) => r.test === F.test);
-        $("#count").textContent = `共 ${shown.length} 筆紀錄`;
-        $("#condCount").textContent = `共 ${shown.length} 筆`; // 手機條件列
+        $("#count").textContent = t("rpt.count", { n: shown.length });
+        $("#condCount").textContent = t("rpt.countShort", { n: shown.length }); // 手機條件列
 
         if (!all.length) {
-          list.innerHTML = emptyHTML("ti-history", "目前沒有鑑測紀錄", "完成鑑測後會出現在這裡");
+          list.innerHTML = emptyHTML("ti-history", esc(t("rpt.emptyTitle")), esc(t("rpt.emptySub")));
         } else if (!shown.length) {
           list.innerHTML = emptyHTML(
             "ti-filter-off",
-            "沒有符合條件的紀錄",
-            "試試調整搜尋或篩選條件",
-            '<button class="empty-btn" type="button" data-act="clear-filters">清除篩選</button>',
+            esc(t("rpt.noMatch")),
+            esc(t("rpt.noMatchSub")),
+            `<button class="empty-btn" type="button" data-act="clear-filters">${esc(t("rpt.clearFilters"))}</button>`,
           );
         } else {
           // 依日期分組（由新到舊），同一天內依時間由晚到早
@@ -2074,7 +2100,7 @@
             .map(
               ([date, rows]) => `
       <section class="day-group">
-        <h3 class="day-head">${dayHeading(date)}${date === todayStr() ? '<span class="today-tag">（今天）</span>' : ""}</h3>
+        <h3 class="day-head">${dayHeading(date)}${date === todayStr() ? `<span class="today-tag">${esc(t("rpt.todayTag"))}</span>` : ""}</h3>
         <div class="list-card">${rows.map((r) => recRowHTML(r, terms)).join("")}</div>
       </section>`,
             )
@@ -2121,12 +2147,12 @@
         $("#customBtn").setAttribute("aria-pressed", Boolean(custom));
         $("#customText").textContent = custom
           ? `${rocShort(F.custom.start)} – ${rocShort(F.custom.end)}`
-          : "自訂日期";
+          : t("rpt.custom");
         $("#customClear").hidden = !custom;
         // 手機：日曆鈕的小圓點（全部日期以外才顯示）、條件列的日期條件
         $("#calDot").hidden = F.range === "all";
         $("#condRange").textContent = rangeLabel();
-        $("#calBtn").setAttribute("aria-label", `篩選日期，目前：${rangeLabel()}`);
+        $("#calBtn").setAttribute("aria-label", t("rpt.calAria", { range: rangeLabel() }));
       }
 
       // 日期條件的文字：全部日期／今天／本週／本月／「12/01–12/07」
@@ -2135,7 +2161,7 @@
           const md = (iso) => iso.slice(5).replace("-", "/");
           return `${md(F.custom.start)}–${md(F.custom.end)}`;
         }
-        return { today: "今天", week: "本週", month: "本月" }[F.range] || "全部日期";
+        return t({ today: "rpt.today", week: "rpt.week", month: "rpt.month" }[F.range] || "rpt.allDates");
       }
 
       function setTest(test) {
@@ -2185,15 +2211,21 @@
         $("#fEnd").classList.toggle("has-error", RG.draft.start > RG.draft.end);
       }
 
+      // 面板標題、開始／結束標籤：手機（日曆鈕打開）用短的
+      function setRangeTexts() {
+        const phone = RG.phone;
+        $("#rangeTitle").textContent = t(phone ? "rpt.rangeTitlePhone" : "rpt.rangeTitle");
+        $("#startLabel").textContent = t(phone ? "rpt.startShort" : "rpt.start");
+        $("#endLabel").textContent = t(phone ? "rpt.endShort" : "rpt.end");
+      }
+
       // 第一次打開：本月 1 日～今天；之後打開：帶入目前套用（或最近一次套用）的範圍
       function openRangeSheet(phone = false) {
         RG.draft = { ...(F.custom || RG.last || { start: monthStart(), end: todayStr() }) };
         RG.phone = phone;
         RG.pick = F.range;
         rangeSheet.classList.toggle("is-phone", phone);
-        $("#rangeTitle").textContent = phone ? "篩選日期" : "選擇日期範圍";
-        $("#startLabel").textContent = phone ? "開始" : "開始日期";
-        $("#endLabel").textContent = phone ? "結束" : "結束日期";
+        setRangeTexts();
         renderQuick();
         renderRangeFields();
         RG.open = true;
@@ -2288,11 +2320,11 @@
         $("#fcName").textContent = field.name;
         $("#fieldCard").setAttribute(
           "aria-label",
-          `目前場域 ${field.name}，切換場域`,
+          t("list.fieldAria", { name: field.name }),
         );
         // 手機：場域膠囊
         $("#fpName").textContent = field.name;
-        $("#fieldPill").setAttribute("aria-label", `目前場域 ${field.name}，切換場域`);
+        $("#fieldPill").setAttribute("aria-label", t("list.fieldAria", { name: field.name }));
       }
 
       // 從「沒有場域」變成「有場域」：大卡片淡出縮小後移除，場域卡、篩選區、清單依序浮現
@@ -2332,8 +2364,8 @@
         mask: $("#fieldMask"),
         app: $("#app"),
         bodyClasses: ["sheet-open", "field-open"],
-        title: "切換場域",
-        confirmLabel: "確認場域",
+        title: () => t("list.switchTitle"),
+        confirmLabel: () => t("list.confirmField"),
         confirmIcon: "ti-check",
         toast: showToast,
         onConfirm(next) {
@@ -2353,7 +2385,7 @@
             renderFieldCard();
             renderList();
           }
-          showToast(`已切換至 ${field.name}`);
+          showToast(t("list.switched", { name: field.name }));
         },
         onRename(f) {
           if (field && f.id === field.id) {
@@ -2363,7 +2395,7 @@
         },
       });
       function openFieldSheet() {
-        fieldSheet.open({ sub: "選擇要查看紀錄的場域", selectedId: field ? field.id : null }); // 目前場域自動選取
+        fieldSheet.open({ sub: () => t("rpt.fieldSub"), selectedId: field ? field.id : null }); // 目前場域自動選取
       }
       function closeFieldSheet() {
         fieldSheet.close();
@@ -2385,7 +2417,6 @@
       };
       const picker = $("#picker");
       const wheels = { y: $("#wheelY"), m: $("#wheelM"), d: $("#wheelD") };
-      const UNITS = { y: "年", m: "月", d: "日" };
       const P = { open: false, target: "start", y: 115, m: 1, d: 1 };
 
       const pad2 = (n) => String(n).padStart(2, "0");
@@ -2411,16 +2442,22 @@
         const [Y, M, D] = iso.split("-").map(Number);
         return { y: Y - 1911, m: M, d: D };
       }
-      // 「民國 115 年 11 月 1 日」（日期範圍不顯示年齡）
-      const rocText = (r) => `民國 ${r.y} 年 ${r.m} 月 ${r.d} 日`;
+      // 「民國 115 年 11 月 1 日」（日期範圍不顯示年齡；日文、英文見 dateText）
+      const rocText = (r) => dateText(r.y + 1911, r.m, r.d);
 
       function fillWheel(key, count, maxAllowed) {
         let html = '<div class="wheel-pad"></div>';
         for (let v = 1; v <= count; v++) {
-          html += `<div class="wheel-item${v > maxAllowed ? " is-disabled" : ""}" data-v="${v}">${v} ${UNITS[key]}</div>`;
+          html += `<div class="wheel-item${v > maxAllowed ? " is-disabled" : ""}" data-v="${v}">${unitText(key, v)}</div>`;
         }
         wheels[key].innerHTML = html + '<div class="wheel-pad"></div>';
         wheels[key].dataset.count = count;
+      }
+      // 切換語系：滾輪選項的文字（保留捲動位置）
+      function relabelWheels() {
+        Object.keys(wheels).forEach((key) =>
+          wheels[key].querySelectorAll(".wheel-item").forEach((el) => (el.textContent = unitText(key, Number(el.dataset.v)))),
+        );
       }
       function centerValue(key) {
         const w = wheels[key];
@@ -2499,10 +2536,12 @@
         }
       }
 
+      function setPickerTitle() {
+        $("#pickerTitle").textContent = t(P.target === "start" ? "rpt.pickStart" : "rpt.pickEnd");
+      }
       function openPicker(target) {
         P.target = target;
-        $("#pickerTitle").textContent =
-          target === "start" ? "選擇開始日期" : "選擇結束日期";
+        setPickerTitle();
         Object.assign(P, isoToRoc(RG.draft[target]));
         P.open = true;
         fillWheel("y", todayRoc().y, Infinity);
@@ -2634,6 +2673,24 @@
           else fieldSheet.escape();
         });
       }
+      /* ===== 切換語系（js/app-i18n.js 的 "app:langchange"）：data-i18n 由 AppI18n.apply 更新；動態產生的文字在這裡重畫 ===== */
+      document.addEventListener("app:langchange", () => {
+        if (field) {
+          renderFieldCard();
+          renderList({ animate: false });
+        }
+        renderChips();
+        if (RG.open) {
+          setRangeTexts();
+          renderQuick();
+          renderRangeFields();
+        }
+        if (P.open) {
+          setPickerTitle();
+          relabelWheels();
+          updatePreview();
+        }
+      });
       init();
     </script>
   </body>

@@ -28,6 +28,9 @@
     reading: "讀取中…",
     done: "已從健保卡帶入資料，請確認後按確認新增",
   };
+  // 多語系：整頁翻譯的頁面（<html data-app-i18n>）用 js/app-i18n.js 的 cf.* 文字；其他頁維持中文（上面的 TEXT）
+  const I18N_ON = () => document.documentElement.hasAttribute("data-app-i18n") && window.AppI18n;
+  const tr = (key, fb) => (I18N_ON() && AppI18n.has(key) ? AppI18n.t(key) : fb);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
   function create({ sheet, before, lock, canInsert, steps }) {
@@ -36,13 +39,20 @@
     box.innerHTML = `
       <span class="cf-icon"><i class="ti ti-id" aria-hidden="true"></i></span>
       <span class="cf-text" role="status"></span>
-      ${DEMO_TOOLS ? '<button class="cf-demo" type="button">模擬讀卡</button>' : ""}`;
+      ${DEMO_TOOLS ? `<button class="cf-demo" type="button">${tr("cf.demo", "模擬讀卡")}</button>` : ""}`;
     before.before(box);
     const icon = box.querySelector(".cf-icon .ti");
     const text = box.querySelector(".cf-text");
     const demo = box.querySelector(".cf-demo");
 
     let demoIndex = 0;
+    let cur = "idle";
+    // 切換語系：說明文字、模擬讀卡按鈕即時更新
+    document.addEventListener("app:langchange", () => {
+      if (!I18N_ON()) return;
+      text.textContent = tr(`cf.${cur}`, TEXT[cur]);
+      if (demo) demo.textContent = tr("cf.demo", "模擬讀卡");
+    });
     let busy = false;
     let timers = [];
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -51,7 +61,8 @@
       box.classList.toggle("is-reading", state === "reading");
       box.classList.toggle("is-done", state === "done");
       icon.className = `ti ${state === "done" ? "ti-circle-check" : "ti-id"}`;
-      text.textContent = TEXT[state];
+      cur = state;
+      text.textContent = tr(`cf.${state}`, TEXT[state]);
     }
     function setBusy(v) {
       busy = v;

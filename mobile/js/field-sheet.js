@@ -17,6 +17,8 @@
  *
  * 畫面：場域列表 ⇄ 新增／編輯表單（同一個面板內左右滑動切換，回列表時保留搜尋字）
  * 鍵盤彈出：--vh（可見高度）、--kb（被鍵盤蓋住的高度）由 visualViewport 更新，面板縮到鍵盤上方，輸入框與主按鈕不被遮住
+ * 多語系：整頁翻譯的頁面（<html data-app-i18n>）用 js/app-i18n.js 的 fs.* 文字，切換語系（"app:langchange"）時即時更新；
+ *   其他頁維持中文。title、confirmLabel、sub 也可以傳函式（每次顯示、切換語系時重新取字）
  * ========================================================= */
 (function () {
   const esc = (s) =>
@@ -25,6 +27,20 @@
   const norm = (s) => String(s).toLowerCase().replace(/臺/g, "台");
   const termsOf = (q) => norm(q).split(/\s+/).filter(Boolean);
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // 多語系：整頁翻譯的頁面才翻譯；fb 是中文原文（params 一樣代入 {name}）
+  const I18N_ON = () => document.documentElement.hasAttribute("data-app-i18n") && window.AppI18n;
+  function tr(key, fb, params) {
+    const s = I18N_ON() && AppI18n.has(key) ? AppI18n.t(key) : fb;
+    return params ? s.replace(/\{(\w+)\}/g, (m, k) => (params[k] ?? m)) : s;
+  }
+  const val = (v) => (typeof v === "function" ? v() : v);
+  // 欄位驗證的錯誤（js/fields.js 回傳中文）→ 目前語系
+  function errText(msg) {
+    const max = String(msg).match(/最多 (\d+) 字/);
+    if (max) return tr("fs.errMax", "場域名稱最多 {n} 字", { n: max[1] });
+    const map = { 請輸入場域名稱: "fs.errEmpty", 此場域已存在: "fs.errDup", 只能編輯自訂場域: "fs.errNotCustom", 找不到這個場域: "fs.errNotFound" };
+    return map[msg] ? tr(map[msg], msg) : msg;
+  }
 
   // 名稱中符合關鍵字的部分用 <mark> 標出（norm 不改變字數，位置可直接對應原文）
   function highlight(name, terms) {
@@ -83,7 +99,7 @@
     const { sheet, mask, app } = opts;
     const id = `fsh${++uid}`;
     const toast = opts.toast || ((m) => console.info(m));
-    const S = { open: false, selectedId: null, query: "", mode: "list", editId: null, lastFocus: null, formFrom: null, rowFrom: null, onConfirm: null, onCancel: null };
+    const S = { open: false, selectedId: null, query: "", mode: "list", editId: null, lastFocus: null, formFrom: null, rowFrom: null, onConfirm: null, onCancel: null, head: {}, sub: "" };
 
     sheet.classList.add("fsh");
     sheet.setAttribute("aria-labelledby", `${id}-title`);
@@ -93,35 +109,35 @@
         <div class="fsh-view fsh-list-view">
           <header class="fsh-head" data-drag>
             <div>
-              <h2 class="fsh-title" id="${id}-title">${esc(opts.title || "選擇場域")}</h2>
+              <h2 class="fsh-title" id="${id}-title"></h2>
               <div class="fsh-sub" id="${id}-sub"></div>
             </div>
-            <button class="fsh-close" type="button" aria-label="關閉"><i class="ti ti-x"></i></button>
+            <button class="fsh-close" type="button"><i class="ti ti-x"></i></button>
           </header>
           <div class="fsh-search-row">
             <label class="fsh-search">
               <i class="ti ti-search"></i>
-              <input class="fsh-search-input" type="search" placeholder="搜尋場域名稱" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="搜尋場域名稱" />
-              <button class="fsh-search-clear" type="button" aria-label="清除搜尋" hidden><i class="ti ti-x"></i></button>
+              <input class="fsh-search-input" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+              <button class="fsh-search-clear" type="button" hidden><i class="ti ti-x"></i></button>
             </label>
-            <button class="fsh-add" type="button" data-act="add"><i class="ti ti-plus"></i>新增</button>
+            <button class="fsh-add" type="button" data-act="add"><i class="ti ti-plus"></i><span class="fsh-add-text"></span></button>
           </div>
-          <div class="fsh-list" role="radiogroup" aria-label="場域"></div>
+          <div class="fsh-list" role="radiogroup"></div>
           <footer class="fsh-foot">
-            <button class="fsh-primary fsh-confirm" type="button">${esc(opts.confirmLabel || "確認場域")} <i class="ti ${opts.confirmIcon || "ti-check"}"></i></button>
+            <button class="fsh-primary fsh-confirm" type="button"></button>
           </footer>
         </div>
         <div class="fsh-view fsh-form-view is-off-right" inert>
           <header class="fsh-head" data-drag>
             <div class="fsh-head-main">
-              <button class="fsh-back" type="button" aria-label="返回場域列表"><i class="ti ti-arrow-left"></i></button>
-              <h2 class="fsh-title fsh-form-title" id="${id}-form-title">新增場域</h2>
+              <button class="fsh-back" type="button"><i class="ti ti-arrow-left"></i></button>
+              <h2 class="fsh-title fsh-form-title" id="${id}-form-title"></h2>
             </div>
-            <button class="fsh-close" type="button" aria-label="關閉"><i class="ti ti-x"></i></button>
+            <button class="fsh-close" type="button"><i class="ti ti-x"></i></button>
           </header>
           <form class="fsh-form" id="${id}-form" novalidate autocomplete="off">
-            <label class="fsh-label" for="${id}-name">場域名稱</label>
-            <input class="fsh-input" id="${id}-name" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="例如：松山社區關懷據點" aria-describedby="${id}-hint ${id}-error" />
+            <label class="fsh-label" for="${id}-name"></label>
+            <input class="fsh-input" id="${id}-name" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="${id}-hint ${id}-error" />
             <div class="fsh-error" id="${id}-error" role="alert" hidden><i class="ti ti-alert-circle"></i><span></span></div>
             <div class="fsh-hint-row"><span class="fsh-hint" id="${id}-hint"></span><span class="fsh-count" aria-hidden="true"></span></div>
           </form>
@@ -150,10 +166,10 @@
           <div class="fsh-pick" role="radio" aria-checked="${sel}" tabindex="0">
             <span class="fsh-radio"><i class="ti ti-check"></i></span>
             <span class="fsh-name">${highlight(f.name, terms)}</span>
-            ${f.custom ? '<span class="fsh-custom">自訂</span>' : ""}
-            <span class="fsh-picked">已選取</span>
+            ${f.custom ? `<span class="fsh-custom">${esc(tr("fs.custom", "自訂"))}</span>` : ""}
+            <span class="fsh-picked">${esc(tr("fs.picked", "已選取"))}</span>
           </div>
-          ${f.custom ? `<button class="fsh-edit" type="button" aria-label="編輯場域名稱" title="編輯場域名稱"><i class="ti ti-pencil"></i></button>` : ""}
+          ${f.custom ? `<button class="fsh-edit" type="button" aria-label="${esc(tr("fs.editAria", "編輯場域名稱"))}" title="${esc(tr("fs.editAria", "編輯場域名稱"))}"><i class="ti ti-pencil"></i></button>` : ""}
         </div>`;
     }
 
@@ -168,9 +184,9 @@
         let ids = recent.map((r) => r.id);
         if (cur && ids.includes(cur.id)) ids = [cur.id, ...ids.filter((x) => x !== cur.id)];
         const recentFields = ids.slice(0, 3).map(KFFields.byId).filter(Boolean);
-        if (recentFields.length) html += `<h3 class="fsh-section">最近使用</h3>${recentFields.map((f) => rowHTML(f, terms)).join("")}`;
+        if (recentFields.length) html += `<h3 class="fsh-section">${esc(tr("fs.recent", "最近使用"))}</h3>${recentFields.map((f) => rowHTML(f, terms)).join("")}`;
         const sorted = sortFields(all, recent);
-        html += `<h3 class="fsh-section">全部場域（${sorted.length}）</h3>${sorted.map((f) => rowHTML(f, terms)).join("")}`;
+        html += `<h3 class="fsh-section">${esc(tr("fs.allN", "全部場域（{n}）", { n: sorted.length }))}</h3>${sorted.map((f) => rowHTML(f, terms)).join("")}`;
       } else {
         const matched = sortFields(
           all.filter((f) => {
@@ -184,12 +200,12 @@
           list.innerHTML = `
             <div class="fsh-empty">
               <i class="ti ti-map-search"></i>
-              <div class="fsh-empty-text">找不到「${esc(q)}」相關場域</div>
-              <button class="fsh-empty-add" type="button" data-act="add-query"><i class="ti ti-plus"></i>新增「${esc(q)}」為場域</button>
+              <div class="fsh-empty-text">${esc(tr("fs.notFound", "找不到「{q}」相關場域", { q }))}</div>
+              <button class="fsh-empty-add" type="button" data-act="add-query"><i class="ti ti-plus"></i>${esc(tr("fs.addQuery", "新增「{q}」為場域", { q }))}</button>
             </div>`;
           return;
         }
-        html += `<h3 class="fsh-section">搜尋結果（${matched.length}）</h3>${matched.map((f) => rowHTML(f, terms)).join("")}`;
+        html += `<h3 class="fsh-section">${esc(tr("fs.results", "搜尋結果（{n}）", { n: matched.length }))}</h3>${matched.map((f) => rowHTML(f, terms)).join("")}`;
       }
       list.innerHTML = html;
     }
@@ -217,7 +233,7 @@
         list.classList.remove("shake");
         void list.offsetWidth; // 重新觸發動畫
         list.classList.add("shake");
-        toast("請先選擇場域");
+        toast(tr("fs.pickFirst", "請先選擇場域"));
         return;
       }
       requestConfirm(field);
@@ -242,7 +258,8 @@
     /* ── 新增／編輯表單 ── */
     function setError(msg) {
       errorBox.hidden = !msg;
-      errorBox.querySelector("span").textContent = msg || "";
+      S.lastError = msg || "";
+      errorBox.querySelector("span").textContent = msg ? errText(msg) : "";
       input.classList.toggle("is-error", !!msg);
       input.setAttribute("aria-invalid", msg ? "true" : "false");
     }
@@ -257,10 +274,7 @@
       S.mode = mode;
       S.editId = fid;
       S.formFrom = document.activeElement;
-      const edit = mode === "edit";
-      $(".fsh-form-title").textContent = edit ? "編輯場域" : "新增場域";
-      $(".fsh-hint").textContent = edit ? "儲存後，各處都會顯示新的名稱" : "新增後會自動選取這個場域";
-      saveBtn.innerHTML = edit ? '儲存 <i class="ti ti-check"></i>' : '新增並選取 <i class="ti ti-check"></i>';
+      formTexts();
       input.value = name;
       setError("");
       syncForm();
@@ -296,7 +310,7 @@
         const fid = r.field.id;
         backToList();
         list.querySelector(`.fsh-row[data-id="${CSS.escape(fid)}"] .fsh-edit`)?.focus({ preventScroll: true });
-        toast(`已更新為 ${r.field.name}`);
+        toast(tr("fs.renamed", "已更新為 {name}", { name: r.field.name }));
         opts.onRename?.(r.field);
         return;
       }
@@ -314,9 +328,41 @@
     /* ── 開關 ── */
     // 標題、確認按鈕：這一次 open 有帶就用，沒帶就用 create 的設定
     function setHead(title, label, icon) {
-      $(`#${id}-title`).textContent = title || opts.title || "選擇場域";
-      $(".fsh-confirm").innerHTML = `${esc(label || opts.confirmLabel || "確認場域")} <i class="ti ${icon || opts.confirmIcon || "ti-check"}"></i>`;
+      S.head = { title, label, icon };
+      $(`#${id}-title`).textContent = val(title) || val(opts.title) || tr("fs.title", "選擇場域");
+      $(".fsh-confirm").innerHTML = `${esc(val(label) || val(opts.confirmLabel) || tr("fs.confirm", "確認場域"))} <i class="ti ${icon || opts.confirmIcon || "ti-check"}"></i>`;
     }
+    // 新增／編輯表單的標題、說明、按鈕（依目前的 S.mode）
+    function formTexts() {
+      const edit = S.mode === "edit";
+      $(".fsh-form-title").textContent = edit ? tr("fs.editTitle", "編輯場域") : tr("fs.addTitle", "新增場域");
+      $(".fsh-hint").textContent = edit ? tr("fs.editHint", "儲存後，各處都會顯示新的名稱") : tr("fs.addHint", "新增後會自動選取這個場域");
+      saveBtn.innerHTML = `${esc(edit ? tr("fs.save", "儲存") : tr("fs.addSelect", "新增並選取"))} <i class="ti ti-check"></i>`;
+    }
+    // 固定的文字（建立時、切換語系時）
+    function staticTexts() {
+      sheet.querySelectorAll(".fsh-close").forEach((b) => b.setAttribute("aria-label", tr("fs.close", "關閉")));
+      search.placeholder = tr("fs.search", "搜尋場域名稱");
+      search.setAttribute("aria-label", tr("fs.search", "搜尋場域名稱"));
+      clear.setAttribute("aria-label", tr("fs.clear", "清除搜尋"));
+      $(".fsh-add-text").textContent = tr("fs.add", "新增");
+      list.setAttribute("aria-label", tr("fs.listAria", "場域"));
+      $(".fsh-back").setAttribute("aria-label", tr("fs.back", "返回場域列表"));
+      $(".fsh-label").textContent = tr("fs.nameLabel", "場域名稱");
+      input.placeholder = tr("fs.namePh", "例如：松山社區關懷據點");
+    }
+    staticTexts();
+    setHead();
+    // 切換語系：固定文字、標題與確認鈕、副標、表單、列表（保留搜尋字與選取）、錯誤訊息
+    document.addEventListener("app:langchange", () => {
+      if (!I18N_ON()) return;
+      staticTexts();
+      setHead(S.head.title, S.head.label, S.head.icon);
+      $(`#${id}-sub`).textContent = val(S.sub) || "";
+      if (S.mode !== "list") formTexts();
+      if (!errorBox.hidden && S.lastError) errorBox.querySelector("span").textContent = errText(S.lastError);
+      renderList();
+    });
     function open({ sub = "", selectedId = null, title, confirmLabel, confirmIcon, onConfirm, onCancel } = {}) {
       bindViewport();
       setHead(title, confirmLabel, confirmIcon);
@@ -329,7 +375,8 @@
       S.lastFocus = document.activeElement;
       search.value = "";
       clear.hidden = true;
-      $(`#${id}-sub`).textContent = sub;
+      S.sub = sub;
+      $(`#${id}-sub`).textContent = val(sub) || "";
       showView("list", true);
       renderList();
       list.scrollTop = 0;

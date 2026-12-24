@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-app-i18n>
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" href="../img/logo.png" />
     <link rel="apple-touch-icon" href="../img/logo.png" />
-    <title>建豐健康科技 - 受測者管理</title>
+    <title data-i18n="sub.docTitle">建豐健康科技 - 受測者管理</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet" />
@@ -24,9 +24,14 @@
     <script src="../js/field-sheet.js"></script>
     <!-- 共用底部導覽（鑑測｜紀錄｜上傳｜受測者｜設定） -->
     <link rel="stylesheet" href="../css/nav.css" />
-    <!-- 多語系（導覽列文字也用它，要在 nav.js 之前） -->
+    <!-- 多語系（整頁翻譯，<html data-app-i18n>；導覽列文字也用它，要在 nav.js 之前） -->
     <link rel="stylesheet" href="../css/app-i18n.css" />
     <script src="../js/app-i18n.js"></script>
+    <!-- 語系選擇（地球鈕＋滾輪彈窗）：與首頁、設定頁共用 -->
+    <link rel="stylesheet" href="../css/wheel.css" />
+    <link rel="stylesheet" href="../css/lang-picker.css" />
+    <script src="../js/wheel.js"></script>
+    <script src="../js/lang-picker.js"></script>
     <!-- 專家模式「聲明」：這次還沒同意就跳出（js/expert-notice.js，用共用確認視窗） -->
     <link rel="stylesheet" href="../css/confirm-dialog.css" />
     <script src="../js/confirm-dialog.js"></script>
@@ -49,6 +54,10 @@
         --card-deep: #e6dccb; /* 圖示底 */
         --line: #d9cfbe; /* 邊框 */
         --line-soft: #c7bba6; /* 虛線、未選中指示點 */
+        /* 語系選擇（css/lang-picker.css）：與設定頁相同 */
+        --lp-u: max(1px, calc(2 * var(--u)));
+        --lp-dialog-w: min(max(calc(640 * var(--u)), 320px), calc(100vw - 40px));
+        --lp-dialog-r: max(20px, calc(40 * var(--u)));
         --forest: #1f3b33; /* 森林綠：主色 */
         --brass: #b08d57; /* 黃銅：重點色 */
         --brass-text: #8f6e3c; /* 淺底上的黃銅文字 */
@@ -176,6 +185,13 @@
         justify-content: space-between;
         align-items: center;
         gap: calc(24 * var(--u));
+      }
+      /* 右邊：語系地球鈕（css/lang-picker.css 的 .lp-btn--light，和設定頁相同） */
+      .hero-actions {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
       }
       .page-title {
         margin: 0;
@@ -1099,20 +1115,24 @@
       <main class="page">
         <!-- 標題列 -->
         <header class="titlebar rise" style="--d: 0.05">
-          <h1 class="page-title serif">受測者管理</h1>
-          <!-- 新增人員：手機寬度改成只有圖示的圓形按鈕（文字藏起來，aria-label 唸「新增人員」） -->
-          <button class="add-btn" id="addBtn" type="button" aria-label="新增人員">
-            <i class="ti ti-user-plus" aria-hidden="true"></i><span class="add-text">新增人員</span>
-          </button>
+          <h1 class="page-title serif" data-i18n="sub.title">受測者管理</h1>
+          <div class="hero-actions">
+            <!-- 新增人員：手機寬度改成只有圖示的圓形按鈕（文字藏起來，aria-label 唸「新增人員」） -->
+            <button class="add-btn" id="addBtn" type="button" aria-label="新增人員" data-i18n-attr="aria-label:sub.add">
+              <i class="ti ti-user-plus" aria-hidden="true"></i><span class="add-text" data-i18n="sub.add">新增人員</span>
+            </button>
+            <!-- 語系選擇（js/lang-picker.js，僅圖示）：和設定頁相同 -->
+            <div id="hdrLang"></div>
+          </div>
         </header>
 
         <!-- 沒有場域：一張大卡片（有場域時隱藏） -->
         <section class="nofield rise" style="--d: 0.11" id="noField" hidden>
           <span class="nf-icon"><i class="ti ti-map-pin"></i></span>
-          <h2 class="nf-title serif">請先選擇場域</h2>
-          <div class="nf-sub">選擇場域後即可管理該場域的受測者</div>
+          <h2 class="nf-title serif" data-i18n="list.noFieldTitle">請先選擇場域</h2>
+          <div class="nf-sub" data-i18n="sub.nfSub">選擇場域後即可管理該場域的受測者</div>
           <button class="nf-btn" id="nfBtn" type="button">
-            <i class="ti ti-map-pin"></i>選擇場域
+            <i class="ti ti-map-pin"></i><span data-i18n="list.pickField">選擇場域</span>
           </button>
         </section>
 
@@ -1127,11 +1147,11 @@
         >
           <span class="fc-icon"><i class="ti ti-map-pin"></i></span>
           <span class="fc-main">
-            <span class="fc-label">目前場域</span>
+            <span class="fc-label" data-i18n="list.curField">目前場域</span>
             <span class="fc-name" id="fcName"></span>
           </span>
           <span class="fc-switch"
-            ><span>切換</span
+            ><span data-i18n="list.switch">切換</span
             ><i class="ti ti-chevron-right"></i
           ></span>
         </button>
@@ -1150,6 +1170,8 @@
                 id="searchInput"
                 type="search"
                 placeholder="搜尋姓名"
+                  aria-label="搜尋姓名"
+                  data-i18n-attr="placeholder:list.search;aria-label:list.search"
                 autocomplete="off"
                 autocorrect="off"
                 spellcheck="false"
@@ -1160,6 +1182,7 @@
                 id="searchClear"
                 type="button"
                 aria-label="清除搜尋"
+                  data-i18n-attr="aria-label:list.clearSearch"
                 hidden
               >
                 <i class="ti ti-x"></i>
@@ -1197,7 +1220,7 @@
         <span class="grab-bar"></span>
         <header class="sheet-head">
           <div>
-            <h2 class="sheet-title serif" id="sheetTitle">新增人員</h2>
+            <h2 class="sheet-title serif" id="sheetTitle" data-i18n="sub.add">新增人員</h2>
             <div class="sheet-sub" id="sheetSub"></div>
           </div>
           <button
@@ -1205,6 +1228,7 @@
             id="sheetClose"
             type="button"
             aria-label="關閉"
+          data-i18n-attr="aria-label:list.close"
           >
             <i class="ti ti-x"></i>
           </button>
@@ -1215,23 +1239,24 @@
         <!-- 不顯示編號（原本的「編號 A001 · 後台匯入」#fCode 已刪除，含 JS 與 .f-code、.s-tag 樣式） -->
 
         <div class="f-field" id="fName">
-          <label class="f-label" for="inName">姓名</label>
+          <label class="f-label" for="inName" data-i18n="sub.name">姓名</label>
           <div class="f-input-wrap">
             <input
               class="f-input"
               id="inName"
               type="text"
               placeholder="請輸入姓名"
+              data-i18n-attr="placeholder:sub.namePh"
               enterkeyhint="next"
             />
           </div>
           <div class="f-error">
-            <i class="ti ti-alert-circle"></i>請輸入姓名
+            <i class="ti ti-alert-circle"></i><span data-i18n="sub.nameErr">請輸入姓名</span>
           </div>
         </div>
 
         <div class="f-field">
-          <span class="f-label" id="genderLabel">性別</span>
+          <span class="f-label" id="genderLabel" data-i18n="sub.gender">性別</span>
           <!-- 預設「男」 -->
           <div
             class="seg gender"
@@ -1246,6 +1271,7 @@
               role="radio"
               aria-checked="true"
               data-gender="男"
+            data-i18n="list.g.male"
             >
               男
             </button>
@@ -1255,6 +1281,7 @@
               role="radio"
               aria-checked="false"
               data-gender="女"
+            data-i18n="list.g.female"
             >
               女
             </button>
@@ -1262,7 +1289,7 @@
         </div>
 
         <div class="f-field" id="fBirth">
-          <span class="f-label" id="birthLabel">出生年月日</span>
+          <span class="f-label" id="birthLabel" data-i18n="sub.birth">出生年月日</span>
           <button
             class="f-input-wrap birth-btn"
             id="birthBtn"
@@ -1275,12 +1302,12 @@
             <i class="ti ti-chevron-down birth-chev"></i>
           </button>
           <div class="f-error">
-            <i class="ti ti-alert-circle"></i>請選擇出生日期
+            <i class="ti ti-alert-circle"></i><span data-i18n="sub.birthErr">請選擇出生日期</span>
           </div>
         </div>
         <!-- 手機（選填）：規則與一體機讀卡頁相同（js/phone-field.js）；健保卡沒有手機資料，帶入時不動這一欄 -->
         <div class="f-field" id="fPhone">
-          <label class="f-label" for="inPhone">手機<span class="f-opt">選填</span></label>
+          <label class="f-label" for="inPhone"><span data-i18n="sub.phone">手機</span><span class="f-opt" data-i18n="sub.optional">選填</span></label>
           <div class="f-input-wrap">
             <input
               class="f-input"
@@ -1293,14 +1320,14 @@
             />
           </div>
           <div class="f-error">
-            <i class="ti ti-alert-circle"></i>請輸入 09 開頭的 10 碼手機號碼
+            <i class="ti ti-alert-circle"></i><span data-i18n="sub.phoneErr">請輸入 09 開頭的 10 碼手機號碼</span>
           </div>
         </div>
       </form>
 
       <footer class="sheet-foot">
         <button class="primary-btn" id="addSubmit" type="submit" form="addForm">
-          <span id="submitText">確認新增</span> <i class="ti ti-plus" id="submitIcon"></i>
+          <span id="submitText" data-i18n="sub.submit">確認新增</span> <i class="ti ti-plus" id="submitIcon"></i>
         </button>
       </footer>
     </section>
@@ -1316,12 +1343,13 @@
       aria-hidden="true"
     >
       <div class="picker-head">
-        <h2 class="picker-title serif" id="pickerTitle">選擇出生日期</h2>
+        <h2 class="picker-title serif" id="pickerTitle" data-i18n="sub.pickerTitle">選擇出生日期</h2>
         <button
           class="picker-close"
           id="pickerClose"
           type="button"
           aria-label="關閉"
+          data-i18n-attr="aria-label:list.close"
         >
           <i class="ti ti-x"></i>
         </button>
@@ -1329,15 +1357,15 @@
       <div class="picker-preview" id="pickerPreview" aria-live="polite"></div>
       <div class="wheels">
         <div class="wheel-band"></div>
-        <div class="wheel" id="wheelY" aria-label="民國年"></div>
-        <div class="wheel" id="wheelM" aria-label="月"></div>
-        <div class="wheel" id="wheelD" aria-label="日"></div>
+        <div class="wheel" id="wheelY" aria-label="民國年" data-i18n-attr="aria-label:list.wheelY"></div>
+        <div class="wheel" id="wheelM" aria-label="月" data-i18n-attr="aria-label:list.wheelM"></div>
+        <div class="wheel" id="wheelD" aria-label="日" data-i18n-attr="aria-label:list.wheelD"></div>
       </div>
       <div class="dlg-actions picker-actions">
-        <button class="dlg-btn secondary" id="pickerCancel" type="button">
+        <button class="dlg-btn secondary" id="pickerCancel" type="button" data-i18n="list.cancel">
           取消
         </button>
-        <button class="dlg-btn primary" id="pickerOk" type="button">
+        <button class="dlg-btn primary" id="pickerOk" type="button" data-i18n="list.ok">
           確定
         </button>
       </div>
@@ -1632,11 +1660,11 @@
         $("#fcName").textContent = field.name;
         $("#fieldCard").setAttribute(
           "aria-label",
-          `目前場域 ${field.name}，切換場域`,
+          t("list.fieldAria", { name: field.name }),
         );
         // 手機：場域膠囊
         $("#fpName").textContent = field.name;
-        $("#fieldPill").setAttribute("aria-label", `目前場域 ${field.name}，切換場域`);
+        $("#fieldPill").setAttribute("aria-label", t("list.fieldAria", { name: field.name }));
       }
 
       // 從「沒有場域」變成「有場域」：大卡片淡出縮小後移除，場域卡、搜尋列、名單依序浮現
@@ -1666,11 +1694,29 @@
         }, 300);
       }
 
+      /* =========================================================
+       * 多語系（js/app-i18n.js：t()、AppI18n.lang；共用文字 list.*）
+       * 受測者姓名、場域名稱不翻譯；性別資料仍存「男」「女」，只有顯示時翻譯
+       * 日期：繁中「民國 115 年 3 月 4 日」、日文「2026年3月4日」、英文「Mar 4, 2026」
+       * ========================================================= */
+      const genderLabel = (g) => (g === "男" ? t("list.g.male") : g === "女" ? t("list.g.female") : g);
+      const metaText = (s) => `${esc(t("list.age", { n: subjectAge(s) }))} · ${esc(genderLabel(s.gender))}`;
+      const monName = (m) => new Date(2000, m - 1, 1).toLocaleString("en-US", { month: "short" });
+      // y 為西元年
+      const dateText = (y, m, d) => t("list.date", { roc: y - 1911, y, m, d, mon: monName(m) });
+      const dateMD = (m, d) => t("list.dateMD", { m, d, mon: monName(m) });
+      // 日期滾輪的選項文字：年的 v 是民國年
+      function unitText(key, v) {
+        if (key === "y") return t("list.unitY", { roc: v, y: v + 1911 });
+        if (key === "m") return t("list.unitM", { m: v, mon: monName(v) });
+        return t("list.unitD", { d: v });
+      }
+
       // 每列只顯示資料、不能點（編輯功能已移除：原本整列是按鈕，右邊有「編輯」膠囊、手機是鉛筆圖示）
       function rowHTML(s, terms) {
         // 「78 歲 · 男」：不顯示編號（s.code 保留在資料裡；之後要顯示時改回
         //   `${s.code ? `${highlight(s.code, terms)} · ` : ""}${subjectAge(s)} 歲 · ${esc(s.gender)}`，搜尋也要加回比對編號，見 renderList）
-        const meta = `${subjectAge(s)} 歲 · ${esc(s.gender)}`;
+        const meta = metaText(s);
         // 「現場新增」標籤已移除（資料的 source: "onsite" 保留）。之後要顯示時，.s-meta 內、.s-meta-text 後面加回
         //   ${s.source === "onsite" ? '<span class="s-tag">現場新增</span>' : ""}
         // 樣式 .s-tag 也要加回（見樣式區的註解），手機版尺寸見 css/list-phone.css
@@ -1704,14 +1750,14 @@
             return terms.every((t) => text.includes(t));
           });
           $("#count").textContent = terms.length
-            ? `找到 ${matched.length} 位`
-            : `共 ${all.length} 位`;
+            ? t("sub.found", { n: matched.length })
+            : t("sub.total", { n: all.length });
 
           if (!all.length) {
             list.innerHTML = emptyHTML(
               "ti-users",
-              "目前沒有受測人員",
-              "點右上角「新增人員」加入名單",
+              esc(t("sub.emptyTitle")),
+              esc(t("sub.emptySub")),
             );
           } else if (matched.length) {
             list.innerHTML = `<div class="list-card">${matched.map((s) => rowHTML(s, terms)).join("")}</div>`;
@@ -1734,8 +1780,8 @@
           } else {
             list.innerHTML = emptyHTML(
               "ti-user-search",
-              "找不到符合的人員",
-              "試試其他姓名",
+              esc(t("sub.noMatch")),
+              esc(t("sub.noMatchSub")),
             );
           }
         }
@@ -1773,8 +1819,8 @@
         mask: $("#fieldMask"),
         app: $("#app"),
         bodyClasses: ["sheet-open", "field-open"],
-        title: "切換場域",
-        confirmLabel: "確認場域",
+        title: () => t("list.switchTitle"),
+        confirmLabel: () => t("list.confirmField"),
         confirmIcon: "ti-check",
         toast: showToast,
         onConfirm(next) {
@@ -1794,7 +1840,7 @@
             renderFieldCard();
             renderList();
           }
-          showToast(`已切換至 ${field.name}`);
+          showToast(t("list.switched", { name: field.name }));
         },
         onRename(f) {
           if (field && f.id === field.id) {
@@ -1804,7 +1850,7 @@
         },
       });
       function openFieldSheet() {
-        fieldSheet.open({ sub: "選擇要管理的場域", selectedId: field ? field.id : null }); // 目前場域自動選取
+        fieldSheet.open({ sub: () => t("sub.fieldSub"), selectedId: field ? field.id : null }); // 目前場域自動選取
       }
       function closeFieldSheet() {
         fieldSheet.close();
@@ -1895,9 +1941,9 @@
         cardFill.reset();
         cardFill.show(true);
 
-        $("#sheetTitle").textContent = "新增人員";
-        $("#sheetSub").textContent = `加入 ${field.name} 的受測名單`;
-        $("#submitText").textContent = "確認新增";
+        $("#sheetTitle").textContent = t("sub.add");
+        $("#sheetSub").textContent = t("sub.sheetSub", { field: field.name });
+        $("#submitText").textContent = t("sub.submit");
         $("#submitIcon").className = "ti ti-plus";
 
         setGenderInstant(DEFAULT_GENDER);
@@ -1935,10 +1981,10 @@
         if (!isDirty()) return closeSheet();
         const discard = await confirmDialog({
           icon: "ti-alert-circle",
-          title: "要放棄新增嗎？",
-          desc: "已輸入的資料不會保存",
-          cancel: "繼續填寫",
-          ok: "放棄",
+          title: t("sub.discardTitle"),
+          desc: t("sub.discardDesc"),
+          cancel: t("sub.keep"),
+          ok: t("sub.discard"),
         });
         if (discard) closeSheet();
       }
@@ -1947,7 +1993,7 @@
       function onAddClick() {
         if (!field) {
           openFieldSheet();
-          showToast("請先選擇場域");
+          showToast(t("list.noFieldTitle"));
           return;
         }
         openSheet();
@@ -1998,7 +2044,7 @@
         clearSearch(); // 清除搜尋，新人員排在最上面
         renderList();
         revealRow(subject.id);
-        showToast(`已新增 ${name}`);
+        showToast(t("sub.added", { name }));
       }
 
       function pickGender(btn) {
@@ -2117,7 +2163,6 @@
       };
       const picker = $("#picker");
       const wheels = { y: $("#wheelY"), m: $("#wheelM"), d: $("#wheelD") };
-      const UNITS = { y: "年", m: "月", d: "日" };
       const P = { open: false, y: 40, m: 1, d: 1 };
 
       const pad2 = (n) => String(n).padStart(2, "0");
@@ -2144,7 +2189,7 @@
         return { y: Y - 1911, m: M, d: D };
       }
       const birthHTML = (r) =>
-        `民國 ${r.y} 年 ${r.m} 月 ${r.d} 日 <em>· ${ageFrom(toIso(r))} 歲</em>`;
+        `${esc(dateText(r.y + 1911, r.m, r.d))} <em>· ${esc(t("list.age", { n: ageFrom(toIso(r)) }))}</em>`;
 
       // 新增人員面板上的欄位
       function renderBirthField() {
@@ -2152,16 +2197,22 @@
         btn.classList.toggle("has-value", Boolean(A.birth));
         $("#birthText").innerHTML = A.birth
           ? birthHTML(isoToRoc(A.birth))
-          : "請選擇出生日期";
+          : esc(t("sub.birthPh"));
       }
 
       function fillWheel(key, count, maxAllowed) {
         let html = '<div class="wheel-pad"></div>';
         for (let v = 1; v <= count; v++) {
-          html += `<div class="wheel-item${v > maxAllowed ? " is-disabled" : ""}" data-v="${v}">${v} ${UNITS[key]}</div>`;
+          html += `<div class="wheel-item${v > maxAllowed ? " is-disabled" : ""}" data-v="${v}">${unitText(key, v)}</div>`;
         }
         wheels[key].innerHTML = html + '<div class="wheel-pad"></div>';
         wheels[key].dataset.count = count;
+      }
+      // 切換語系：滾輪選項的文字（保留捲動位置）
+      function relabelWheels() {
+        Object.keys(wheels).forEach((key) =>
+          wheels[key].querySelectorAll(".wheel-item").forEach((el) => (el.textContent = unitText(key, Number(el.dataset.v)))),
+        );
       }
       function centerValue(key) {
         const w = wheels[key];
@@ -2310,6 +2361,7 @@
        * 啟動
        * ========================================================= */
       function init() {
+        $("#hdrLang").outerHTML = LangPicker.buttonHTML("light", { iconOnly: true });
         renderNav();
         renderView();
         renderList({ animate: false });
@@ -2342,6 +2394,21 @@
           else fieldSheet.escape();
         });
       }
+      /* ===== 切換語系（js/app-i18n.js 的 "app:langchange"）：data-i18n 由 AppI18n.apply 更新；動態產生的文字在這裡重畫 ===== */
+      document.addEventListener("app:langchange", () => {
+        if (field) {
+          renderFieldCard();
+          renderList({ animate: false });
+        }
+        if (A.open) {
+          $("#sheetSub").textContent = t("sub.sheetSub", { field: field.name });
+          renderBirthField();
+        }
+        if (P.open) {
+          relabelWheels();
+          updatePreview();
+        }
+      });
       init();
     </script>
   </body>
