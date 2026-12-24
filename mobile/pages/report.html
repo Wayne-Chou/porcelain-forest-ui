@@ -1922,7 +1922,7 @@
       }
       const testById = new Map(CONFIG.tests.map((t) => [t.id, t]));
 
-      // 這個場域的紀錄：CONFIG.records（假資料，套用到每個場域）＋ sessionStorage 的 kfm.records.<場域 id>（測驗頁新完成的；行動版還沒有測驗頁，目前不會有）
+      // 這個場域的紀錄：CONFIG.records（假資料，套用到每個場域）＋ sessionStorage 的 kfm.records.<場域 id>（行動版測驗頁 assess.html 送出結果時新增）
       function recordsOf(fieldId) {
         let saved = [];
         try {
@@ -1996,11 +1996,8 @@
         return `${Number(y) - 1911}/${m}/${d}`;
       }
 
-      // 鑑測結果頁：SPPB → result.html；行走測驗 → result-gait.html
-      // TODO：行動版還沒有結果頁、詳細頁（mobile/pages/result.html、result-gait.html）；做好後紀錄列的 href 改回 resultUrl(r)，並拿掉 list 點擊處理裡的 showWip()
-      const resultUrl = (r) => `${r.test === "gait" ? "result-gait.html" : "result.html"}?record=${encodeURIComponent(r.id)}`;
-      // 行動版還沒有的頁面：顯示「行動版此頁面製作中」（與首頁相同）
-      const showWip = () => showToast(AppI18n.t("mobile.wip"));
+      // 鑑測結果頁：SPPB → result.html；行走測驗 → result-gait.html（帶 from=report：結果頁左上角「‹ 鑑測紀錄」回到這頁）
+      const resultUrl = (r) => `${r.test === "gait" ? "result-gait.html" : "result.html"}?record=${encodeURIComponent(r.id)}&from=report`;
       // 手機列上的測驗名稱（「行走測驗」縮寫成「行走」）
       const SHORT = { sppb: "SPPB", gait: "行走" };
 
@@ -2012,7 +2009,7 @@
         // 「78 歲 · 女」：不顯示編號（s.code 保留；之後要顯示時改回 `${s.code ? `${highlight(s.code, terms)} · ` : ""}` 開頭）
         const meta = `${subjectAge(s)} 歲 · ${esc(s.gender)}`;
         return `
-      <a class="srow rec-row" data-id="${esc(r.id)}" href="#" aria-label="查看 ${esc(s.name)} ${esc(t.name)} 鑑測結果">
+      <a class="srow rec-row" data-id="${esc(r.id)}" href="${esc(resultUrl(r))}" aria-label="查看 ${esc(s.name)} ${esc(t.name)} 鑑測結果">
         <span class="avatar serif">${esc(s.name.slice(0, 1))}</span>
         <span class="s-main">
           <span class="s-name">${highlight(s.name, terms)}</span>
@@ -2624,11 +2621,6 @@
         // 紀錄列是連結（點整列，鍵盤 Enter 也可以）；空狀態的「清除篩選」
         list.addEventListener("click", (e) => {
           if (e.target.closest('[data-act="clear-filters"]')) return clearFilters();
-          // TODO：行動版有結果頁後，拿掉這段（紀錄列的 href 改回 resultUrl(r)，直接前往）
-          if (e.target.closest(".rec-row")) {
-            e.preventDefault();
-            showWip();
-          }
         });
 
         // 手機：日曆鈕打開日期篩選面板

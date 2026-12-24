@@ -1,0 +1,2270 @@
+/* =========================================================
+ * 行動版：由一體機版 css/detail.css 複製，介面配色換成 ../css/theme.css 的變數（頁面要先載入 theme.css）
+ * =========================================================
+ * 瓷白森林 Porcelain Forest — 詳細報告共用樣式（detail-gait.html、detail-sppb.html）
+ * 兩頁同一套區塊設計：頂帶＋結果（行走頁＝結果卡、SPPB＝拱門＋奶油色基座）
+ *   → 行走頁：身體晃動（行動力狀態）→ 步行速度 → 步行速度趨勢；SPPB：三項測驗儀表格 → 趨勢（行動力狀態暫時註解）
+ *   → 衛教資訊（深綠卡）→ 最新消息（森林封面）→ 推薦影片 → 頁尾說明 → 儲存報告按鈕（頁面最下方的一般區塊，不浮動）
+ * 以手機 390px 寬為基準，最小 360px；≥ 768px 內容寬 760px、≥ 1024px 內容寬 960px
+ * 存圖使用 html2canvas：
+ *   - 頁面內容不使用 backdrop-filter、filter、3D transform
+ *   - inline-flex 膠囊的文字直接放在膠囊裡，不包 <span>（html2canvas 會漏畫）
+ *   - 存圖時 body 加 .is-capturing：進場元素直接顯示、儲存膠囊與預覽框不顯示
+ * ========================================================= */
+:root {
+  /* 介面配色：../css/theme.css（行動版玻璃透光）；一體機版的 --forest、--brass、--card… 已換成 --primary、--accent、--surface…
+   * 下面只留詳細頁自己的變數；功能用的顏色（狀態膠囊、身體晃動、趨勢圖的線與目標線）和一體機完全相同 */
+  --faint: #8592a3; /* 未選中的標籤、單位 */
+  --track: #e3e9f1; /* 區間條、迷你儀表的未亮段 */
+
+  /* 趨勢圖（和一體機相同）：單線與平衡「直線」＝森林綠、「半並排」與目標虛線＝黃銅、「並排」＝淺綠 */
+  --trend-straight: #1f3b33;
+  --trend-semi: var(--accent);
+  --trend-goal: var(--accent);
+  --trend-goal-text: var(--accent);
+  --trend-side: #8fae95;
+  --trend-side-text: #5f8a68; /* 「並排」的文字色（線色太淺，圖上數字改用這個） */
+
+  /* 狀態膠囊：良好／需留意／危險（和一體機相同） */
+  --good-bg: #e6f0ea;
+  --good-text: #1f5a3f;
+  --warn-bg: #fbf0dc;
+  --warn-text: #8a5a12;
+  --danger-bg: #fbe7e4;
+  --danger-text: #a33a2c;
+
+  /* 身體晃動色條（和一體機相同） */
+  --sway-low: #2f7a52;
+  --sway-medium: #c07a1a;
+  --sway-high: #b5473a;
+  --sway-off: #ddd2bf;
+
+  --card-shadow:
+    0 0 0 1.5px rgba(47, 111, 143, 0.3), 0 12px 26px rgba(31, 58, 92, 0.08);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --font-sans: "Noto Sans TC", "PingFang TC", -apple-system, sans-serif;
+  --font-serif: "Noto Serif TC", "Songti TC", serif;
+
+  /* 字級 */
+  --fs-lead: clamp(17px, 16px + 0.3vw, 19px);
+  --fs-body: clamp(16px, 15.4px + 0.3vw, 18px);
+  --fs-big: clamp(34px, 31px + 0.8vw, 40px);
+
+  /* 頁面內容左右內距：手機 20px、≥ 768px 32px、≥ 1024px 48px（過期／無權限頁同樣使用） */
+  --page-x: 20px;
+  --content-max: 1280px;
+
+  /* 語系選擇（css/lang-picker.css）：和一體機詳細頁相同的尺寸（覆寫 theme.css 的 iPad 尺寸） */
+  --lp-u: 1px;
+  --lp-dialog-w: min(360px, calc(100vw - 40px));
+  --lp-dialog-r: 24px;
+}
+@media (min-width: 768px) {
+  :root {
+    --page-x: 32px;
+    --content-max: 760px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --page-x: 48px;
+    --content-max: 960px;
+  }
+}
+/* 日文：JP 字型優先（切到日文時才由 js/detail-i18n.js 載入） */
+html:lang(ja) {
+  --font-sans: "Noto Sans JP", "Noto Sans TC", "Hiragino Sans", sans-serif;
+  --font-serif: "Noto Serif JP", "Noto Serif TC", "Hiragino Mincho ProN", serif;
+}
+/* 日文、英文畫面裡退回繁中的後台內容（照護服務、最新消息、影片標題；js/pick-lang.js setLangText／langAttr 標 lang="zh-Hant"）：維持繁中字型
+ * 只換字型變數，襯線／無襯線照各元素原本的設定；自己沒有設定 font-family 的元素用 inherit 不會吃到變數，所以另外列出 */
+body [lang="zh-Hant"] {
+  --font-sans: "Noto Sans TC", "PingFang TC", -apple-system, sans-serif;
+  --font-serif: "Noto Serif TC", "Songti TC", serif;
+}
+.care-name[lang="zh-Hant"],
+.care-points li[lang="zh-Hant"],
+.news-box[lang="zh-Hant"] {
+  font-family: var(--font-sans);
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  min-height: 100vh;
+  background: var(--page-bg);
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+.serif {
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
+
+/* 內容寬度 = --content-max，左右 --page-x；頂帶與行動建議色帶是滿版，內容用 .wrap 置中 */
+.wrap {
+  width: 100%;
+  max-width: calc(var(--content-max) + var(--page-x) * 2);
+  margin: 0 auto;
+  padding-left: var(--page-x);
+  padding-right: var(--page-x);
+}
+
+/* ===== API 錯誤提示 ===== */
+.api-error-banner {
+  display: none;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+  background: var(--danger-bg);
+  border-radius: 14px;
+  padding: 14px 18px;
+  color: var(--danger);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.6;
+}
+.api-error-banner.show {
+  display: flex;
+}
+.api-error-banner i {
+  font-size: 22px;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+/* =========================================================
+ * ① 頂帶（滿版）
+ * ========================================================= */
+.band {
+  position: relative;
+  overflow: hidden;
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: calc(14px + env(safe-area-inset-top)) 0 110px; /* 底部 110px 讓結果卡往上疊 */
+}
+/* 右上角黃銅細線圓圈（部分超出畫面） */
+.band::before {
+  content: "";
+  position: absolute;
+  top: -86px;
+  right: -70px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(215, 231, 252, 0.3);
+  pointer-events: none;
+}
+.band .wrap {
+  position: relative;
+  z-index: 1;
+}
+.band-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+/* 頂帶左上：回首頁按鈕＋小標 */
+.band-lead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.band-home {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(215, 231, 252, 0.5);
+  background: transparent;
+  color: var(--on-primary);
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s var(--ease-out);
+}
+.band-home i {
+  font-size: 22px;
+  line-height: 1;
+}
+.band-home:active {
+  transform: scale(0.95);
+}
+.band-home:focus-visible {
+  outline: 2px solid var(--glow-1);
+  outline-offset: 2px;
+}
+/* 存圖時不佔位置（data-html2canvas-ignore 只是不畫） */
+.is-capturing .band-home {
+  display: none !important;
+}
+.band-eyebrow {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  line-height: 1.4;
+  color: var(--glow-1);
+}
+.band-name {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 32px;
+  line-height: 1.25;
+  color: var(--on-primary);
+  overflow-wrap: anywhere;
+}
+.band-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 8px;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+.band-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.band-meta-item i {
+  font-size: 18px;
+  color: var(--glow-1);
+}
+
+/* =========================================================
+ * 結果卡（往上疊入頂帶 92px）
+ * ========================================================= */
+.result-wrap {
+  position: relative;
+  z-index: 2;
+  margin-top: -92px;
+}
+.result-card {
+  padding: 20px 20px 18px;
+  border-radius: 30px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 2px rgba(47, 111, 143, 0.35),
+    0 28px 56px rgba(31, 58, 92, 0.18);
+  text-align: center;
+}
+@media (min-width: 768px) {
+  .result-card {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 24px 32px 22px;
+  }
+}
+.result-label {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+/* 半圓儀表：幾何與 result.html 相同（viewBox 760 × 360，圓心 380,340） */
+.gauge-box {
+  width: 100%;
+  max-width: 360px;
+  margin: 8px auto 0;
+}
+.gauge {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* 儀表中央的數值：在指針圓心正下方 */
+.gauge-value {
+  margin-top: -2px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.1;
+}
+.gauge-value.is-level {
+  margin-top: 4px;
+  font-size: 36px;
+  color: var(--risk-text, var(--ink));
+}
+.gauge-value.is-level span {
+  white-space: nowrap;
+}
+.desc {
+  margin-top: 12px;
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* 狀態膠囊：良好／需留意／危險（文字直接放在膠囊裡） */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 3px 14px;
+  border-radius: 999px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.pill i {
+  font-size: 18px;
+}
+.pill.good {
+  background: var(--good-bg);
+  color: var(--good-text);
+}
+.pill.warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+.pill.danger {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+/* 圖片框：圖片不存在時顯示同尺寸的淺色佔位框 */
+.img-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.img-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.img-frame.is-missing {
+  aspect-ratio: var(--ratio, 1);
+  background: var(--surface-dim);
+  border: 1.5px dashed var(--line);
+  display: grid;
+  place-items: center;
+}
+.img-frame.is-missing img {
+  display: none;
+}
+.img-frame .ph-icon {
+  display: none;
+  font-size: 40px;
+  color: var(--line-strong);
+}
+.img-frame.is-missing .ph-icon {
+  display: block;
+}
+
+/* ===== 頁尾說明 ===== */
+.foot-note {
+  padding-top: 18px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* ===== 儲存報告：整份報告最下方（頁尾、預覽切換區之後）的一般區塊，置中；捲到最底才看得到，不浮動（存圖時不顯示） ===== */
+.save-dock {
+  display: flex;
+  justify-content: center;
+  padding: 24px var(--page-x) calc(24px + env(safe-area-inset-bottom));
+}
+.save-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 13px 24px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--on-primary);
+  /* 不再浮在內容上：陰影減輕 */
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 6px 14px rgba(28, 43, 61, 0.16);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: transform 0.15s;
+}
+.save-pill:active {
+  transform: scale(0.97);
+}
+.save-pill i {
+  font-size: 22px;
+}
+.save-pill small {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--glow-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.save-pill.is-expired small {
+  color: #f3b6c4;
+}
+
+/* =========================================================
+ * 進場動畫（IntersectionObserver 加 .is-in）
+ * ========================================================= */
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.8s var(--ease-out),
+    transform 0.8s var(--ease-out);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+/* 存圖：所有進場元素直接顯示，導覽列、儲存膠囊、預覽框不顯示 */
+.is-capturing .reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+.is-capturing .save-dock,
+.is-capturing .pv-box,
+.is-capturing .pv-pages {
+  display: none !important;
+}
+.is-capturing .lp-btn {
+  visibility: hidden;
+}
+
+/* =========================================================
+ * 儲存視窗：手機從底部滑出，≥ 1024px 置中
+ * ========================================================= */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(28, 43, 61, 0.55);
+  backdrop-filter: blur(4px); /* 遮罩可以模糊，存圖前會先關閉 */
+  -webkit-backdrop-filter: blur(4px);
+  animation: overlayIn 0.25s ease;
+}
+.modal-overlay.show {
+  display: flex;
+}
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+}
+.modal-sheet {
+  width: 100%;
+  max-width: 680px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 12px 22px calc(32px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--surface);
+  animation: sheetUp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+}
+.modal-handle {
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 20px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.modal-icon-wrap {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 14px;
+  border-radius: 22px;
+  background: var(--primary-tint);
+  display: grid;
+  place-items: center;
+}
+.modal-icon-wrap i {
+  font-size: 40px;
+  color: var(--primary);
+}
+.modal-title {
+  margin-bottom: 8px;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(21px, 19.5px + 0.4vw, 24px);
+  color: var(--ink);
+}
+.modal-desc {
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: var(--fs-lead);
+  line-height: 1.7;
+  color: var(--ink);
+}
+.modal-hint {
+  margin-bottom: 20px;
+  text-align: center;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--muted);
+}
+.modal-expire {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 22px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-dim);
+  border: 1px solid var(--line);
+  text-align: center;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.modal-expire i {
+  font-size: 20px;
+}
+.modal-expire.expired {
+  background: var(--danger-bg);
+  border-color: var(--danger-soft);
+  color: var(--danger);
+}
+.modal-btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.modal-btn {
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: clamp(18px, 17.4px + 0.2vw, 19px);
+  font-weight: 700;
+  transition: transform 0.15s;
+}
+.modal-btn:active {
+  transform: scale(0.98);
+}
+.modal-btn i {
+  font-size: 24px;
+}
+.modal-btn-save {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 6px 16px rgba(31, 58, 92, 0.25);
+}
+.modal-btn-cancel {
+  background: var(--bg);
+  color: var(--ink);
+}
+@media (min-width: 1024px) {
+  .modal-overlay {
+    align-items: center;
+    padding: 24px;
+  }
+  .modal-sheet {
+    max-width: 500px;
+    border-radius: 24px;
+    padding-bottom: 28px;
+    animation-name: sheetIn;
+  }
+  .modal-handle {
+    display: none;
+  }
+  .modal-icon-wrap {
+    margin-top: 14px;
+  }
+  @keyframes sheetIn {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
+}
+
+/* =========================================================
+ * 過期頁、無權限頁
+ * ========================================================= */
+.expired-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px var(--page-x);
+}
+.expired-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 14px 14px 32px;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1.5px rgba(47, 111, 143, 0.35),
+    0 10px 24px rgba(31, 58, 92, 0.1);
+  text-align: center;
+}
+.expired-top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+.expired-icon {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 16px;
+  border-radius: 22px;
+  background: var(--primary-tint);
+  color: var(--danger);
+  display: grid;
+  place-items: center;
+  font-size: 40px;
+}
+/* 標題下方沒有說明（預覽時另有「返回預覽」）：不留下邊距，底部留白由卡片 padding 決定 */
+.expired-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+/* ===== 右下角 build version（開發用小字，不列入字級規範） ===== */
+.build-version {
+  position: fixed;
+  right: 4px;
+  bottom: 2px;
+  z-index: 1;
+  font-size: 10px;
+  color: var(--faint);
+  pointer-events: none;
+}
+
+/* =========================================================
+ * 預覽切換（?preview=1，開發用；放在各區塊內，存圖時不顯示，不套 16px 下限）
+ * ========================================================= */
+.pv-box {
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--accent);
+  background: var(--primary-tint);
+  text-align: left;
+}
+.pv-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--accent);
+}
+.pv-title:only-child {
+  margin-bottom: 0;
+}
+.pv-title i {
+  font-size: 15px;
+}
+/* 按鈕等寬；放不下時換行（每列仍等寬） */
+.pv-btns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  gap: 6px;
+}
+.pv-btns button {
+  min-width: 0;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.pv-btns button.is-on {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+/* 頁尾下方：過期頁／無權限頁 */
+.pv-pages {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 18px;
+}
+.pv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--accent);
+  background: var(--primary-tint);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.pv-back {
+  margin-top: 20px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--accent);
+  background: var(--primary-tint);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* =========================================================
+ * 區塊版面（兩頁共用）
+ * 行走頁：① 頂帶＋結果卡 → ② 步行速度 → ③ 步行速度趨勢 → ④ 行動力狀態 → ⑤ 衛教資訊 → ⑥ 最新消息 → ⑦ 推薦影片
+ * SPPB 頁：① 頂帶＋拱門 → ② 三項測驗（儀表格）→ ⑤ 三項測驗趨勢 → ⑦ 衛教資訊 → ⑧ 消息 → ⑨ 影片（⑥ 行動力狀態區塊暫時註解）
+ * 標題收在各區塊內
+ * 區塊之間 22px；預覽框放在區塊卡片上方
+ * ========================================================= */
+.blk {
+  margin-top: 22px;
+}
+.blk-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1.5px rgba(47, 111, 143, 0.3),
+    0 14px 30px rgba(31, 58, 92, 0.09);
+}
+/* 區塊標題：小副標＋大標 */
+.blk-eyebrow {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  line-height: 1.4;
+  color: var(--accent);
+}
+.blk-title {
+  margin-top: 2px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 23px;
+  line-height: 1.3;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* ① 結果卡：行走頁在風險說明那行結束，下方內距一律 18px */
+.page-gait .result-card {
+  padding-bottom: 18px;
+}
+
+/* ===== 行走頁步行速度區塊：上段深綠大數字、下段區間條與說明（區間條、標籤樣式 SPPB 儀表格也共用） ===== */
+.spd-top {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 20px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+/* 右上角黃銅細線圓圈（部分超出卡片） */
+.spd-top::before {
+  content: "";
+  position: absolute;
+  top: -72px;
+  right: -56px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(215, 231, 252, 0.3);
+  pointer-events: none;
+}
+.spd-head {
+  position: relative;
+  min-width: 0;
+}
+.spd-head .blk-eyebrow {
+  color: var(--glow-1);
+}
+.spd-head .blk-title {
+  color: var(--on-primary);
+}
+.spd-big {
+  position: relative;
+  margin-top: 10px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 76px;
+  line-height: 1;
+  color: var(--on-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.spd-big small {
+  margin-left: 4px;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
+}
+.spd-bottom {
+  padding: 20px;
+}
+@media (min-width: 768px) {
+  .spd-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding: 28px;
+  }
+  .spd-big {
+    flex-shrink: 0;
+    margin-top: 0;
+    font-size: 96px;
+  }
+  .spd-bottom {
+    padding: 22px 28px 26px;
+  }
+}
+/* 區間條：四段等寬；所在區段進場時由左往右填色 */
+.spd-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  height: 8px;
+}
+.spd-seg {
+  overflow: hidden;
+  background: var(--track);
+}
+.spd-seg:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.spd-seg:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.spd-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.6s var(--ease-out) 0.2s;
+}
+.is-in .spd-seg.is-on .spd-fill {
+  width: 100%;
+}
+.is-settled .spd-fill {
+  transition: none;
+}
+.spd-lbls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--faint);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.spd-lbls.is-wrap {
+  white-space: normal;
+  line-height: 1.25;
+}
+.spd-lbls .is-on {
+  color: var(--ink);
+}
+.spd-pill-row {
+  margin-top: 14px;
+}
+.spd-bottom .desc {
+  margin-top: 10px;
+}
+
+/* ===== SPPB ② 三項測驗（儀表格）：深綠底座＋平衡／起坐／步行三塊白色儀表格 ===== */
+.tst {
+  position: relative;
+  padding: 20px 16px 16px;
+  border-radius: 28px;
+  background: var(--primary);
+  border: 2px solid var(--accent); /* 外框用 border（擴散陰影畫的外框存圖時畫不出來） */
+  box-shadow: 0 18px 36px rgba(28, 43, 61, 0.22);
+}
+.tst-head {
+  padding: 0 4px 14px;
+}
+.tst-head .blk-eyebrow {
+  color: var(--glow-1);
+}
+.tst-head .blk-title {
+  color: var(--on-primary);
+}
+.tcell {
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--surface);
+}
+.tcell + .tcell {
+  margin-top: 12px;
+}
+.tcell > .pv-box {
+  margin-bottom: 12px;
+}
+/* 上半部：左欄小儀表、右欄大數值（＋區間條）＋膠囊；最後一列 1fr 吸收小儀表多出來的高度，右欄內容靠上
+ * 手機：區間條放在上半部下方滿寬（右欄太窄，起坐標籤放不下）；≥ 768px 放在右欄大數值下面 */
+.tcell-top {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    "mg val"
+    "mg pill"
+    "mg .";
+  column-gap: 14px;
+}
+.tcell-top.has-range {
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas:
+    "mg val"
+    "mg pill"
+    "mg ."
+    "rng rng";
+}
+.mg {
+  grid-area: mg;
+  text-align: center;
+}
+.tval {
+  grid-area: val;
+}
+.tcell-pill {
+  grid-area: pill;
+  margin-top: 10px;
+}
+/* 平衡格：和起坐、步行同一套格線（沒有區間條）；右欄大數值的位置換成三列站姿 .brows，膠囊接在下面 */
+.tcell-top > .brows {
+  grid-area: val;
+}
+.tcell-range {
+  grid-area: rng;
+  margin-top: 14px;
+}
+/* 小儀表：4 段弧（顏色在 SVG 屬性上，畫面上由 CSS 依序點亮） */
+.mg-arc {
+  display: block;
+  width: 96px;
+  height: auto;
+  margin: 0 auto;
+}
+.mg-seg {
+  stroke: var(--track);
+  transition: stroke 0.25s;
+}
+.is-in .mg-seg.on {
+  stroke: var(--st-arc);
+  transition-delay: calc(var(--i, 0) * 120ms + 200ms);
+}
+.is-settled .mg-seg.on {
+  transition-delay: 0s;
+}
+.mg-score {
+  margin-top: 2px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--st-text, var(--ink));
+  font-variant-numeric: tabular-nums;
+}
+.mg-score small {
+  margin-left: 1px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--faint);
+}
+.mg-name {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--muted);
+}
+/* 大數值＋單位（單位放不下時換到下一行，只佔單位本身的行高） */
+.tval {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+  row-gap: 2px;
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 28px;
+  line-height: 1.1;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.tval .num {
+  white-space: nowrap;
+}
+.tval small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* 「無法完成」 */
+.tval.is-text {
+  font-size: 22px;
+  line-height: 1.25;
+}
+@media (min-width: 768px) {
+  .tst {
+    padding: 26px 24px 22px;
+  }
+  .tcell {
+    padding: 18px 20px;
+  }
+  .tcell-top {
+    grid-template-columns: 120px minmax(0, 1fr);
+    column-gap: 20px;
+  }
+  .tcell-top.has-range {
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "mg val"
+      "mg rng"
+      "mg pill"
+      "mg .";
+  }
+  .tcell-range {
+    margin-top: 12px;
+  }
+  .mg-arc {
+    width: 120px;
+  }
+  .mg-score {
+    font-size: 26px;
+  }
+  .mg-name {
+    font-size: 15px;
+  }
+  .tval {
+    font-size: 34px;
+  }
+  .tval.is-text {
+    font-size: 26px;
+  }
+}
+
+/* 平衡：三種站姿（短名＋進度條＋秒數＋打勾），放在平衡格的右欄；每列同一行不換行，高約 34
+ * 三列共用欄寬（subgrid）：名稱、秒數欄依最寬的一列，進度條吃剩下的寬（最少 20）；右欄太窄時先縮進度條 */
+.brows {
+  display: grid;
+  grid-template-columns: auto minmax(20px, 1fr) auto;
+  column-gap: 8px;
+  min-width: 0;
+}
+.brow {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 34px;
+  white-space: nowrap;
+}
+.brow + .brow {
+  border-top: 1px solid var(--line);
+}
+.brow-k {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.brow-bar {
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--track);
+}
+/* 填滿比例＝秒數 ÷ 10；進場時由左往右長出 */
+.brow-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 0.6s var(--ease-out) 0.2s;
+}
+.brow.is-pass .brow-fill {
+  background: var(--primary);
+}
+.is-in .brow-fill {
+  width: var(--w, 0%);
+}
+.is-settled .brow-fill {
+  transition: none;
+}
+.brow-v {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.brow-v i {
+  font-size: 16px;
+  color: #2f7a52;
+}
+.brow-v.is-skip {
+  font-weight: 500;
+  color: var(--faint);
+}
+@media (min-width: 768px) {
+  .brows {
+    column-gap: 12px;
+  }
+  .brow {
+    min-height: 36px;
+  }
+  .brow-k,
+  .brow-v {
+    font-size: 15px;
+  }
+  .brow-v i {
+    font-size: 17px;
+  }
+}
+
+/* ===== SPPB ① 結果：拱門（上方兩角圓拱）＋奶油色基座 ===== */
+.arch {
+  position: relative;
+  padding: 44px 22px 20px;
+  background: var(--surface);
+  border-top-left-radius: 50% 170px;
+  border-top-right-radius: 50% 170px;
+  border-bottom-left-radius: 26px;
+  border-bottom-right-radius: 26px;
+  border: 2px solid rgba(47, 111, 143, 0.4); /* 外框用 border（存圖時 html2canvas 畫不出擴散陰影的外框） */
+  box-shadow: 0 22px 44px rgba(31, 58, 92, 0.18);
+  text-align: center;
+}
+/* 內側 8px 的細線（外框 2px＋6px），同樣是拱形 */
+.arch::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(47, 111, 143, 0.35);
+  border-top-left-radius: 50% 162px;
+  border-top-right-radius: 50% 162px;
+  border-bottom-left-radius: 18px;
+  border-bottom-right-radius: 18px;
+  pointer-events: none;
+}
+.arch .gauge-value.is-level {
+  font-size: 34px;
+}
+@media (min-width: 768px) {
+  .arch {
+    max-width: 520px;
+    margin: 0 auto;
+    border-top-left-radius: 50% 230px;
+    border-top-right-radius: 50% 230px;
+  }
+  .arch::before {
+    border-top-left-radius: 50% 222px;
+    border-top-right-radius: 50% 222px;
+  }
+}
+/* 結果區塊的預覽框放在拱門下方（拱門頂端太窄） */
+.result-wrap > .pv-box {
+  margin: 14px auto 0;
+  max-width: 520px;
+}
+.arch-base {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  margin: 16px -8px 0;
+  padding: 14.5px 16.5px; /* 16px 18px 扣掉 1.5px 外框 */
+  border-radius: 16px;
+  background: var(--primary-tint);
+  border: 1.5px solid var(--accent);
+  text-align: left;
+}
+.base-col {
+  min-width: 0;
+}
+.base-col + .base-col {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+.base-k {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  line-height: 1.3;
+  color: var(--accent);
+}
+.base-total {
+  margin-top: 4px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 46px;
+  line-height: 1;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.base-total small {
+  margin-left: 3px;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--faint);
+}
+/* VIVIFRAIL：等級徽章＋名稱、A–D 四格（--vv／--vv-text 由 JS 依等級設定） */
+.vv-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.vv-badge {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--vv, var(--line));
+  color: var(--vv-text, #fff);
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1;
+}
+.vv-name {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.vv-grades {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 10px;
+}
+.vv-grades span {
+  border-radius: 6px;
+  background: var(--track);
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.vv-grades span.is-on {
+  background: var(--vv);
+  color: var(--vv-text, #fff);
+}
+@media (min-width: 768px) {
+  .base-total {
+    font-size: 56px;
+  }
+}
+
+/* ===== ③ 行動力狀態：插圖為主角 ===== */
+.mob {
+  --sway-c: var(--sway-low);
+}
+.mob[data-level="medium"] {
+  --sway-c: var(--sway-medium);
+}
+.mob[data-level="high"] {
+  --sway-c: var(--sway-high);
+}
+.img-frame.mob-art {
+  --ratio: 1;
+  aspect-ratio: 1;
+}
+/* 圖片依比例縮小到最大 86% 寬高、置中（不用 object-fit，存圖時 html2canvas 才不會變形） */
+.img-frame.mob-art img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: auto;
+  height: auto;
+  max-width: 86%;
+  max-height: 86%;
+}
+.img-frame.mob-art.is-missing {
+  background: var(--surface-dim);
+}
+.mob-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.mob-badge i {
+  font-size: 16px;
+}
+.mob-body {
+  min-width: 0;
+  padding: 20px;
+}
+.mob-title {
+  margin-top: 2px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 28px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+@media (min-width: 768px) {
+  .mob {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .img-frame.mob-art {
+    align-self: stretch;
+  }
+  .mob-body {
+    align-self: center;
+    padding: 28px 26px;
+  }
+}
+/* 晃動三段色條：所在段由左往右填色，文字粗體 */
+.mtrack {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 12px;
+}
+.mseg-bar {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--sway-off);
+}
+.mseg-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 4px;
+  background: transparent;
+  transition: width 0.6s var(--ease-out) 0.25s;
+}
+.is-in .mseg.is-on .mseg-fill {
+  width: 100%;
+  background: var(--sway-c);
+}
+.is-settled .mseg-fill {
+  transition: none;
+}
+.mseg-lbl {
+  display: block;
+  margin-top: 4px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--faint);
+}
+.mseg.is-on .mseg-lbl {
+  font-weight: 700;
+  color: var(--sway-c);
+}
+.mob-body .desc {
+  margin-top: 12px;
+}
+
+/* ===== ④ 行動建議：深綠卡 ===== */
+.adv {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 22px 44px rgba(28, 43, 61, 0.25);
+}
+/* 右上角黃銅細線圓圈（部分超出） */
+.adv::before {
+  content: "";
+  position: absolute;
+  top: -84px;
+  right: -64px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(215, 231, 252, 0.28);
+  pointer-events: none;
+}
+.adv-head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 20px;
+}
+.adv-head .blk-eyebrow {
+  color: var(--glow-1);
+}
+.adv-head .blk-title {
+  color: var(--on-primary);
+}
+.adv-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  margin-top: 4px;
+  padding: 3px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--risk-border, var(--line));
+  background: var(--risk-bg, var(--surface));
+  color: var(--risk-text, var(--ink));
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.adv-pill i {
+  font-size: 17px;
+}
+/* 第一條：主步驟亮框 */
+.adv-main {
+  position: relative;
+  overflow: hidden;
+  margin: 0 14px;
+  padding: 20px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1.5px solid rgba(215, 231, 252, 0.55); /* 等同 inset 1.5px 內框（html2canvas 畫得出來） */
+}
+.adv.is-single .adv-main {
+  margin-bottom: 14px;
+}
+.adv-main-title {
+  position: relative;
+  margin-top: 12px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.35;
+  color: var(--on-primary);
+}
+.adv-main-desc {
+  position: relative;
+  margin-top: 8px;
+  font-size: 16px;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.78);
+}
+/* 第 2 條起：列表 */
+.adv-list {
+  list-style: none;
+  padding: 8px 20px 10px;
+}
+.adv-row {
+  padding: 14px 0;
+}
+.adv-row + .adv-row {
+  border-top: 1px solid rgba(215, 231, 252, 0.22);
+}
+.adv-row-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* 衛教資訊卡（兩頁）：第 2 條起用圓點（寬度同原本的編號圈，說明文字的縮排不變） */
+.adv-dot {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+}
+.adv-dot::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* 沒有「從這一步開始」標籤時，標題不必留上方間距 */
+.adv--edu .adv-main-title {
+  margin-top: 0;
+}
+.adv-row-t {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--on-primary);
+}
+.adv-row-d {
+  margin-top: 4px;
+  padding-left: 46px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.7);
+}
+@media (min-width: 768px) {
+  .adv-head {
+    padding: 26px 28px 18px;
+  }
+  .adv-main {
+    margin: 0 20px;
+    padding: 24px 28px;
+  }
+  .adv.is-single .adv-main {
+    margin-bottom: 20px;
+  }
+  .adv-list {
+    padding: 10px 28px 14px;
+  }
+  .adv-row {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .adv-row-d {
+    margin-top: 5px;
+    padding-left: 0;
+  }
+}
+
+/* ===== 照護服務（D1 深綠橫幅，js/referral.js）：手機上下排、≥ 768px 左右兩欄（約 1.5 : 1）
+ * 尺寸用 --ru（手機 0.62px、≥ 768px 0.72px）；存圖時按鈕換成網址文字 ===== */
+.care-blk {
+  --ru: 0.62px;
+  padding: 20px;
+}
+.care-title {
+  padding-left: 12px;
+  border-left: 4px solid #ff5757;
+}
+.care-title .blk-eyebrow {
+  color: var(--danger);
+}
+.care-banner {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: calc(30 * var(--ru));
+  padding: calc(28 * var(--ru)) calc(34 * var(--ru));
+  border-radius: calc(28 * var(--ru));
+  border-top: calc(6 * var(--ru)) solid #ff5757;
+  background: var(--primary);
+}
+.care-headline {
+  font-family: var(--font-serif);
+  font-size: max(22px, calc(38 * var(--ru)));
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--on-primary);
+}
+.care-headline span {
+  display: block;
+}
+.care-name {
+  margin-top: calc(4 * var(--ru));
+  font-size: max(14px, calc(20 * var(--ru)));
+  color: var(--glow-1);
+}
+.care-points {
+  margin: calc(14 * var(--ru)) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--ru));
+}
+.care-points li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: max(15px, calc(21 * var(--ru)));
+  line-height: 1.4;
+  color: var(--on-primary);
+}
+.care-points .ti {
+  flex: none;
+  font-size: max(17px, calc(24 * var(--ru)));
+  color: var(--glow-1);
+}
+.care-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: max(48px, calc(96 * var(--ru)));
+  padding: 0 16px;
+  border-radius: 999px;
+  border: max(2px, calc(3 * var(--ru))) solid var(--accent);
+  background: var(--glow-1);
+  color: var(--primary);
+  font-size: max(16px, calc(28 * var(--ru)));
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.2s var(--ease-out);
+}
+.care-btn:active {
+  transform: scale(0.97);
+}
+.care-btn .ti {
+  font-size: max(18px, calc(32 * var(--ru)));
+}
+.care-btn:focus-visible {
+  outline: 3px solid var(--glow-1);
+  outline-offset: 3px;
+}
+.care-hint {
+  margin-top: calc(12 * var(--ru));
+  text-align: center;
+  font-size: max(13px, calc(16 * var(--ru)));
+  color: rgba(255, 255, 255, 0.6);
+}
+/* 網址文字：只在存圖時顯示（取代按鈕） */
+.care-url {
+  display: none;
+  text-align: center;
+}
+.care-url-k {
+  font-size: max(13px, calc(16 * var(--ru)));
+  color: rgba(255, 255, 255, 0.7);
+}
+.care-url-v {
+  margin-top: 4px;
+  font-family: var(--font-serif);
+  font-size: max(18px, calc(26 * var(--ru)));
+  font-weight: 600;
+  color: var(--glow-1);
+  overflow-wrap: anywhere;
+}
+.is-capturing .care-btn,
+.is-capturing .care-hint {
+  display: none;
+}
+.is-capturing .care-url {
+  display: block;
+}
+@media (min-width: 768px) {
+  .care-blk {
+    --ru: 0.72px;
+    padding: 24px 28px 28px;
+  }
+  .care-banner {
+    flex-direction: row;
+    align-items: center;
+  }
+  .care-main {
+    flex: 1.5 1 0;
+    min-width: 0;
+  }
+  .care-side {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  /* 平板寬：標題排成一行（忽略 \n） */
+  .care-headline span {
+    display: inline;
+  }
+}
+
+/* ===== 趨勢圖（行走頁 ③ 步行速度趨勢、SPPB ⑤ 三項測驗趨勢）：標題列＋一句話總結＋曲線（<canvas>，js/detail-common.js 的 drawTrend 畫）；只有一次時改成虛線提示框 ===== */
+.trend {
+  padding: 20px 20px 18px;
+}
+.trend-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.trend-count {
+  flex-shrink: 0;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.trend-count[hidden],
+.trend-sum[hidden],
+.trend-chart[hidden],
+.trend-first[hidden] {
+  display: none;
+}
+.trend-sum {
+  margin-top: 8px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.trend-sum .ti {
+  margin-right: 6px;
+  font-size: 1.2em;
+  vertical-align: -0.15em;
+}
+/* 和上一次比較（步行詳細頁 setTrendCompare）：整句、圖示、數字同色 */
+.trend-sum.is-up,
+.trend-sum.is-keep {
+  color: var(--primary);
+}
+.trend-sum.is-down {
+  color: var(--accent);
+}
+.trend-sum.is-same {
+  color: var(--muted);
+}
+.trend-sum .trend-v {
+  color: inherit;
+}
+.trend-v {
+  margin: 0 3px;
+  font-family: var(--font-serif);
+  font-size: 1.45em;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--primary);
+}
+.trend-chart {
+  position: relative;
+  height: 220px;
+  margin-top: 8px;
+}
+.trend-chart canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 只給讀屏 */
+.trend-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.trend-first {
+  margin-top: 16px;
+  padding: 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-radius: 18px;
+  border: 1.5px dashed var(--line);
+}
+.trend-first .ti {
+  flex-shrink: 0;
+  font-size: 28px;
+  color: var(--accent);
+}
+.trend-first b {
+  display: block;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--ink);
+}
+.trend-first p {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+/* SPPB 三項測驗趨勢：三段上下排、細線分隔；每段：圖示＋項目名稱＋單位小字＋一句總結，下面是曲線圖（較矮） */
+.trend-items[hidden] {
+  display: none;
+}
+.trend-item {
+  margin-top: 16px;
+}
+.trend-item + .trend-item {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+/* 只有項目名稱一行（摘要句已移除）：和圖示垂直置中 */
+.trend-item-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.trend-ic {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--primary-tint);
+  display: grid;
+  place-items: center;
+}
+.trend-ic .ti {
+  font-size: 22px;
+  color: var(--accent);
+}
+.trend-item-t {
+  min-width: 0;
+}
+.trend-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.trend-name small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.trend-chart.is-sm {
+  height: 170px;
+}
+/* 平衡圖：每個點都標數字（點上、點下），比另外兩張高一些 */
+.trend-chart.is-bal {
+  height: 210px;
+}
+/* 平衡圖的圖例：三個色條＋站姿名稱，置中 */
+.trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.trend-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.trend-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+}
+/* 只有一次檢測：只留平衡的標題列＋提示區塊，下面接「這是第一次檢測」 */
+.trend-items.is-single .trend-chart,
+.trend-items.is-single .trend-legend,
+.trend-items.is-single .trend-item--more {
+  display: none;
+}
+/* 平衡不是第一段（順序：起坐 → 平衡 → 步行）：只剩平衡時不要上方的分隔線 */
+.trend-items.is-single .trend-item {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* 平衡圖上方：這次秒數＋和上次比較（SPPB ⑤）
+ *   小字「這次（日期）」＋三行（並排、半並排、直線）；每行上方 1px 細線、最後一行下方也有
+ *   每行：色條 12×4、站姿名稱（同一欄寬，秒數對齊）、這次秒數（大字＋小字「秒」）、靠右的比較文字 */
+.bal-now {
+  margin-top: 12px;
+}
+.bal-now-k {
+  margin-bottom: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.bal-now-rows {
+  display: grid;
+  grid-template-columns: 12px max-content max-content 1fr;
+  column-gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.bal-now-rows li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.bal-now-strip {
+  display: block;
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+}
+.bal-now-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.bal-now-v {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.bal-now-v small {
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.bal-now-cmp {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: right;
+}
+.bal-now-cmp.is-up {
+  font-weight: 700;
+  color: var(--primary);
+}
+.bal-now-cmp .ti {
+  font-size: 14px;
+}
+@media (min-width: 768px) {
+  .trend {
+    padding: 24px 28px 22px;
+  }
+  .trend-chart {
+    height: 260px;
+  }
+  .trend-chart.is-sm {
+    height: 180px;
+  }
+  .trend-chart.is-bal {
+    height: 230px;
+  }
+}
+
+/* ===== 推薦商品（元件外觀在 css/recommend.css，與鑑測結果頁共用）：手機上下排、≥ 768px 左右兩欄 ===== */
+.rec-blk {
+  --ru: 0.62px; /* css/recommend.css 的尺寸單位：手機 */
+  --fmin: 15px;
+  padding: 20px;
+}
+.rec-body {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.rec-body .rec-media {
+  width: 100%;
+  aspect-ratio: 1;
+}
+.rec-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rec-info .rec-desc {
+  white-space: pre-line;
+}
+.rec-info .ticket {
+  margin-top: 16px;
+}
+@media (min-width: 768px) {
+  .rec-blk {
+    --ru: 0.72px;
+    padding: 24px 28px 28px;
+  }
+  .rec-body {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 24px;
+  }
+  .rec-body .rec-media {
+    flex: 0 0 40%;
+    width: 40%;
+    align-self: flex-start;
+  }
+  .rec-info .ticket {
+    margin-top: auto;
+  }
+  .rec-info .rec-desc {
+    margin-bottom: 18px;
+  }
+}
+
+/* ===== ⑥ 最新消息：樣式在 css/news.css（與鑑測結果頁共用） ===== */
+
+/* ===== ⑦ 推薦影片：點擊縮圖才載入播放器 ===== */
+.vid-head {
+  padding: 20px 20px 14px;
+}
+.vid-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  margin: 0 14px;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 30% 30%, #2f4f78, var(--cam-bg));
+}
+.vid-thumb {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.vid-thumb:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+/* hqdefault 是 4:3：寬度滿版、垂直置中裁切，等同 cover（不用 object-fit，存圖時才不會變形） */
+.vid-thumb img {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translateY(-50%);
+}
+.vid-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 50%;
+  background: linear-gradient(
+    180deg,
+    rgba(19, 37, 59, 0),
+    rgba(19, 37, 59, 0.55)
+  );
+}
+.vid-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 0 4px rgba(47, 111, 143, 0.6);
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s;
+}
+.vid-thumb:hover .vid-play {
+  transform: scale(1.06);
+}
+.vid-play-ic {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin-left: 4px; /* 三角形視覺置中 */
+}
+.vid-brand {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--on-primary);
+}
+.vid-brand i {
+  font-size: 18px;
+}
+.vid-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 20px;
+}
+.vid-media.is-playing .vid-thumb {
+  display: none;
+}
+/* 存圖：播放器暫時換回縮圖（iframe 不重新載入） */
+.is-capturing .vid-media.is-playing .vid-thumb {
+  display: block;
+}
+.is-capturing .vid-frame {
+  display: none;
+}
+.vid-foot {
+  padding: 16px 20px 20px;
+}
+.vid-title {
+  margin-bottom: 12px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.vid-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.vid-link i {
+  font-size: 18px;
+}
+@media (min-width: 768px) {
+  .vid-head {
+    padding: 24px 28px 16px;
+  }
+  .vid-media {
+    margin: 0 20px;
+  }
+}
+
+/* 區塊標題：≥ 768px 加大（手機維持原尺寸） */
+@media (min-width: 768px) {
+  .blk-eyebrow {
+    font-size: 17px;
+  }
+  .blk-title {
+    font-size: 30px;
+  }
+  .mob-title {
+    font-size: 34px;
+  }
+  .adv-main-title {
+    font-size: 26px;
+  }
+}
+
+/* 存圖：新區塊的動畫直接是最終狀態 */
+.is-capturing .spd-fill,
+.is-capturing .mseg-fill,
+.is-capturing .brow-fill,
+.is-capturing .mg-seg {
+  transition: none !important;
+}
+.is-capturing .mg-seg.on {
+  stroke: var(--st-arc);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

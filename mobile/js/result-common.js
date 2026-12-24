@@ -1,0 +1,916 @@
+/* =========================================================
+ * 行動版：由一體機版 js/result-common.js 複製；拿掉一體機閒置倒數（KioskIdle）、kf.kioskHome、訪客／健保卡紀錄；
+ *   資料改讀行動版的 kfm.records.*、kfm.subjects.*、kfm.currentField；左上角返回：受測名單（from=assess）、鑑測紀錄（from=report）、首頁
+ * 鑑測結果頁共用程式（result.html SPPB、result-gait.html 行走測驗）；樣式在 ../css/result.css
+ * 內容：共用小工具、資料讀取（紀錄、受測者）、風險等級與五色半圓圖、頁首（左上角膠囊、QR 說明與小卡）、
+ *      卡片輪迴輪播（拖曳、圓點、閒置提醒、進場）、同齡比較、推薦商品（js/recommend.js）、最新消息、影片（js/video.js）、風險切換示範鈕
+ * 各頁在載入本檔後定義 CONFIG（subjects、records），再呼叫這裡的函式
+ * 語系：js/app-i18n.js（t()、AppI18n.lang；文字 key 為 res.*）、js/lang-picker.js（頁首最右邊的地球圓鈕）；
+ *      切換後 initResultI18n 立即重畫所有卡片（停在原本那張卡）。後台資料的文字欄位用 js/pick-lang.js 的 pickLang
+ * 注意：<script> 內字串裡的結束標籤一律寫成 <\/body>、<\/html>、<\/script>
+ * ========================================================= */
+
+/* =========================================================
+ * 風險切換示範（展示用；兩個結果頁共用）：頁首下方一排「低｜稍低｜中｜高｜危險」，只切換畫面，不寫回紀錄
+ * DEMO_RISK_SWITCH：展示開關（正式上線改成 false 時整排不顯示）；一體機版跟著 KioskIdle.DEMO，行動版沒有閒置倒數，直接寫在這裡
+ * DEMO.gait[i]、DEMO.sppb[i]：i = 0–4 依序為 低、稍低、中、高、危險
+ *   SPPB：平衡三個站姿（秒；null = 沒有做）、步行速度 speed（cm/s，整數＝ 400 ÷ 走 4 公尺的秒數，與詳細報告 API 相同）、
+ *         五次起坐（秒；null = 無法完成），各項分數依 SPPB 標準計分，總分 = 平衡＋步行＋起坐
+ *         步行分數：速度超過 83 → 4、65–83 → 3、46–64 → 2、低於 46 → 1（五組都已核對）
+ *   VIVIFRAIL、風險等級由頁面原本的規則從總分算出（與下表一致：12 D 低｜9 C 稍低｜7 C 中｜5 B 高｜2 A 危險）
+ * ========================================================= */
+const DEMO_RISK_SWITCH = true;
+const DEMO = {
+  gait: [{ riskLevel: 0 }, { riskLevel: 1 }, { riskLevel: 2 }, { riskLevel: 3 }, { riskLevel: 4 }],
+  // 秒數用字串，照表格的寫法顯示（15.0 秒顯示「15.0」）；speed 是 cm/s 整數（原本的步行秒數 4.2、5.5、7.5、8.0、10.5 換算）
+  sppb: [
+    { stand: { side: "10", semi: "10", tandem: "10" }, speed: 95, chair: "10.5", items: { balance: 4, walk: 4, chair: 4 }, score: 12 },
+    { stand: { side: "10", semi: "10", tandem: "10" }, speed: 73, chair: "15.0", items: { balance: 4, walk: 3, chair: 2 }, score: 9 },
+    { stand: { side: "10", semi: "10", tandem: "6.0" }, speed: 53, chair: "16.0", items: { balance: 3, walk: 2, chair: 2 }, score: 7 },
+    { stand: { side: "10", semi: "10", tandem: "2.0" }, speed: 50, chair: "20.0", items: { balance: 2, walk: 2, chair: 1 }, score: 5 },
+    { stand: { side: "10", semi: "5.0", tandem: null }, speed: 38, chair: null, items: { balance: 1, walk: 1, chair: 0 }, score: 2 },
+  ],
+};
+// 示範鈕：current = 目前等級（0–4）；onPick(level) 由各頁重畫；按鈕文字跟著語系（renderDemoRisk）
+const DEMO_STATE = { level: 0 };
+function initDemoRisk(current, onPick) {
+  const bar = $("#demoRisk");
+  if (!bar) return;
+  if (!DEMO_RISK_SWITCH) return bar.remove();
+  DEMO_STATE.level = current;
+  renderDemoRisk();
+  bar.hidden = false;
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest(".demo-btn");
+    if (!b) return;
+    const level = Number(b.dataset.level);
+    onPick(level);
+    setDemoPressed(level);
+  });
+}
+function renderDemoRisk() {
+  const bar = $("#demoRisk");
+  if (!bar || !DEMO_RISK_SWITCH) return;
+  bar.setAttribute("aria-label", t("res.demoAria"));
+  bar.innerHTML =
+    `<span class="demo-tag">${esc(t("res.demo"))}</span>` +
+    SEG_ORDER.map((key, i) => {
+      const r = RISK[key];
+      return `<button class="demo-btn" type="button" data-level="${i}" aria-pressed="${i === DEMO_STATE.level}" style="--risk-bg:${r.bg};--risk-border:${r.border};--risk-text:${r.text}">${esc(riskShortName(key, AppI18n.lang))}</button>`;
+    }).join("");
+}
+function setDemoPressed(level) {
+  DEMO_STATE.level = level;
+  document.querySelectorAll(".demo-btn").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.level) === level)));
+}
+
+/* ===== 共用小工具 ===== */
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+let toastTimer;
+function showToast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+}
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function isoOf(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+// 依今天往前推 n 天（"YYYY-MM-DD"），各頁 CONFIG.records 使用
+function daysAgo(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return isoOf(d);
+}
+
+/* 跌倒風險等級 RISK、SEG_ORDER、riskLevelText：js/risk.js（與詳細頁共用） */
+
+/* 跌倒風險半圓圖：圓心 (380, 340)、半徑 300、線寬 76；五段等寬（每段 36°），段與段之間留小縫
+ * 指針畫成指向最左（180°），再用 rotate 轉到 angle（度，180 = 最左、0 = 最右） */
+const pt = (cx, cy, r, deg) => [cx + r * Math.cos((deg * Math.PI) / 180), cy - r * Math.sin((deg * Math.PI) / 180)];
+const GAUGE = { cx: 380, cy: 340 };
+function drawGauge(svg) {
+  const { cx, cy } = GAUGE;
+  const R = 300, GAP = 0.9; // GAP：每段兩端各留的縫（度）
+  let html = "";
+  SEG_ORDER.forEach((key, k) => {
+    const a1 = 180 - 36 * k - (k > 0 ? GAP : 0); // 左端
+    const a0 = 180 - 36 * (k + 1) + (k < 4 ? GAP : 0); // 右端
+    const [x1, y1] = pt(cx, cy, R, a1);
+    const [x0, y0] = pt(cx, cy, R, a0);
+    html += `<path data-level="${key}" d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${R} ${R} 0 0 1 ${x0.toFixed(1)} ${y0.toFixed(1)}" fill="none" stroke="${RISK[key].arc}" stroke-width="76" />`;
+  });
+  html += `<g class="needle" transform="rotate(0 ${cx} ${cy})"><line x1="${cx}" y1="${cy}" x2="${cx - 230}" y2="${cy}" stroke="#1a2420" stroke-width="10" stroke-linecap="round" /></g>`;
+  html += `<circle cx="${cx}" cy="${cy}" r="11" fill="#1a2420" /><circle cx="${cx}" cy="${cy}" r="5" fill="#fff" />`;
+  svg.innerHTML = html;
+}
+function setNeedle(svg, angle) {
+  svg.querySelector(".needle").setAttribute("transform", `rotate(${(180 - angle).toFixed(2)} ${GAUGE.cx} ${GAUGE.cy})`);
+  svg.dataset.angle = angle.toFixed(2);
+}
+/* cubic-bezier 緩動：轉到目標位置略為超過再回來 */
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = (s) => ((ax * s + bx) * s + cx) * s;
+  const sy = (s) => ((ay * s + by) * s + cy) * s;
+  const dx = (s) => (3 * ax * s + 2 * bx) * s + cx;
+  return (x) => {
+    let s = x;
+    for (let i = 0; i < 8; i++) {
+      const e = sx(s) - x;
+      const d = dx(s);
+      if (Math.abs(e) < 1e-5 || !d) break;
+      s -= e / d;
+    }
+    return sy(Math.min(1, Math.max(0, s)));
+  };
+}
+const EASE_SWING = bezier(0.34, 1.2, 0.64, 1);
+// 指針從最左轉到目標（卡片轉入後開始，1.6 秒）；減少動態時直接定位
+function sweepNeedle(svg, target) {
+  if (REDUCED) return setNeedle(svg, target);
+  setNeedle(svg, 180);
+  const t0 = performance.now() + 300;
+  const step = (now) => {
+    const p = Math.min(1, Math.max(0, (now - t0) / 1600));
+    setNeedle(svg, 180 + (target - 180) * EASE_SWING(p));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// 結果總覽卡半圓圖下方的「風險等級：短名稱」（文字依語系，js/risk.js；兩頁共用）
+function renderRiskBlock(key) {
+  $("#gaugeText").textContent = riskLevelText(key, AppI18n.lang);
+}
+
+/* =========================================================
+ * 資料（sessionStorage，關閉分頁即清除；讀取都包 try/catch）
+ * kfm.records.<fieldId>：行動版測驗頁送出結果時新增的紀錄
+ * kfm.subjects.<fieldId>：{ added, done, edits }（與其他頁共用）
+ * ========================================================= */
+function readJSON(key) {
+  try {
+    return JSON.parse(sessionStorage.getItem(key));
+  } catch (e) {
+    return null;
+  }
+}
+// 場域：kfm.currentField（不論日期）→ kfm.recentFields 第一筆（../js/fields.js 的 key）
+function currentFieldId() {
+  const cur = readJSON("kfm.currentField");
+  if (cur?.id) return cur.id;
+  const recent = readJSON("kfm.recentFields");
+  return Array.isArray(recent) && recent[0] ? recent[0].id || recent[0] : null;
+}
+// 所有紀錄：CONFIG.records ＋ sessionStorage 中所有 kfm.records.*
+function allRecords() {
+  const list = [...CONFIG.records];
+  try {
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i);
+      if (!key || !key.startsWith("kfm.records.")) continue;
+      const v = readJSON(key);
+      if (Array.isArray(v)) list.push(...v);
+    }
+  } catch (e) {}
+  return list;
+}
+function maskName(name) {
+  const c = [...String(name || "")];
+  if (c.length <= 1) return c.join("");
+  if (c.length === 2) return c[0] + "*";
+  return c[0] + "*".repeat(c.length - 2) + c[c.length - 1];
+}
+// 受測者：後台匯入或現場新增（含插卡自動加入），並套用 edits
+function findSubject(record) {
+  const fid = record?.fieldId || currentFieldId();
+  const local = fid ? readJSON(`kfm.subjects.${fid}`) : null;
+  const id = record?.subjectId;
+  const base =
+    (id ? CONFIG.subjects.find((s) => s.id === id) : CONFIG.subjects[0]) ||
+    (Array.isArray(local?.added) ? local.added.find((s) => s.id === id) : null);
+  if (!base) return null;
+  const e = local?.edits?.[base.id];
+  return e ? { ...base, name: e.name ?? base.name, gender: e.gender ?? base.gender, birth: e.birth ?? base.birth } : base;
+}
+// 姓名＋稱謂（js/pick-lang.js 的 honorName，與詳細頁共用）
+const honorific = (s) => honorName(s.name, s.gender === "女" ? "f" : s.gender === "男" ? "m" : "", AppI18n.lang);
+// 姓名與檢測日期目前隱藏（HTML 已註解）：找不到元素就略過
+function renderWho(subject, date) {
+  PEER_AGE.age = subjectAge(subject); // 同齡比較的年齡區間用
+  const nameEl = $("#whoName");
+  const dateEl = $("#whoDate");
+  if (nameEl) nameEl.textContent = honorific(subject);
+  if (dateEl) dateEl.textContent = date;
+}
+
+/* =========================================================
+ * 頁首：返回按鈕、「報告」說明＋QR Code 小卡
+ * ========================================================= */
+/* 左上角膠囊按鈕（#backBtn：圖示＋文字；三種情況大小完全一樣，樣式在 ../css/result.css 的 .back-pill）
+ *   from=assess（測驗完成進入）：ti-chevron-left「受測名單」（res.back）→ roster.html?test=…&field=…（這個場域的名單），
+ *     名單頁顯示 toast「已完成 王*明 的 SPPB」（文字暫存在 sessionStorage「kfm.rosterToast」，名單頁顯示後刪掉）
+ *   from=report（紀錄頁點一筆紀錄）：ti-chevron-left「鑑測紀錄」（res.backReport）→ report.html
+ *   其他（直接開啟、預覽）：ti-home「回首頁」（res.home）→ home.html（行動版首頁）
+ * aria-label 跟著文字與語系（切換語系時 labelHeader 重設） */
+const HEADER = { from: "other" }; // "assess"｜"report"｜"other"
+const HEADER_KIND = {
+  assess: { icon: "ti-chevron-left", key: "res.back" },
+  report: { icon: "ti-chevron-left", key: "res.backReport" },
+  other: { icon: "ti-home", key: "res.home" },
+};
+// 名單頁 toast 的測驗名稱（和行動版首頁、名單頁的 CONFIG.tests 相同）
+const TEST_NAMES = { sppb: "SPPB", gait: "行走測驗" };
+function labelHeader() {
+  const btn = $("#backBtn");
+  const kind = HEADER_KIND[HEADER.from];
+  const text = t(kind.key);
+  btn.querySelector(".ti").className = "ti " + kind.icon;
+  btn.querySelector("span").textContent = text;
+  btn.setAttribute("aria-label", text);
+}
+function initHeader(testId, record, params, subject) {
+  const from = params.get("from");
+  HEADER.from = from === "assess" || from === "report" ? from : "other";
+  document.querySelector(".header").classList.toggle("has-back", HEADER.from !== "other");
+  labelHeader();
+  $("#backBtn").addEventListener("click", () => {
+    if (HEADER.from === "assess") {
+      const fid = record?.fieldId || currentFieldId() || "";
+      try {
+        if (subject) sessionStorage.setItem("kfm.rosterToast", `已完成 ${maskName(subject.name)} 的 ${TEST_NAMES[testId] || testId}`); // 姓名一律遮罩
+      } catch (e) {}
+      location.href = `roster.html?test=${testId}&field=${encodeURIComponent(fid)}`;
+    } else if (HEADER.from === "report") {
+      location.href = "report.html";
+    } else {
+      location.href = "home.html";
+    }
+  });
+}
+
+/* 報告 QR Code 小卡：只有「點一下」（按下到放開移動不超過 8px）才開啟詳細報告；拖曳時取消這次點擊 */
+function initQrLink(qrSrc, detailUrl) {
+  $("#reportQr").src = qrSrc;
+  const a = $("#qrCard");
+  a.href = detailUrl;
+  let start = null;
+  a.addEventListener("pointerdown", (e) => (start = { x: e.clientX, y: e.clientY }));
+  a.addEventListener("click", (e) => {
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) e.preventDefault();
+    start = null;
+  });
+  a.addEventListener("dragstart", (e) => e.preventDefault());
+}
+
+/* 頁首右邊的說明「手機掃描看詳細內容」＋箭頭：和左邊的膠囊按鈕至少保留 24 單位；放不下時改放在 QR 小卡正下方
+ * 膠囊按鈕（三種情況都一樣）和 QR 小卡的垂直中心對齊（說明放到小卡下方時頁首變高，用 align-items 置中會偏低） */
+function fitReport() {
+  const report = $("#qrCard");
+  const pill = $("#backBtn");
+  if (!report || !pill) return;
+  report.classList.remove("is-below");
+  pill.style.alignSelf = "";
+  pill.style.marginTop = "";
+  const u = Math.min(innerWidth, innerHeight * 0.75) / 1032;
+  const header = report.parentElement;
+  const r = report.getBoundingClientRect();
+  const gap = r.left - pill.getBoundingClientRect().right;
+  // 頁首內容的右邊界（扣掉右側內距）：整組被擠出去也算放不下
+  const rightEdge = header.getBoundingClientRect().right - parseFloat(getComputedStyle(header).paddingRight);
+  const last = header.querySelector(".lp-btn") || report; // 地球圓鈕在最右邊
+  if (gap < 24 * u - 0.5 || last.getBoundingClientRect().right > rightEdge + 0.5) report.classList.add("is-below");
+  // 說明放到小卡下方時比小卡寬（例如 390 寬的日文）：右邊超出頁首內容區就整行往左移（不換行；上方的膠囊在另一列，不會重疊）
+  const hint = report.querySelector(".report-hint");
+  hint.style.translate = "";
+  if (report.classList.contains("is-below")) {
+    // .report-hint 本身寬 0（css/result.css），量裡面的說明與箭頭
+    const right = Math.max(...[...hint.children].map((el) => el.getBoundingClientRect().right));
+    const over = right - rightEdge;
+    if (over > 0.5) hint.style.translate = `${-Math.ceil(over)}px 0`;
+  }
+  const qr = report.querySelector(".qr-card").getBoundingClientRect();
+  const top = header.getBoundingClientRect().top + parseFloat(getComputedStyle(header).paddingTop);
+  pill.style.alignSelf = "flex-start";
+  pill.style.marginTop = `${qr.top + qr.height / 2 - top - pill.offsetHeight / 2}px`;
+}
+
+// 姓名放不下時，以 2px 為單位縮小字級，最多縮到原本的 80%（姓名目前隱藏）
+function fitName() {
+  const el = $("#whoName");
+  if (!el) return;
+  el.style.fontSize = "";
+  let size = parseFloat(getComputedStyle(el).fontSize);
+  const min = size * 0.8;
+  while (el.scrollWidth > el.clientWidth && size - 2 >= min) {
+    size -= 2;
+    el.style.fontSize = `${size}px`;
+  }
+}
+
+/* =========================================================
+ * 同齡比較（兩頁結果總覽卡）：結果句一律寫成「優於 X%」，用依語系的整句模板組字（日文、英文語序不同）
+ *   res.peer.above：{n} = 百分比、{range} = 受測者所在的 5 歲年齡區間（res.peer.range）
+ *     中文「優於 65% 的 70~75 歲長者」、日文「70〜75歳の方の 65% より上」、英文「Better than 65% of people aged 70–75」
+ *   拿不到年齡時退回 res.peer.aboveNoAge（「優於 65% 同齡長者」）
+ *   above50 → 優於 65%；below50 → 優於 35%；behind80 → 優於 12%（數字和尺上「您」的位置 pos 一致）
+ *   兩頁都是 B1：整句模板的結果句＋位置尺（renderPeerScale；pos：「您」標記的位置 %）
+ * 讀 record.norm；沒有時依風險等級推示範值；值不合法時整段隱藏
+ * TODO：之後改成 API 回傳的值（record.norm）
+ * ========================================================= */
+const PEERS = {
+  above50: { pct: 65 },
+  below50: { pct: 35 },
+  behind80: { pct: 12 },
+};
+// 受測者年齡：renderWho 時記下（兩頁都在畫同齡比較之前呼叫）；拿不到時 null
+const PEER_AGE = { age: null };
+// 年齡：birth 為西元 "YYYY-MM-DD"、{ rocYear, month, day }，或直接有 age；依今天日期計算，未滿生日減 1
+function subjectAge(s) {
+  if (!s) return null;
+  if (Number.isFinite(Number(s.age)) && s.age !== null && s.age !== "") return Math.floor(Number(s.age));
+  const b = s.birth;
+  let y, m, d;
+  if (typeof b === "string" && /^\d{4}-\d{1,2}-\d{1,2}/.test(b)) [y, m, d] = b.split(/[-T ]/).map(Number);
+  else if (b && Number.isFinite(Number(b.rocYear))) [y, m, d] = [Number(b.rocYear) + 1911, Number(b.month) || 1, Number(b.day) || 1];
+  else return null;
+  const now = new Date();
+  const age = now.getFullYear() - y - (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d) ? 1 : 0);
+  return age >= 0 && age < 130 ? age : null;
+}
+// 5 歲年齡區間：下限 = 年齡無條件捨去到 5 的倍數，上限 = 下限 + 5（72 → 70~75、60 → 60~65、64 → 60~65）
+function ageRange(age) {
+  if (age === null || age === undefined) return null;
+  const lo = Math.floor(age / 5) * 5;
+  return t("res.peer.range", { a: lo, b: lo + 5 });
+}
+// 示範規則：低、稍低 → above50；中 → below50；高、危險 → behind80
+const demoNorm = (riskKey) => ({ vlow: "above50", low: "above50", mid: "below50", high: "behind80", danger: "behind80" })[riskKey] ?? null;
+// 紀錄有 norm 就用它（不合法時回傳 null → 隱藏）；沒有時用示範值
+function normOf(record, riskKey) {
+  if (record && record.norm !== undefined && record.norm !== null) return Object.hasOwn(PEERS, record.norm) ? record.norm : null;
+  return demoNorm(riskKey);
+}
+// 結果句：模板先填入年齡區間 {range}，再在 {n} 前後切開 → { before, num（百分比，大數字）, after, text（整句） }；分類不合法時 null
+function peerParts(key) {
+  const p = Object.hasOwn(PEERS, key ?? "") ? PEERS[key] : null;
+  if (!p) return null;
+  const range = ageRange(PEER_AGE.age);
+  const tpl = (range ? t("res.peer.above") : t("res.peer.aboveNoAge")).split("{range}").join(range ?? "");
+  const num = `${p.pct}%`;
+  const [before, after = ""] = tpl.split("{n}");
+  return { before: before.trim(), num, after: after.trim(), text: tpl.split("{n}").join(num), pos: p.pct };
+}
+// B1 位置尺（兩頁共用；box 是 #peerBox，樣式在 css/result.css .peer-*）：結果句依語系的整句模板組字（peerParts：前文｜數字｜後文）；
+// 分類不合法時整區隱藏；標記位置改變時有 0.3 秒位移（減少動態時直接定位）
+function renderPeerScale(box, key) {
+  const p = peerParts(key);
+  box.hidden = !p;
+  // 行走頁同齡比較上方的分隔線：跟著同齡比較一起顯示／隱藏
+  const sep = box.parentElement.querySelector(".peer-sep");
+  if (sep) sep.hidden = !p;
+  if (!p) return;
+  for (const k of ["before", "num", "after"]) {
+    const el = box.querySelector(`[data-f="${k}"]`);
+    el.textContent = p[k];
+    el.hidden = !p[k];
+  }
+  box.querySelector(".peer-tag").textContent = t("res.you");
+  box.querySelector(".peer-ruler").style.setProperty("--pos", `${p.pos}%`);
+  box.setAttribute("aria-label", p.text);
+  box.dataset.norm = key;
+  fitPeerTag();
+}
+// 「您」標籤的寬：量文字寬 ÷ 字級（和卡片大小無關，縮放時不用重量；字型載入後再量一次）
+function fitPeerTag() {
+  const tag = $(".peer-tag");
+  if (!tag) return;
+  const r = document.createRange();
+  r.selectNodeContents(tag);
+  const em = r.getBoundingClientRect().width / parseFloat(getComputedStyle(tag).fontSize);
+  if (em > 0) $(".peer-ruler").style.setProperty("--tag-em", Math.max(1, em).toFixed(3));
+}
+
+/* =========================================================
+ * 依風險等級推薦（資料、圖片區、優惠券條共用 js/recommend.js）：五個等級都是同一種商品卡
+ * 圖片區｜名稱｜說明（最多 3 行）｜優惠券條（有 discount 才顯示）
+ * 優惠券條加 data-html2canvas-ignore（之後若加存圖，不要把券存進圖片）
+ * ========================================================= */
+// seed：產生券號用（紀錄 id）；圖片區、優惠券條、左右滑都在 js/recommend.js
+// 名稱、說明依語系（js/pick-lang.js；缺的語系退回繁中，並標 lang="zh-Hant" 維持繁中字型）
+function renderRecommend(card, level, seed = "") {
+  const rec = getRecommend(level);
+  card.setAttribute("aria-label", t("res.rec"));
+  const head = `<div class="card-head"><h2 class="card-title serif">${esc(t("res.rec"))}</h2></div>`;
+  if (!rec) {
+    card.innerHTML = `${head}<p class="rec-empty">${esc(t("res.recEmpty"))}</p>`;
+    return;
+  }
+  const desc = recDesc(rec);
+  card.innerHTML = `${head}${recMediaHTML(rec)}
+    <div class="rec-name"${langAttr(rec.name)}>${recEsc(recName(rec))}</div>
+    ${desc ? `<div class="rec-desc"${langAttr(rec.desc)}>${recEsc(desc)}</div>` : ""}
+    ${recTicketHTML(rec, level, seed)}`;
+  recInit(card);
+}
+
+/* =========================================================
+ * 最新消息（只放一則：getLatestNews()，js/news.js）
+ * 由上而下：標題｜圖片（有才顯示）｜日期 YYYY.MM.DD｜消息標題｜內容（保留換行，太長時自己捲動）｜底部提示（固定文字，不能點）
+ * ========================================================= */
+// 標題、內容是店家輸入的內容（不翻譯；多語物件時依語系，js/pick-lang.js）；其他固定文字依語系
+const NEWS_STATE = { card: null, news: null };
+function renderNewsOne(card, news) {
+  NEWS_STATE.card = card;
+  NEWS_STATE.news = news;
+  card.setAttribute("aria-label", t("res.news"));
+  const head = `<div class="card-head"><h2 class="card-title serif">${esc(t("res.news"))}</h2></div>`;
+  if (!news) {
+    card.innerHTML = `${head}<p class="rec-empty">${esc(t("res.newsEmpty"))}</p>`;
+    return;
+  }
+  const date = /^\d{4}-\d{2}-\d{2}/.test(news.date || "") ? news.date.slice(0, 10).replaceAll("-", ".") : "";
+  card.innerHTML = `${head}
+    ${news.image ? `<img class="nw-img" src="${esc(news.image)}" alt="" draggable="false" />` : ""}
+    ${date ? `<div class="nw-date">${date}</div>` : ""}
+    <h3 class="nw-title${news.image ? " has-img" : ""}"${langAttr(news.title)}><span>${esc(pickLang(news.title))}</span></h3>
+    <div class="nw-body"><div class="nw-scroll" tabindex="0"${langAttr(news.body)}>${esc(pickLang(news.body))}</div></div>
+    <div class="nw-cta"><i class="ti ti-building-store" aria-hidden="true"></i>${esc(t("res.newsCta"))}</div>`;
+}
+
+/* =========================================================
+ * 影片卡（最後一張；資料共用 js/video.js 的 KF_VIDEO）：整張卡就是封面，卡片內不放播放器；整張不存進圖片
+ *   封面圖撐滿：maxresdefault.jpg → 失敗（或 YouTube 回傳 120×90 的預設灰圖）改 hqdefault.jpg → 再失敗用 --forest 漸層
+ *   「點一下」（按下到放開移動不超過 8px）開啟播放視窗；左右滑照常換卡；旁邊露出的卡片點了是轉過來，不開啟
+ * ========================================================= */
+const VIDEO_CARD = { card: null };
+const ytThumb = (id, name) => `https://img.youtube.com/vi/${encodeURIComponent(id)}/${name}.jpg`;
+function renderVideoCard(card) {
+  VIDEO_CARD.card = card;
+  const v = typeof KF_VIDEO !== "undefined" ? KF_VIDEO : null;
+  card.setAttribute("aria-label", t("res.video"));
+  card.classList.toggle("card--video", !!v?.id);
+  card.classList.remove("is-fallback");
+  if (!v?.id) {
+    card.innerHTML = `<div class="card-head"><h2 class="card-title serif">${esc(t("res.video"))}</h2></div><p class="rec-empty">${esc(t("res.videoEmpty"))}</p>`;
+    return;
+  }
+  const title = videoTitleOf(v, AppI18n.lang);
+  card.innerHTML = `
+    <button class="vd-hit" type="button" aria-haspopup="dialog" aria-label="${esc(t("res.videoAria") + (title ? "：" + title : ""))}">
+      <img class="vd-img" src="${ytThumb(v.id, "maxresdefault")}" alt="" draggable="false" />
+      <span class="vd-top"><span class="vd-head">${esc(t("res.video"))}</span></span>
+      <span class="vd-play" aria-hidden="true"><i class="ti ti-player-play"></i></span>
+      <span class="vd-bottom" aria-hidden="true"><span class="vd-cta"><i class="ti ti-player-play"></i>${esc(t("res.videoTap"))}</span></span>
+    </button>`;
+  const img = card.querySelector(".vd-img");
+  const next = () => {
+    if (img.src.includes("/maxresdefault.")) img.src = ytThumb(v.id, "hqdefault");
+    else card.classList.add("is-fallback");
+  };
+  img.addEventListener("error", next);
+  img.addEventListener("load", () => img.naturalWidth <= 120 && next());
+  const hit = card.querySelector(".vd-hit");
+  let start = null;
+  hit.addEventListener("pointerdown", (e) => (start = { x: e.clientX, y: e.clientY }));
+  hit.addEventListener("click", (e) => {
+    const moved = start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8;
+    start = null;
+    if (moved || card.classList.contains("is-side") || card.getAttribute("aria-hidden") === "true") return;
+    e.stopPropagation();
+    openVideoModal();
+  });
+}
+
+/* =========================================================
+ * 影片播放視窗：全螢幕遮罩｜標題列（「推薦影片」＋「關閉」）｜16:9 播放器（youtube-nocookie，自動播放）｜下方小字
+ * 關閉：「關閉」按鈕、點遮罩的深色區域（播放器以外）、Esc → 移除 iframe（影片完全停止），焦點回到影片卡
+ * 開啟期間：背後的 #page 設 inert（不能捲動、換卡、取得焦點），焦點只在視窗內（前後各一個哨兵把 Tab 繞回來）
+ * ========================================================= */
+const VM = { root: null, open: false };
+function buildVideoModal() {
+  const root = document.createElement("div");
+  root.className = "vm-root";
+  root.hidden = true;
+  root.setAttribute("data-html2canvas-ignore", "");
+  root.innerHTML = `
+    <span class="vm-sentinel" tabindex="0"></span>
+    <div class="vm-dialog" role="dialog" aria-modal="true" aria-labelledby="vmTitle">
+      <div class="vm-head">
+        <h2 class="vm-title" id="vmTitle"></h2>
+        <button class="vm-close press" type="button"><i class="ti ti-x" aria-hidden="true"></i><span></span></button>
+      </div>
+      <div class="vm-player"></div>
+      <p class="vm-hint"></p>
+    </div>
+    <span class="vm-sentinel" tabindex="0"></span>`;
+  document.body.append(root);
+  // 點播放器以外的地方（遮罩、標題列空白、小字）都關閉；「關閉」按鈕也在這裡處理
+  root.addEventListener("click", (e) => {
+    if (!e.target.closest(".vm-player")) closeVideoModal();
+  });
+  const [first, last] = root.querySelectorAll(".vm-sentinel");
+  // Shift+Tab 從「關閉」往前 → 播放器；Tab 從播放器往後 → 「關閉」
+  first.addEventListener("focus", () => (root.querySelector(".vm-player iframe") || root.querySelector(".vm-close")).focus());
+  last.addEventListener("focus", () => root.querySelector(".vm-close").focus());
+  document.addEventListener("keydown", (e) => {
+    if (VM.open && e.key === "Escape") {
+      e.preventDefault();
+      closeVideoModal();
+    }
+  });
+  VM.root = root;
+}
+function openVideoModal() {
+  const v = typeof KF_VIDEO !== "undefined" ? KF_VIDEO : null;
+  if (!v?.id || VM.open) return;
+  if (!VM.root) buildVideoModal();
+  const root = VM.root;
+  const title = videoTitleOf(v, AppI18n.lang);
+  root.querySelector(".vm-title").textContent = t("res.video");
+  root.querySelector(".vm-close span").textContent = t("res.close");
+  root.querySelector(".vm-hint").textContent = t("res.videoHint");
+  const f = document.createElement("iframe");
+  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&rel=0&playsinline=1`;
+  f.title = title || t("res.video");
+  f.allow = "autoplay; encrypted-media; picture-in-picture";
+  f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  root.querySelector(".vm-player").replaceChildren(f);
+  root.hidden = false;
+  VM.open = true;
+  document.body.classList.add("vm-open");
+  $("#page").inert = true;
+  root.querySelector(".vm-close").focus();
+}
+function closeVideoModal() {
+  if (!VM.open) return;
+  const root = VM.root;
+  root.querySelector(".vm-player").replaceChildren(); // 移除 iframe：影片完全停止
+  root.hidden = true;
+  VM.open = false;
+  document.body.classList.remove("vm-open");
+  $("#page").inert = false;
+  VIDEO_CARD.card?.querySelector(".vd-hit")?.focus({ preventScroll: true }); // 回到原本那張卡
+}
+
+/* =========================================================
+ * 照護服務卡（js/referral.js）：getReferral(level) 有資料時插在結果總覽之後（第 2 張），沒有就移除
+ * 卡片數量、圓點跟著增減（示範鈕切換時也即時更新）；結果頁只顯示網址文字，不做可點擊的外部連結
+ * ========================================================= */
+let CAROUSEL = null;
+const CARE = { card: null };
+function renderCareCard(level) {
+  const data = typeof getReferral === "function" ? getReferral(level) : null;
+  if (!CARE.card) {
+    CARE.card = document.createElement("section");
+    CARE.card.className = "card card--care";
+  }
+  CARE.card.setAttribute("aria-label", t("res.care"));
+  const card = CARE.card;
+  const shown = card.isConnected;
+  if (!data) {
+    if (shown) {
+      card.remove();
+      CAROUSEL?.refresh();
+    }
+    return;
+  }
+  const key = SEG_ORDER[level - 1];
+  const r = RISK[key];
+  const pill = level === 5 ? t("res.careDanger") : level === 4 ? t("res.careHigh") : t("res.careOther", { short: riskShortName(key, AppI18n.lang) });
+  const url = referralUrlText(data.url);
+  card.style.setProperty("--care-c", r.arc);
+  card.innerHTML = `
+    <div class="card-head care-head">
+      <h2 class="card-title serif">${esc(t("res.care"))}</h2>
+      <span class="care-pill">${esc(pill)}</span>
+    </div>
+    <div class="care-headline"${langAttr(data.headline)}>${esc(pickLang(data.headline))}</div>
+    <div class="care-name"${langAttr(data.name)}>${esc(pickLang(data.name))}</div>
+    <ul class="care-points">${(Array.isArray(data.points) ? data.points : []).map((p) => `<li${langAttr(p)}><i class="ti ti-check" aria-hidden="true"></i>${esc(pickLang(p))}</li>`).join("")}</ul>
+    <div class="care-bar">
+      <div class="care-l">
+        ${data.phone ? `<div class="care-k">${esc(t("res.hotline"))}</div><div class="care-phone">${esc(pickLang(data.phone))}</div>` : ""}
+        ${data.hours ? `<div class="care-hours"${langAttr(data.hours)}>${esc(pickLang(data.hours))}</div>` : ""}
+      </div>
+      <div class="care-r">
+        <img class="care-qr" src="../img/qrcode-demo.png" alt="" draggable="false" />
+        ${url ? `<div class="care-url">${esc(url)}</div>` : ""}
+        ${QR_DEMO ? `<div class="care-demo">${t("res.qrDemo")}</div>` : ""}
+      </div>
+    </div>`;
+  if (!shown) {
+    document.querySelector(".card")?.after(card); // 結果總覽之後
+    CAROUSEL?.refresh();
+  }
+  fitCareUrl();
+}
+// 網址文字：放不下時從 15 縮到 13
+function fitCareUrl() {
+  const el = CARE.card?.querySelector(".care-url");
+  if (!el) return;
+  el.classList.remove("is-small");
+  if (el.scrollWidth > el.clientWidth + 1) el.classList.add("is-small");
+}
+
+/* =========================================================
+ * 輪迴卡片輪播（N 張一圈：行走頁 4 張、SPPB 6 張；危險等級多一張照護服務卡）
+ * pos：連續的位置（每轉一張 ±1，可以一直累加）；目前頁 = pos 除以 3 的餘數
+ * d：卡片與目前頁的距離，以 N 張為一圈換算到 −N/2～N/2（只顯示 −1、0、1 三張，其他透明）
+ * 位移跟卡片寬度 W 連動：translateX = d × W × 0.81；translateZ = −min(|d|, 1.5) × W × 0.51
+ * 三張卡片同一個高度（依舞台計算），內容不足留白、超出不捲動
+ *   initCarousel({ onMeasure })  onMeasure：卡片大小改變後呼叫；頁數圓點的 aria-label 用各卡片的 aria-label
+ *   卡片增減（照護服務卡）後呼叫 refresh()
+ * ========================================================= */
+function initCarousel({ onMeasure = () => {} } = {}) {
+  const stage = $("#stage");
+  let cards = [...document.querySelectorAll(".card")];
+  let N = cards.length;
+  const C = { pos: 0, W: 740 };
+  // 上一次「停住」時的位置（拖曳中不更新），用來判斷誰要「繞到另一側」
+  let lastD = cards.map(() => null);
+  cards.forEach((c, i) => (c.dataset.i = i)); // 照護服務卡可能在輪播建立前插入
+  const mod = (n, m) => ((n % m) + m) % m;
+  const indexOf = (pos) => mod(Math.round(pos), N);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const distance = (i, pos) => {
+    const d = i - pos;
+    return d - N * Math.round(d / N);
+  };
+
+  // 依舞台大小計算卡片：高 = 舞台高 × 0.98；寬 = min(舞台寬 × 0.72, 卡片高 × 0.79)
+  function measure() {
+    const ch = stage.clientHeight * 0.98;
+    const cw = Math.min(stage.clientWidth * 0.72, ch * 0.79);
+    C.W = cw;
+    stage.style.setProperty("--card-w", `${cw}px`);
+    stage.style.setProperty("--card-h", `${ch}px`);
+    onMeasure();
+  }
+
+  function placeCard(card, d) {
+    const ad = Math.abs(d);
+    card.style.transform = `translateX(${d * C.W * 0.81}px) translateZ(${-Math.min(ad, 1.5) * C.W * 0.51}px) rotateY(${-clamp(d, -1.4, 1.4) * 42}deg)`;
+    card.style.opacity = ad > 1.45 ? 0 : 1 - Math.min(ad, 1) * 0.3;
+    card.style.filter = `brightness(${1 - Math.min(ad, 1) * 0.06})`;
+    card.style.zIndex = String(100 - Math.round(ad * 10)); // 越靠近中間越高
+    card.style.pointerEvents = ad > 1.45 ? "none" : "auto";
+    card.classList.toggle("is-side", Math.round(ad) === 1);
+  }
+
+  // settle：換頁定位（套用過場）；拖曳中只即時跟手
+  function layout(pos, settle = false) {
+    const current = indexOf(pos);
+    cards.forEach((card, i) => {
+      card.setAttribute("aria-hidden", i !== current);
+      if (REDUCED) {
+        // 減少動態：不做 3D 旋轉，只顯示目前這一張
+        card.style.transform = "none";
+        card.style.filter = "none";
+        card.style.opacity = i === current ? 1 : 0;
+        card.style.zIndex = i === current ? 2 : 1;
+        card.style.pointerEvents = i === current ? "auto" : "none";
+        return;
+      }
+      const d = distance(i, pos);
+      // 從一側繞到另一側的卡片：不要橫越中央，先直接放到新位置並透明，再淡入
+      if (settle && lastD[i] !== null && Math.abs(d - lastD[i]) > 1.5) {
+        card.style.transition = "none";
+        placeCard(card, d);
+        card.style.opacity = 0;
+        void card.offsetWidth;
+        card.style.transition = "opacity 0.5s 0.2s";
+        card.style.opacity = 1 - Math.min(Math.abs(d), 1) * 0.3;
+        clearTimeout(card._t);
+        card._t = setTimeout(() => (card.style.transition = ""), 750);
+      } else {
+        placeCard(card, d);
+      }
+      if (settle || lastD[i] === null) lastD[i] = d;
+    });
+  }
+
+  function renderDots() {
+    const i = indexOf(C.pos);
+    document.querySelectorAll(".dot").forEach((t, k) => {
+      t.classList.toggle("is-active", k === i);
+      t.setAttribute("aria-selected", k === i);
+    });
+  }
+
+  /* 閒置提醒：6 秒沒有操作（拖曳、點擊、按鍵）時播放一次，之後每 8 秒重複；一操作就停止並重新計時
+   * 卡片：一起往左偏移卡片寬度的 6% 再彈回；提示膠囊：放大到 1.06 倍再恢復，外圍金色光暈往外擴散一次
+   * 減少動態：只播放光暈 */
+  const IDLE = { first: 6000, repeat: 8000, timer: null, anims: [] };
+  function playNudge() {
+    stopNudge();
+    if (VM.open) return (IDLE.timer = setTimeout(playNudge, IDLE.repeat)); // 播放視窗開著：不提醒
+    const hint = $("#hint");
+    const base = getComputedStyle(hint).getPropertyValue("--hint-shadow").trim();
+    IDLE.anims.push(
+      hint.animate(
+        [{ boxShadow: `${base}, 0 0 0 0 rgba(47, 111, 143, 0.6)` }, { boxShadow: `${base}, 0 0 0 28px rgba(47, 111, 143, 0)` }],
+        { duration: 1100, easing: "ease-out" },
+      ),
+    );
+    if (!REDUCED) {
+      IDLE.anims.push(hint.animate([{ scale: 1 }, { scale: 1.06, offset: 0.4 }, { scale: 1 }], { duration: 900, easing: "ease-in-out" }));
+      const dx = -C.W * 0.06;
+      cards.forEach((card) =>
+        IDLE.anims.push(
+          card.animate(
+            [{ translate: "0 0" }, { translate: `${dx}px 0`, offset: 0.35, easing: "cubic-bezier(0.34, 1.4, 0.64, 1)" }, { translate: "0 0" }],
+            { duration: 900, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+          ),
+        ),
+      );
+    }
+    IDLE.timer = setTimeout(playNudge, IDLE.repeat);
+  }
+  function stopNudge() {
+    IDLE.anims.forEach((a) => a.cancel());
+    IDLE.anims = [];
+  }
+  function resetIdle() {
+    stopNudge();
+    clearTimeout(IDLE.timer);
+    IDLE.timer = setTimeout(playNudge, IDLE.first);
+  }
+
+  // step：往右轉一張 +1（顯示右邊那張）、往左轉一張 −1、0 = 彈回
+  function turn(step) {
+    C.pos = Math.round(C.pos) + step;
+    layout(C.pos, true);
+    renderDots();
+  }
+  // 頁數圓點：走最短的方向
+  function goToPage(k) {
+    const half = Math.floor(N / 2);
+    turn(mod(k - indexOf(C.pos) + half, N) - half);
+  }
+
+  // 頁數圓點：依目前的卡片產生（aria-label 用卡片的 aria-label）
+  function buildDots() {
+    $("#dots").innerHTML = cards
+      .map((c, k) => `<button class="dot" type="button" role="tab" data-i="${k}" aria-label="${esc(c.getAttribute("aria-label") || "")}"></button>`)
+      .join("");
+  }
+  buildDots();
+  $("#dots").addEventListener("click", (e) => {
+    const b = e.target.closest(".dot");
+    if (b) goToPage(Number(b.dataset.i));
+  });
+  document.addEventListener("keydown", (e) => {
+    if (VM.open) return; // 播放視窗開著：不換卡
+    if (e.key === "ArrowRight") turn(1);
+    if (e.key === "ArrowLeft") turn(-1);
+  });
+
+  // 左右拖曳：跟著手指即時轉動；放開時超過卡片寬度 16% 就往該方向轉一張，否則彈回
+  let drag = null;
+  let suppressClick = false;
+  stage.addEventListener("pointerdown", (e) => {
+    drag = { x: e.clientX, dx: 0, moved: false, id: e.pointerId };
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) < 8) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      stage.setPointerCapture(e.pointerId);
+      stage.classList.add("is-dragging");
+      cards.forEach((c) => (c.style.transition = "")); // 拖曳中不套用任何過場
+    }
+    drag.dx = dx;
+    if (!REDUCED) layout(C.pos - dx / (C.W * 0.81));
+  });
+  const end = () => {
+    if (!drag) return;
+    const { dx, moved } = drag;
+    drag = null;
+    stage.classList.remove("is-dragging");
+    if (!moved) return;
+    suppressClick = true; // 拖曳後的放開不算點擊
+    setTimeout(() => (suppressClick = false), 0);
+    const threshold = C.W * 0.16;
+    if (dx < -threshold) turn(1);
+    else if (dx > threshold) turn(-1);
+    else turn(0);
+  };
+  stage.addEventListener("pointerup", end);
+  stage.addEventListener("pointercancel", end);
+
+  // 點兩側露出的卡片：轉到那一張
+  stage.addEventListener("click", (e) => {
+    if (suppressClick) return;
+    const card = e.target.closest(".card");
+    if (!card) return;
+    const d = Math.round(distance(Number(card.dataset.i), C.pos));
+    if (d) turn(d);
+  });
+
+  // 視窗大小改變（包含 iPad 旋轉）：即時重新計算卡片大小和位置（不播過場）
+  let first = true;
+  new ResizeObserver(() => {
+    if (first) return (first = false); // 第一次由下面的進場處理
+    measure();
+    stage.classList.add("no-anim");
+    layout(C.pos);
+    fitName();
+    fitReport();
+    fitCareUrl();
+    requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove("no-anim")));
+  }).observe(stage);
+
+  // 進場：卡片從遠處（translateZ、透明）轉入定位（0.8s）
+  measure();
+  if (REDUCED) {
+    layout(C.pos);
+    renderDots();
+  } else {
+    cards.forEach((c) => {
+      c.style.transition = "none";
+      c.style.transform = `translateZ(${-C.W * 0.81}px)`;
+      c.style.opacity = 0;
+    });
+    void document.body.offsetWidth;
+    requestAnimationFrame(() => {
+      cards.forEach((c) => (c.style.transition = "transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s, filter 0.8s"));
+      layout(C.pos);
+      renderDots();
+      setTimeout(() => cards.forEach((c) => (c.style.transition = "")), 850);
+    });
+  }
+
+  // 閒置提醒：任何拖曳、點擊、按鍵都算操作（capture 階段先處理）
+  document.addEventListener("pointerdown", resetIdle, true);
+  document.addEventListener("keydown", resetIdle, true);
+  resetIdle();
+
+  // 卡片增減後（例如照護服務卡）：重新編號、重建圓點；目前所在的卡被移除時回到第 1 張
+  function refresh() {
+    const current = cards[indexOf(C.pos)];
+    cards = [...document.querySelectorAll(".card")];
+    N = cards.length;
+    cards.forEach((c, i) => (c.dataset.i = i));
+    lastD = cards.map(() => null);
+    const k = cards.indexOf(current);
+    C.pos = k < 0 ? 0 : k;
+    buildDots();
+    stage.classList.add("no-anim");
+    layout(C.pos);
+    renderDots();
+    requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove("no-anim")));
+  }
+  CAROUSEL = { refresh };
+  return { measure, turn, goToPage, refresh, get index() { return indexOf(C.pos); } };
+}
+
+/* =========================================================
+ * 語系（js/app-i18n.js、js/lang-picker.js）：頁首最右邊的地球圓鈕（與行動版首頁同一個元件，只有圖示）
+ * initResultI18n({ titleKey, rerender, refit })：各頁啟動時先呼叫（套用 data-i18n，再產生卡片與圓點）
+ *   切換語系（app:langchange）：標題、頁首、示範鈕、各頁的卡片（rerender：用目前的等級／資料重畫）、最新消息、影片、圓點名稱；
+ *   停在原本那張卡；語系存在 sessionStorage「kfm.lang」
+ *   日文字型載入完成（app:fontsready）：重新量測（refit）
+ * ========================================================= */
+function initResultI18n({ titleKey, rerender = () => {}, refit = () => {} }) {
+  AppI18n.apply();
+  document.title = t(titleKey);
+  const slot = $("#langBtn");
+  if (slot && window.LangPicker) slot.outerHTML = LangPicker.buttonHTML("light", { iconOnly: true });
+  const fit = () => {
+    fitReport();
+    fitCareUrl();
+    refit();
+  };
+  document.addEventListener("app:langchange", () => {
+    document.title = t(titleKey);
+    labelHeader();
+    renderDemoRisk();
+    rerender();
+    if (NEWS_STATE.card) renderNewsOne(NEWS_STATE.card, NEWS_STATE.news);
+    if (VIDEO_CARD.card) renderVideoCard(VIDEO_CARD.card);
+    CAROUSEL?.refresh(); // 圓點名稱；停在原本那張卡
+    fit();
+  });
+  document.addEventListener("app:fontsready", fit);
+}
+
+/* 頁面共用的啟動收尾：顯示頁面、量頁首、字型載入後再量一次 */
+function showPage(afterFonts = () => {}) {
+  $("#page").hidden = false;
+  fitName();
+  fitReport();
+  document.fonts?.ready.then(() => {
+    fitName();
+    fitReport();
+    afterFonts();
+  });
+}

@@ -1428,6 +1428,15 @@
           // TODO：握力測驗的時間還沒定，打開前填 minutes
           // { id: "grip", name: "握力\n測驗", desc: "上肢肌力", minutes: null, output: "握力評估", icon: "ti-hand-grab" },
         ],
+
+        // 受測人員（假資料；插入健保卡時依姓名＋生日找人用，內容和 roster.html、subjects.html 的 CONFIG.subjects 相同）
+        // TODO：之後改成依場域從 API 取得名單；birth：西元 "YYYY-MM-DD"
+        subjects: [
+          { id: "s001", code: "A001", name: "林淑芬", birth: "1948-03-12", gender: "女", source: "import" },
+          { id: "s002", code: "A002", name: "王小明", birth: "1954-07-21", gender: "男", source: "import" },
+          { id: "s003", code: "A003", name: "陳美玉", birth: "1945-01-30", gender: "女", source: "import" },
+          { id: "s004", code: "A004", name: "張志明", birth: "1957-05-08", gender: "男", source: "import" },
+        ],
       };
 
       /* =========================================================
@@ -1455,8 +1464,6 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
       }
-      // 行動版還沒有的頁面：一律顯示 toast，不跳到根目錄的一體機版頁面
-      const showWip = () => showToast(t("mobile.wip"));
 
       /* =========================================================
        * 首頁
@@ -1544,6 +1551,18 @@
       function startTest(test) {
         KfmDevices.ensureCalibrated(() => openFieldSheet(test), test.id);
       }
+      /* 從受測名單按「開始」時校準無效 → 校準完回來（home.html?resume=assess）：前往暫存的測驗頁網址（sessionStorage「kfm.assessResume」）
+       * 只接受 assess.html 開頭的網址；校準仍無效或沒有暫存時留在首頁 */
+      const ASSESS_RESUME = "assess";
+      function resumeAssess() {
+        let url = null;
+        try {
+          url = sessionStorage.getItem("kfm.assessResume");
+          sessionStorage.removeItem("kfm.assessResume");
+        } catch (e) {}
+        if (!url || !/^assess\.html\?/.test(url) || KfmDevices.calibration().status !== "valid") return;
+        location.replace(url);
+      }
       // 校準完回來：home.html?resume={測驗 id}，校準有效就選中那張卡並打開選擇場域；打開後把 resume 從網址拿掉（重新整理不會再跳出）
       // resume 不是合法的測驗 id 時忽略（一樣拿掉）
       function resumeTest() {
@@ -1554,6 +1573,7 @@
         q.delete("resume");
         history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
         if (id === CARD_RESUME) return resumeCardFlow();
+        if (id === ASSESS_RESUME) return resumeAssess();
         const i = CONFIG.tests.findIndex((t) => t.id === id);
         if (i < 0 || KfmDevices.calibration().status !== "valid") return;
         selectCard(i);
@@ -1589,7 +1609,7 @@
 
       /* =========================================================
        * 選擇場域：共用面板（../js/field-sheet.js；場域資料 ../js/fields.js，存在 kfm. 開頭的 key）
-       * 點測驗卡後開啟，照常可以選擇；確認場域後應進入該測驗的受測名單，行動版還沒有這頁 → 顯示 toast
+       * 點測驗卡後開啟，照常可以選擇；按「開始測驗」進入該測驗的受測名單（roster.html?test=…&field=…）
        * ========================================================= */
       let pickTest = null;
       const fieldSheet = FieldSheet.create({
@@ -1604,10 +1624,7 @@
         onConfirm(field) {
           KFFields.setCurrent(field.id);
           fieldSheet.close();
-          // TODO：建立 mobile/pages/roster.html（受測名單）後改成
-          //   location.href = `roster.html?test=${pickTest.id}&field=${field.id}`;
-          // 等面板關閉動畫結束再顯示
-          setTimeout(showWip, 350);
+          location.href = `roster.html?test=${pickTest.id}&field=${encodeURIComponent(field.id)}`;
         },
       });
       function openFieldSheet(test) {
@@ -2029,7 +2046,8 @@
        * ① onCardInserted(card) → 選擇場域（共用 FieldSheet；標題「已讀取健保卡」、副標「請選擇場域」、確認鈕「下一步」；目前場域照常預先選好）
        * ② 下一步 → 選擇測驗（#cardSheet：已讀取健保卡＋場域名稱、兩個測驗按鈕、上一步／取消）
        *    上一步 → 回到 ①（保留剛才選的場域）
-       * ③ 選測驗 → startCardTest(test)：先檢查鏡頭校準（KfmDevices.ensureCalibrated），通過後顯示「準備中」
+       * ③ 選測驗 → startCardTest(test)：先檢查鏡頭校準（KfmDevices.ensureCalibrated），通過後在選定場域的名單找這位受測者
+       *    （cardSubjectId；找不到就自動加入名單），直接前往 assess.html?test=…&field=…&subject=…（不經過名單頁）
        * 任何一步按取消、點遮罩、往下拖、Esc：endCardFlow()（面板全部收起、卡片資料清掉，留在首頁）
        * 校準過期 → 前往校準：卡片和場域暫存在 sessionStorage「kfm.cardResume」，帶 resume=card；
        *   校準完回首頁（home.html?resume=card）接回 ②「選擇測驗」；其他情況回到首頁時清掉暫存
@@ -2111,13 +2129,51 @@
         if (!CS.card || !field) return endCardFlow();
         if (KfmDevices.calibration().status !== "valid") saveCardResume();
         KfmDevices.ensureCalibrated(() => {
+          const subjectId = cardSubjectId(CS.card, field.id);
           KFFields.setCurrent(field.id);
           endCardFlow();
-          // TODO：建立行動版測驗頁後改成帶 test、field、subject 進測驗頁：
-          //   依健保卡的姓名＋生日在 field 的受測名單找這位受測者（找不到就自動加入，同一體機版 pages/home.html 的 cardSubjectId），
-          //   location.href = `assess.html?test=${testId}&field=${field.id}&subject=${subjectId}`;
-          setTimeout(showWip, 350); // 行動版還沒有測驗頁：先顯示「準備中」
+          setTimeout(() => {
+            location.href = `assess.html?test=${testId}&field=${encodeURIComponent(field.id)}&subject=${encodeURIComponent(subjectId)}`;
+          }, 350); // 等面板收合
         }, CARD_RESUME);
+      }
+
+      /* 健保卡 → 受測者 id：在場域的受測名單依「姓名＋生日」找人（同一體機版 pages/home.html）
+       * 名單＝後台匯入（CONFIG.subjects，套用受測者頁的修改 edits）＋名單頁現場新增（kfm.subjects.<fieldId>.added）
+       * 找不到：照名單頁「新增人員」的方式加入這個場域（source "onsite"、沒有編號），資料來自健保卡；名單頁、受測者頁之後都看得到 */
+      const cardBirth = (b) => `${b.rocYear + 1911}-${String(b.month).padStart(2, "0")}-${String(b.day).padStart(2, "0")}`;
+      function cardSubjectId(card, fid) {
+        const key = `kfm.subjects.${fid}`;
+        const obj = (x) => (x && typeof x === "object" ? x : {});
+        let local = {};
+        try {
+          local = obj(JSON.parse(sessionStorage.getItem(key)));
+        } catch (e) {}
+        local = { ...local, added: Array.isArray(local.added) ? local.added : [], done: obj(local.done), edits: obj(local.edits) };
+        const birth = card.birth ? cardBirth(card.birth) : "";
+        const same = (s) => s.name === card.name && s.birth === birth;
+        const imported = CONFIG.subjects.find((s) => {
+          const e = local.edits[s.id] || {};
+          return same({ name: e.name ?? s.name, birth: e.birth ?? s.birth });
+        });
+        if (imported) return imported.id;
+        const added = local.added.find(same);
+        if (added) return added.id;
+        const subject = {
+          id: `onsite-${Date.now()}`,
+          code: null, // 現場新增沒有編號
+          name: card.name,
+          birth,
+          gender: card.gender || "",
+          phone: "", // 健保卡沒有手機
+          source: "onsite",
+          done: {},
+        };
+        local.added.push(subject);
+        try {
+          sessionStorage.setItem(key, JSON.stringify(local));
+        } catch (e) {}
+        return subject.id;
       }
       function saveCardResume() {
         try {
@@ -2221,6 +2277,17 @@
           q.delete("upload");
           history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
           setTimeout(openUpSheet, 450);
+        }
+        // 從名單頁按返回：home.html?pick={測驗 id} → 選取那張測驗卡，並自動打開該測驗的「選擇場域」（同一體機版）
+        // 等進場動畫與卡片排版完成（約 450ms）再開；打開後把參數拿掉，重新整理不會再開；不是合法的測驗 id 時忽略
+        if (q.has("pick")) {
+          const i = CONFIG.tests.findIndex((t) => t.id === q.get("pick"));
+          q.delete("pick");
+          history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+          if (i >= 0) {
+            selectCard(i);
+            setTimeout(() => openFieldSheet(CONFIG.tests[i]), 450);
+          }
         }
       }
     </script>

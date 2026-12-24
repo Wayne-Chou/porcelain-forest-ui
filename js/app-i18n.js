@@ -19,6 +19,11 @@
 try {
   localStorage.removeItem("kf.layoutMode");
 } catch (e) {}
+// 清除殘留設定：設定頁的「測驗畫面樣式」（三欄式／直式）存在 localStorage「kf.assessStyle」
+//   已移除（測驗頁一律三欄式），選過的瀏覽器會一直留著這個值；載入時順手清掉。之後可以連同這幾行一起刪除
+try {
+  localStorage.removeItem("kf.assessStyle");
+} catch (e) {}
 
 (function () {
   const DICT = {
@@ -91,6 +96,7 @@ try {
       "set.about": "關於",
       "set.language": "語言",
       "set.version": "版本",
+      // 不再使用：設定頁的「測驗畫面樣式」已移除（測驗頁一律三欄式）；以下 set.style～set.styleChanged 保留不刪
       "set.style": "測驗畫面樣式",
       "set.styleNote": "點選可預覽，手機和平板都適用",
       "set.styleColumns": "三欄式",
@@ -327,6 +333,7 @@ try {
       "set.about": "情報",
       "set.language": "言語",
       "set.version": "バージョン",
+      // 不再使用：設定頁的「測驗畫面樣式」已移除（測驗頁一律三欄式）；以下 set.style～set.styleChanged 保留不刪
       "set.style": "測定画面のスタイル",
       "set.styleNote": "タップでプレビュー。スマホとタブレットの両方に適用されます",
       "set.styleColumns": "3カラム",
@@ -561,6 +568,7 @@ try {
       "set.about": "About",
       "set.language": "Language",
       "set.version": "Version",
+      // 不再使用：設定頁的「測驗畫面樣式」已移除（測驗頁一律三欄式）；以下 set.style～set.styleChanged 保留不刪
       "set.style": "Test screen style",
       "set.styleNote": "Tap to preview. Applies to both phones and tablets.",
       "set.styleColumns": "Three-column",

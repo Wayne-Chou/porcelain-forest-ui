@@ -1,0 +1,662 @@
+<!doctype html>
+<!-- 行動版 SPPB 鑑測結果頁：由一體機版 pages/result.html 複製；版面、卡片、輪播、內容相同，配色換成行動版（../css/theme.css）
+     功能用的顏色（風險五色、VIVIFRAIL 四色、半圓圖、雷達圖、同齡比較位置尺）和一體機完全相同
+     拿掉：一體機閒置倒數（KioskIdle、模擬閒置）、kf.kioskHome；左上角返回改成受測名單／鑑測紀錄／行動版首頁 -->
+<html lang="zh-Hant" data-app-i18n>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="icon" href="../img/logo.png" />
+    <link rel="apple-touch-icon" href="../img/logo.png" />
+    <title>建豐健康科技 - SPPB 鑑測結果</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css"
+    />
+    <!-- 鑑測結果頁共用（與 result-gait.html 共用版面、卡片、半圓圖、輪播） -->
+    <!-- 語系選擇（地球圓鈕＋滾輪對話框，與行動版首頁相同）、多語系 -->
+    <!-- 行動版配色（--primary、--accent、--surface…）：要在 result.css 之前 -->
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/wheel.css" />
+    <link rel="stylesheet" href="../css/lang-picker.css" />
+    <link rel="stylesheet" href="../css/result.css" />
+    <!-- 推薦商品（與行走頁、詳細報告共用）、最新消息資料（與詳細報告共用） -->
+    <link rel="stylesheet" href="../css/recommend.css" />
+    <link rel="stylesheet" href="../css/news.css" />
+    <link rel="stylesheet" href="../css/app-i18n.css" />
+    <script src="../js/wheel.js"></script>
+    <script src="../js/lang-picker.js"></script>
+    <script src="../js/app-i18n.js"></script>
+    <!-- 專家模式「聲明」：這次還沒同意就跳出（js/expert-notice.js，用共用確認視窗） -->
+    <link rel="stylesheet" href="../css/confirm-dialog.css" />
+    <script src="../js/confirm-dialog.js"></script>
+    <script src="../js/expert-notice.js"></script>
+    <script src="../js/pick-lang.js"></script>
+    <script src="../js/version.js"></script>
+    <script src="../js/recommend.js"></script>
+    <script src="../js/news.js"></script>
+    <script src="../js/video.js"></script>
+    <script src="../js/referral.js"></script>
+    <script src="../js/risk.js"></script>
+    <script src="../js/result-common.js"></script>
+    <style>
+      /* =========================================================
+       * SPPB 鑑測結果頁：共用樣式在 css/result.css（含同齡比較位置尺）；這裡只有 SPPB 卡片內容（VIVIFRAIL、總分列、雷達圖、測量數據）
+       * ========================================================= */
+      /* VIVIFRAIL 等級（總分列右側）：等級色外框；左邊字母方塊、右邊兩行文字（小字「VIVIFRAIL」＋等級名稱）；不換行
+       * 放不下時 JS（fitVivi）先縮名稱字級（--vv-fs，最小 13px），再縮字母方塊（--vv-box，最小 26px） */
+      .vivi {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
+        padding: calc(4 * var(--u)) calc(16 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
+        border-radius: calc(20 * var(--u));
+        background: var(--surface);
+        border: max(2px, calc(3 * var(--u))) solid var(--level);
+        white-space: nowrap;
+      }
+      .vivi-k {
+        font-size: max(11px, calc(15 * var(--u)));
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+      .vivi-v {
+        font-size: var(--vv-fs, max(15px, calc(26 * var(--u))));
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .vivi-letter {
+        flex: 0 0 auto;
+        width: var(--vv-box, max(30px, calc(54 * var(--u))));
+        height: var(--vv-box, max(30px, calc(54 * var(--u))));
+        border-radius: calc(14 * var(--u));
+        background: var(--level);
+        color: var(--letter, #fff);
+        display: grid;
+        place-items: center;
+        font-size: max(15px, calc(32 * var(--u)));
+        font-weight: 700;
+        line-height: 1;
+      }
+      /* 跌倒風險評估（SPPB）：標題（只有標題）→ 半圓圖＋「風險等級：X」｜總分列（左總分、右 VIVIFRAIL）｜同齡比較位置尺（css/result.css .peer）
+       * 三塊之間平均分配剩餘空間：兩個間距各是「最少 28」＋同樣多的剩餘空間（總分列上方、位置尺上下都是 margin auto）
+       * 放不下時只縮半圓圖（css/result.css .card > .gauge 可縮），文字不壓縮；位置尺下方到卡片底部最少 40（卡片的下內距） */
+      .card--sppb .gauge-text {
+        margin-bottom: calc(28 * var(--cu));
+      }
+      /* 多了總分列，13 吋直式也放不下原本大小的半圓圖：照常由半圓圖先縮（等比例），最低到 100（行走頁 150），文字不壓縮 */
+      /* 標題下方的副標（跌倒風險評估）已移除：半圓圖直接接在標題列下面，上方留 24 */
+      .card--sppb > .gauge {
+        margin-top: calc(24 * var(--cu));
+        min-height: calc(100 * var(--cu));
+      }
+      .score-row {
+        margin: auto calc(10 * var(--cu)) calc(28 * var(--cu));
+        padding: calc(12 * var(--cu)) 0;
+        border-top: calc(2 * var(--cu)) solid var(--line);
+        border-bottom: calc(2 * var(--cu)) solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(16 * var(--cu));
+        white-space: nowrap;
+      }
+      /* 總分列左欄：「SPPB 總分」下面接大字分數＋「/12」；右欄 VIVIFRAIL 等級 */
+      .score-l {
+        display: flex;
+        flex-direction: column;
+        gap: calc(6 * var(--cu));
+        min-width: 0;
+      }
+      .score-k {
+        font-size: max(var(--fmin), calc(30 * var(--cu)));
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--ink);
+      }
+      .score-v {
+        display: flex;
+        align-items: baseline; /* 分數和「/12」靠基線對齊 */
+        gap: calc(8 * var(--cu));
+      }
+      .score-num {
+        font-size: max(var(--fmin), calc(64 * var(--cu)));
+        font-weight: 600;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .score-of {
+        font-size: max(var(--fmin), calc(26 * var(--cu)));
+        font-weight: 700;
+        color: var(--muted);
+      }
+
+
+      /* 卡片 2：雷達圖＋三項分數
+       * 雷達圖 520 × 430（含三個外角的圖示徽章）；總分下方沒有「滿分 12 分」，高度讓給雷達圖
+       * 放不下時（例如英文標題換成兩行）由它先等比例縮小，最低 200 高，文字不壓縮 */
+      .radar {
+        display: block;
+        flex: 0 1 calc(430 * var(--cu));
+        min-height: calc(200 * var(--cu));
+        width: 100%;
+        max-width: calc(520 * var(--cu));
+        margin: calc(14 * var(--cu)) auto 0;
+      }
+      .total {
+        margin-top: calc(6 * var(--cu));
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: calc(18 * var(--cu));
+      }
+      .total .big {
+        font-size: max(var(--fmin), calc(80 * var(--cu))); /* 110 → 80：省下的高度讓給雷達圖（「/12」是 0.4em，跟著等比例縮小） */
+      }
+      .total .big small {
+        font-size: 0.4em;
+        color: var(--muted);
+      }
+      .rows {
+        margin-top: auto;
+      }
+      .item-row {
+        display: flex;
+        align-items: center;
+        gap: calc(24 * var(--cu));
+        padding: calc(12 * var(--cu)) 0; /* 20 → 12：省下的高度讓給雷達圖 */
+        border-top: calc(2 * var(--cu)) solid var(--line);
+      }
+      .item-ico {
+        flex: 0 0 auto;
+        width: calc(72 * var(--cu));
+        height: calc(72 * var(--cu));
+        border-radius: calc(22 * var(--cu));
+        background: var(--primary);
+        color: var(--glow-1);
+        display: grid;
+        place-items: center;
+        font-size: max(var(--fmin), calc(38 * var(--cu)));
+      }
+      .item-name {
+        flex: 1;
+        font-size: max(var(--fmin), var(--fs-lead));
+        font-weight: 700;
+      }
+      .item-score {
+        font-size: max(var(--fmin), calc(64 * var(--cu)));
+        line-height: 1;
+        color: var(--primary);
+      }
+      .item-score small {
+        margin-left: calc(4 * var(--cu));
+        font-family: var(--font-sans);
+        font-size: max(var(--fmin), var(--fs-body));
+        font-weight: 700;
+        color: var(--muted);
+      }
+
+      /* 卡片 3：測量數據 */
+      /* 卡片 3：五列（標題下方沒有小標，列的上下內距從 30 放寬到 34） */
+      #measures {
+        margin-top: calc(18 * var(--cu));
+      }
+      .measure {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: calc(24 * var(--cu));
+        padding: calc(34 * var(--cu)) 0;
+      }
+      .measure + .measure {
+        border-top: calc(2 * var(--cu)) solid var(--line);
+      }
+      .measure-k {
+        font-size: max(var(--fmin), calc(36 * var(--cu)));
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .measure-v {
+        font-size: max(var(--fmin), calc(80 * var(--cu)));
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      /* 「無法完成」「—」：文字，較小、不顯示單位 */
+      .measure-v.is-text {
+        font-family: var(--font-sans);
+        font-size: max(var(--fmin), calc(40 * var(--cu)));
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .measure-v small {
+        margin-left: calc(8 * var(--cu));
+        font-family: var(--font-sans);
+        font-size: max(var(--fmin), var(--fs-button));
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+    </style>
+  </head>
+  <body>
+    <div class="page" id="page" hidden>
+      <!-- 頁首：左上角膠囊按鈕（左）、說明「手機掃描看詳細內容」＋箭頭＋QR Code 小卡（右） -->
+      <header class="header">
+        <!-- 左上角膠囊按鈕：圖示、文字、去向依網址的 from 決定（js/result-common.js 的 initHeader） -->
+        <button class="back-pill press" id="backBtn" type="button">
+          <i class="ti ti-home" aria-hidden="true"></i><span>回首頁</span>
+        </button>
+        <!-- 姓名（含稱謂）與檢測日期：暫時隱藏，保留原始碼，之後可能再打開
+        <div class="who">
+          <h1 class="who-name serif" id="whoName"></h1>
+          <div class="who-date">檢測日期 <b id="whoDate"></b></div>
+        </div>
+        -->
+        <a class="report" id="qrCard" href="detail-sppb.html?preview=1&amp;from=result" aria-label="開啟 SPPB 詳細報告" data-i18n-attr="aria-label:res.reportAria.sppb" draggable="false">
+          <span class="report-hint" aria-hidden="true">
+            <span class="report-text">
+              <span class="report-sub" data-i18n="res.reportSub">手機掃描看詳細內容</span>
+            </span>
+            <svg class="report-arrow" focusable="false">
+              <line x1="4%" y1="50%" x2="94%" y2="50%" />
+              <line x1="94%" y1="50%" x2="76%" y2="18%" />
+              <line x1="94%" y1="50%" x2="76%" y2="82%" />
+            </svg>
+          </span>
+          <span class="qr-card"><img id="reportQr" alt="" draggable="false" /></span>
+        </a>
+        <!-- 語系選擇（js/lang-picker.js，僅圖示）：頁首最右邊；切換後由 js/result-common.js initResultI18n 立即重畫 -->
+        <span id="langBtn"></span>
+      </header>
+
+      <!-- 風險切換示範鈕（js/result-common.js；DEMO_RISK_SWITCH）：只切換畫面，不寫回紀錄 -->
+      <div class="demo-risk" id="demoRisk" role="group" aria-label="示範：切換風險等級" hidden data-html2canvas-ignore></div>
+
+      <!-- 卡片舞台：六張排成一圈 -->
+      <main class="stage" id="stage" aria-roledescription="輪播" data-i18n-attr="aria-roledescription:kiosk.carouselRole">
+        <!-- 卡片 1：跌倒風險評估（標題用 res.riskSub，與行走結果頁相同；右側 VIVIFRAIL 等級） -->
+        <section class="card card--sppb" data-i="0" aria-label="跌倒風險評估" data-i18n-attr="aria-label:res.riskSub">
+          <div class="card-head">
+            <h2 class="card-title serif" data-i18n="res.riskSub">跌倒風險評估</h2>
+          </div>
+          <svg class="gauge" id="gauge" viewBox="0 0 760 362" role="img" aria-label="跌倒風險半圓圖" data-i18n-attr="aria-label:res.gaugeAria"></svg>
+          <div class="gauge-text" id="gaugeText"></div>
+          <!-- 總分列：上下細線；左欄「SPPB 總分」下面接大字分數＋「/12」（靠基線對齊），右欄 VIVIFRAIL 等級 -->
+          <div class="score-row" id="scoreRow">
+            <div class="score-l">
+              <span class="score-k" data-i18n="res.scoreLabel">SPPB 總分</span>
+              <span class="score-v"><span class="score-num serif" id="score1"></span><span class="score-of">/12</span></span>
+            </div>
+            <div class="vivi" id="vivi" role="img">
+              <div class="vivi-letter" id="viviLetter" aria-hidden="true"></div>
+              <div aria-hidden="true">
+                <div class="vivi-k" data-i18n="res.viviShort">VIVIFRAIL</div>
+                <div class="vivi-v" id="viviText"></div>
+              </div>
+            </div>
+          </div>
+          <!-- 同齡比較（B1 位置尺；樣式在 css/result.css、填入在 js/result-common.js renderPeerScale，兩頁共用） -->
+          <div class="peer" id="peerBox" role="img">
+            <div class="peer-line" aria-hidden="true"><span class="peer-word" data-f="before"></span><span class="peer-num" data-f="num"></span><span class="peer-word" data-f="after"></span></div>
+            <div class="peer-ruler" aria-hidden="true">
+              <span class="peer-mid"></span>
+              <span class="peer-tag" data-i18n="res.you">您</span>
+              <span class="peer-tip"></span>
+              <span class="peer-dot"></span>
+            </div>
+            <!-- 位置尺下方的刻度：0%、50%、100%（三語相同；讀屏不念） -->
+            <div class="peer-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+          </div>
+        </section>
+
+        <!-- 卡片 2：行動力評估 · SPPB 評分（雷達圖＋三項分數） -->
+        <section class="card" data-i="1" aria-label="行動力評估 SPPB 評分" data-i18n-attr="aria-label:res.cardChart">
+          <div class="card-head card-head--wrap">
+            <h2 class="card-title serif" data-i18n="res.mobility">行動力評估</h2>
+            <span class="card-kind" data-i18n="res.kindSppb">· SPPB 評分</span>
+          </div>
+          <svg class="radar" id="radar" viewBox="0 0 520 430" role="img" aria-label="三項分數雷達圖" data-i18n-attr="aria-label:res.radarAria"></svg>
+          <div class="total">
+            <div class="big serif" id="score2"></div>
+          </div>
+          <div class="rows" id="itemRows"></div>
+        </section>
+
+        <!-- 卡片 3：檢測數據 · 各項結果 -->
+        <section class="card" data-i="2" aria-label="檢測數據 各項結果" data-i18n-attr="aria-label:res.cardData">
+          <div class="card-head card-head--wrap">
+            <h2 class="card-title serif" data-i18n="res.testData">檢測數據</h2>
+            <span class="card-kind" data-i18n="res.kindItems">· 各項結果</span>
+          </div>
+          <div id="measures"></div>
+        </section>
+
+        <!-- 卡片 4：推薦商品（js/recommend.js，與行走頁相同） -->
+        <section class="card" data-i="3" id="recCard" aria-label="推薦商品"></section>
+
+        <!-- 卡片 5：最新消息（getLatestNews()，與行走頁相同） -->
+        <section class="card" data-i="4" id="newsCard" aria-label="最新消息"></section>
+
+        <!-- 卡片 6：推薦影片（js/video.js，與詳細報告共用；整張不存進圖片） -->
+        <section class="card" data-i="5" id="videoCard" aria-label="推薦影片" data-html2canvas-ignore></section>
+      </main>
+
+      <!-- 底部列：頁數圓點＋滑動提示（水平置中） -->
+      <footer class="foot">
+        <nav class="pager" aria-label="頁面切換" data-i18n-attr="aria-label:res.pager">
+          <div class="dots" id="dots" role="tablist" data-html2canvas-ignore></div>
+          <div class="hint" id="hint" aria-hidden="true" data-html2canvas-ignore>
+            <i class="ti ti-hand-finger hand"></i>
+            <i class="ti ti-chevrons-left chev to-left"></i><span data-i18n="res.swipe">左右滑動查看</span><i class="ti ti-chevrons-right chev to-right"></i>
+          </div>
+        </nav>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      // 報告 QR Code 圖片（之後會依 record 替換）
+      const REPORT_QR_SRC = '../img/qrcode-demo.png';
+      // 點 QR Code 小卡開啟的詳細報告（之後接 API 時換成帶 token 的網址）
+      const REPORT_DETAIL_URL = "detail-sppb.html?preview=1&from=result";
+
+      /* =========================================================
+       * 設定區：受測人員、鑑測紀錄與其他頁重複，之後改成共用設定或 API
+       * ========================================================= */
+      const CONFIG = {
+        // 受測人員、鑑測紀錄（假資料）：和行動版紀錄頁 report.html、名單頁 roster.html 相同
+        subjects: [
+          {
+            id: "s001",
+            code: "A001",
+            name: "林淑芬",
+            birth: "1948-03-12",
+            gender: "女",
+            source: "import",
+            done: { sppb: "14:05" },
+          },
+          {
+            id: "s002",
+            code: "A002",
+            name: "王小明",
+            birth: "1954-07-21",
+            gender: "男",
+            source: "import",
+            done: {},
+          },
+          {
+            id: "s003",
+            code: "A003",
+            name: "陳美玉",
+            birth: "1945-01-30",
+            gender: "女",
+            source: "import",
+            done: { sppb: "13:52" },
+          },
+          {
+            id: "s004",
+            code: "A004",
+            name: "張志明",
+            birth: "1957-05-08",
+            gender: "男",
+            source: "import",
+            done: {},
+          },
+        ],
+
+        // 鑑測紀錄（假資料，和 report.html 相同）：{ id, subjectId, test, date, time, retest, riskLevel }
+        records: [
+          // 今天：與名單頁已完成 SPPB 的 2 位相同（同一人、同時間）
+          { id: "r001", subjectId: "s001", test: "sppb", date: daysAgo(0), time: "14:05" },
+          { id: "r002", subjectId: "s003", test: "sppb", date: daysAgo(0), time: "13:52" },
+          // 過去 60 天
+          { id: "r101", subjectId: "s002", test: "gait", date: daysAgo(1), time: "15:20", riskLevel: 2 },
+          { id: "r102", subjectId: "s004", test: "sppb", date: daysAgo(3), time: "10:40" },
+          { id: "r103", subjectId: "s004", test: "sppb", date: daysAgo(3), time: "11:05", retest: true },
+          { id: "r104", subjectId: "s001", test: "gait", date: daysAgo(9), time: "09:30", riskLevel: 0 },
+          { id: "r105", subjectId: "s003", test: "gait", date: daysAgo(17), time: "14:15" },
+          { id: "r106", subjectId: "s002", test: "sppb", date: daysAgo(26), time: "10:10" },
+          { id: "r107", subjectId: "s001", test: "sppb", date: daysAgo(40), time: "13:45" },
+          { id: "r108", subjectId: "s003", test: "sppb", date: daysAgo(55), time: "11:20" },
+        ],
+      };
+
+      // 鑑測結果（假資料）
+      // TODO：之後依紀錄從 API 取得，例如 fetch(`/api/records/${record.id}/result`)
+      const RESULT = {
+        score: 9, // SPPB 總分 0～12
+        items: { balance: 3, chair: 3, walk: 3 }, // 三項分數 0～4
+        // 測量數值：站姿、起坐是秒（站姿 null = 沒有做；起坐 null = 無法完成）
+        stand: { side: 10, semi: 10, tandem: 10 },
+        speed: 83, // 步行速度（cm/s，整數）＝ 400 ÷ 走 4 公尺的秒數（4.82 秒）；與詳細報告 API 的 speed 相同；null = 無法完成
+        chair: 12.5,
+      };
+      // 測量數據卡的五列：秒數一位小數照原本格式（10 → "10"）；步行速度 cm/s（單位三語都不翻譯）；
+      // 沒有做「—」；起坐、步行無法完成「無法完成」（文字依語系）
+      function buildMeasures(d) {
+        const unable = t("res.unable");
+        const val = (v, none, unit) => (v === null || v === undefined ? { value: none, unit: "", text: true } : { value: String(v), unit });
+        const sec = (v, none) => val(v, none, t("res.sec"));
+        return [
+          { label: t("res.m.walk"), ...val(d.speed, unable, "cm/s") },
+          { label: t("res.m.chair"), ...sec(d.chair, unable) },
+          // 三種站姿的名稱：js/risk.js 的 SPPB_TERMS（與詳細頁共用）
+          { label: sppbTerm("stand.side", AppI18n.lang), ...sec(d.stand.side, "—") },
+          { label: sppbTerm("stand.semi", AppI18n.lang), ...sec(d.stand.semi, "—") },
+          { label: sppbTerm("stand.tandem", AppI18n.lang), ...sec(d.stand.tandem, "—") },
+        ];
+      }
+
+      /* SPPB 總分 → 跌倒風險等級（key 對應 js/risk.js 的 RISK；文字和顏色在那裡，不可更改）；min～max 為各等級的分數區間 */
+      const RISK_RANGES = [
+        { key: "danger", min: 0, max: 2 },
+        { key: "high", min: 3, max: 5 },
+        { key: "mid", min: 6, max: 8 },
+        { key: "low", min: 9, max: 11 },
+        { key: "vlow", min: 12, max: 12 },
+      ];
+      const VIVIFRAIL = [
+        // 等級文字依語系：js/risk.js 的 SPPB_TERMS（與詳細頁共用；四色不可更改）
+        { letter: "A", max: 3, color: "#DC3545" },
+        { letter: "B", max: 6, color: "#FFC107", letterColor: "#3a2a00" }, // 黃底用深色字母
+        { letter: "C", max: 9, color: "#0D6EFD" },
+        { letter: "D", max: 12, color: "#198754" },
+      ];
+      const riskOf = (score) => RISK_RANGES.find((l) => score <= l.max);
+      const viviOf = (score) => VIVIFRAIL.find((l) => score <= l.max);
+
+
+      // 共用小工具、資料讀取（紀錄、受測者）、半圓圖、頁首、輪播：js/result-common.js
+
+      /* 跌倒風險半圓圖（js/result-common.js drawGauge）：指針在所屬等級的那一段裡依分數換算位置
+       *   區間只有 1 個分數 → 段的正中央；3 個分數 → 段內 1/6、3/6、5/6，分數越高越靠左 */
+      function needleAngle(score) {
+        const level = riskOf(score);
+        const k = SEG_ORDER.indexOf(level.key);
+        const count = level.max - level.min + 1;
+        const slot = level.max - score; // 0 = 最高分（最靠左）
+        const f = (2 * slot + 1) / (2 * count); // 段內位置（由左算起）
+        return 180 - 36 * k - 36 * f;
+      }
+
+      /* 雷達圖：平衡（上）、起坐（右下）、步行（左下），最大值 4，四層三角形格線
+       * 三個外角（滿分 4 的位置）外側各一個圖示徽章（和下方三列的 .item-ico 同樣式，縮小成 56；只是裝飾，aria-hidden）
+       *   徽章沿軸的方向往外推：和外角保留 16（滿分時資料點半徑約 10.5，不會碰到），斜角方向用正方形在該方向的半寬計算
+       *   viewBox 520 × 430（原本 520 × 320，加高放徽章）：中心 (260, 272)、半徑 196 不變
+       * 圖示是 Tabler Icons（outline，24 格線）的路徑，畫在 SVG 裡，跟著雷達圖一起等比例縮放 */
+      const RADAR_ICONS = {
+        balance: ["M15 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M5 20l5 -.5l1 -2", "M18 20v-5h-5.5l2.5 -6.5l-5.5 1l1.5 2"], // ti-stretching
+        chair: ["M5 11a2 2 0 0 1 2 2v2h10v-2a2 2 0 1 1 4 0v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2", "M5 11v-5a3 3 0 0 1 3 -3h8a3 3 0 0 1 3 3v5", "M6 19v2", "M18 19v2"], // ti-armchair
+        walk: ["M12 4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M7 21l3 -4", "M16 21l-2 -4l-3 -3l1 -6", "M6 12l2 -3l4 -1l3 3l3 1"], // ti-walk
+      };
+      const RADAR_BADGE = { size: 56, radius: 17, icon: 30, gap: 16 }; // .item-ico：72、圓角 22、圖示 38，等比例縮小
+      function radarBadge(key, [vx, vy], deg) {
+        const { size, radius, icon, gap } = RADAR_BADGE;
+        const ux = Math.cos((deg * Math.PI) / 180);
+        const uy = -Math.sin((deg * Math.PI) / 180);
+        // 正方形在 (ux, uy) 方向的半寬：size/2 × (|ux| + |uy|)
+        const d = gap + (size / 2) * (Math.abs(ux) + Math.abs(uy));
+        const bx = vx + ux * d;
+        const by = vy + uy * d;
+        const s = icon / 24;
+        const paths = RADAR_ICONS[key].map((p) => `<path d="${p}" />`).join("");
+        return `<g class="radar-badge" aria-hidden="true">
+          <rect x="${(bx - size / 2).toFixed(1)}" y="${(by - size / 2).toFixed(1)}" width="${size}" height="${size}" rx="${radius}" fill="#1f3b33" />
+          <g transform="translate(${(bx - icon / 2).toFixed(1)} ${(by - icon / 2).toFixed(1)}) scale(${s.toFixed(4)})" fill="none" stroke="#d9b77a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</g>
+        </g>`;
+      }
+      function drawRadar(items) {
+        const cx = 260, cy = 272, R = 196;
+        // 從頂端順時針：起坐（頂端）、平衡（右下）、步行（左下），和下方三列分數同順序
+        const axes = [
+          { key: "chair", deg: 90 },
+          { key: "balance", deg: -30 },
+          { key: "walk", deg: 210 },
+        ];
+        const poly = (r) => axes.map((a) => pt(cx, cy, r, a.deg).map((v) => v.toFixed(1)).join(",")).join(" ");
+        let html = "";
+        for (let k = 1; k <= 4; k++) html += `<polygon points="${poly((R * k) / 4)}" fill="none" stroke="rgba(31,59,51,0.16)" stroke-width="2" />`;
+        axes.forEach((a) => {
+          const [x, y] = pt(cx, cy, R, a.deg);
+          html += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(31,59,51,0.16)" stroke-width="2" />`;
+        });
+        const data = axes.map((a) => pt(cx, cy, (R * Math.max(0, Math.min(4, items[a.key]))) / 4, a.deg));
+        html += `<polygon points="${data.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="rgba(31,59,51,0.14)" stroke="#1f3b33" stroke-width="5" stroke-linejoin="round" />`;
+        data.forEach(([x, y]) => (html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#b08d57" stroke="#1f3b33" stroke-width="3" />`));
+        axes.forEach((a) => (html += radarBadge(a.key, pt(cx, cy, R, a.deg), a.deg)));
+        $("#radar").innerHTML = html;
+      }
+
+      /* =========================================================
+       * 填入內容
+       * ========================================================= */
+      /* data：RESULT（紀錄）或 DEMO.sppb[i]（示範鈕）；norm：同齡比較分類 */
+      const CUR = { data: null, norm: null }; // 目前顯示的資料（切換語系時用它重畫）
+      function renderResult(data, norm) {
+        CUR.data = data;
+        CUR.norm = norm;
+        const { score } = data;
+
+        const v = viviOf(score);
+        const vivi = $("#vivi");
+        vivi.style.setProperty("--level", v.color);
+        vivi.style.setProperty("--letter", v.letterColor || "#fff");
+        // 名稱：去掉 js/risk.js 字串開頭的字母和空白（「C 衰弱前期者」→「衰弱前期者」）；讀屏念完整的「VIVIFRAIL 等級 C，衰弱前期者」
+        const viviName = sppbTerm(`vivi.${v.letter}`, AppI18n.lang).replace(/^[A-D]\s*/, "");
+        $("#viviText").textContent = viviName;
+        $("#viviLetter").textContent = v.letter;
+        vivi.setAttribute("aria-label", t("res.viviAria", { l: v.letter, name: viviName }));
+
+        // 跌倒風險：半圓圖、「風險等級：短名稱」
+        drawGauge($("#gauge"));
+        setNeedle($("#gauge"), needleAngle(score));
+        renderRiskBlock(riskOf(score).key);
+        // 總分列：這筆紀錄的總分（示範鈕切換風險等級時不變）
+        $("#score1").textContent = RESULT.score;
+        // 同齡比較（B1 位置尺，js/result-common.js）：讀紀錄的 norm；沒有時依風險等級推示範值（TODO：之後改成 API 回傳的值）
+        renderPeerScale($("#peerBox"), norm);
+
+        drawRadar(data.items);
+        $("#score2").innerHTML = `${score} <small>/12</small>`;
+        // 順序：起坐、平衡、步行（讀屏依這個順序念）
+        const ITEMS = [
+          { key: "chair", name: t("res.chair"), icon: "ti-armchair" },
+          { key: "balance", name: t("res.balance"), icon: "ti-stretching" },
+          { key: "walk", name: t("res.gait"), icon: "ti-walk" },
+        ];
+        $("#itemRows").innerHTML = ITEMS.map(
+          (it) => `
+          <div class="item-row">
+            <span class="item-ico"><i class="ti ${it.icon}"></i></span>
+            <span class="item-name">${esc(it.name)}</span>
+            <span class="item-score serif">${data.items[it.key]}<small>/4</small></span>
+          </div>`,
+        ).join("");
+
+        $("#measures").innerHTML = buildMeasures(data)
+          .map(
+            (m) => `
+          <div class="measure">
+            <span class="measure-k">${esc(m.label)}</span>
+            <span class="measure-v serif${m.text ? " is-text" : ""}">${esc(m.value)}${m.unit ? `<small>${esc(m.unit)}</small>` : ""}</span>
+          </div>`,
+          )
+          .join("");
+        // 推薦商品：依風險等級（1–5）
+        renderRecommend($("#recCard"), SEG_ORDER.indexOf(riskOf(score).key) + 1, recordSeed);
+        renderCareCard(SEG_ORDER.indexOf(riskOf(score).key) + 1); // 照護服務卡：危險等級時插在第 2 張（js/referral.js）
+        fitVivi();
+      }
+      let recordSeed = "";
+
+
+      // 總分列放不下（左欄＋VIVIFRAIL 超出）時：先縮等級名稱字級（最小 13px），再縮字母方塊（最小 26px）；不換行
+      function fitVivi() {
+        const row = $("#scoreRow");
+        const vivi = $("#vivi");
+        vivi.style.removeProperty("--vv-fs");
+        vivi.style.removeProperty("--vv-box");
+        const over = () => row.scrollWidth > row.clientWidth + 1;
+        if (!over()) return;
+        let fs = parseFloat(getComputedStyle($("#viviText")).fontSize);
+        while (over() && fs > 13) vivi.style.setProperty("--vv-fs", (fs = Math.max(13, fs - 1)) + "px");
+        let box = $("#viviLetter").offsetWidth;
+        while (over() && box > 26) vivi.style.setProperty("--vv-box", (box = Math.max(26, box - 2)) + "px");
+      }
+
+      /* =========================================================
+       * 啟動
+       * ========================================================= */
+      function init() {
+        // 語系（js/result-common.js）：先套用固定文字，再產生卡片；切換語系時用目前的資料重畫
+        initResultI18n({ titleKey: "res.docTitle.sppb", rerender: () => renderResult(CUR.data, CUR.norm), refit: () => (fitVivi(), fitPeerTag()) });
+        const params = new URLSearchParams(location.search);
+        const recordId = params.get("record");
+        let record = null;
+        let subject;
+        let date;
+        if (recordId) {
+          record = allRecords().find((r) => r.id === recordId && r.test === "sppb");
+          subject = record && findSubject(record);
+          if (!record || !subject) {
+            showToast(t("res.notFound"));
+            setTimeout(() => (location.href = "report.html"), 1500);
+            return;
+          }
+          date = record.date;
+        } else {
+          // 從網站地圖預覽：第一位受測者、今天
+          subject = findSubject(null);
+          date = isoOf(new Date());
+        }
+
+        // 左上角：測驗完成進入（from=assess）是「‹ 受測名單」；紀錄頁進入（from=report）是「‹ 鑑測紀錄」；其他回首頁（js/result-common.js）
+        initHeader("sppb", record, params, subject);
+        initQrLink(REPORT_QR_SRC, REPORT_DETAIL_URL);
+        renderWho(subject, date);
+        recordSeed = record?.id || "preview"; // 產生示範券號用：同一筆紀錄每次打開都一樣
+        renderResult(RESULT, normOf(record, riskOf(RESULT.score).key));
+        renderNewsOne($("#newsCard"), getLatestNews());
+        renderVideoCard($("#videoCard"));
+        // 風險切換示範鈕：換成該等級的示範數據（最新消息不變）；不寫回紀錄
+        initDemoRisk(SEG_ORDER.indexOf(riskOf(RESULT.score).key), (lv) => renderResult(DEMO.sppb[lv], demoNorm(SEG_ORDER[lv])));
+        showPage(() => (fitVivi(), fitPeerTag())); // 字型載入後寬度會變，再量一次
+        initCarousel({ onMeasure: fitVivi });
+      }
+      init();
+    </script>
+  </body>
+</html>

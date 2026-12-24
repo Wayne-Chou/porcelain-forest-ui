@@ -1,0 +1,244 @@
+<!doctype html>
+<!-- 行動版步行鑑測結果頁：由一體機版 pages/result-gait.html 複製；版面、卡片、輪播、內容相同，配色換成行動版（../css/theme.css）
+     功能用的顏色（風險五色、VIVIFRAIL 四色、半圓圖、雷達圖、同齡比較位置尺）和一體機完全相同
+     拿掉：一體機閒置倒數（KioskIdle、模擬閒置）、kf.kioskHome；左上角返回改成受測名單／鑑測紀錄／行動版首頁 -->
+<html lang="zh-Hant" data-app-i18n>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="icon" href="../img/logo.png" />
+    <link rel="apple-touch-icon" href="../img/logo.png" />
+    <title>建豐健康科技 - 行走測驗鑑測結果</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css"
+    />
+    <!-- 鑑測結果頁共用（與 result.html 共用版面、卡片、半圓圖、同齡比較、輪播）；最新消息資料與詳細報告共用 -->
+    <!-- 語系選擇（地球圓鈕＋滾輪對話框，與行動版首頁相同）、多語系 -->
+    <!-- 行動版配色（--primary、--accent、--surface…）：要在 result.css 之前 -->
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/wheel.css" />
+    <link rel="stylesheet" href="../css/lang-picker.css" />
+    <link rel="stylesheet" href="../css/result.css" />
+    <link rel="stylesheet" href="../css/news.css" />
+    <link rel="stylesheet" href="../css/recommend.css" />
+    <link rel="stylesheet" href="../css/app-i18n.css" />
+    <script src="../js/wheel.js"></script>
+    <script src="../js/lang-picker.js"></script>
+    <script src="../js/app-i18n.js"></script>
+    <!-- 專家模式「聲明」：這次還沒同意就跳出（js/expert-notice.js，用共用確認視窗） -->
+    <link rel="stylesheet" href="../css/confirm-dialog.css" />
+    <script src="../js/confirm-dialog.js"></script>
+    <script src="../js/expert-notice.js"></script>
+    <script src="../js/pick-lang.js"></script>
+    <script src="../js/version.js"></script>
+    <script src="../js/recommend.js"></script>
+    <script src="../js/risk.js"></script>
+    <script src="../js/result-common.js"></script>
+    <script src="../js/news.js"></script>
+    <script src="../js/video.js"></script>
+    <script src="../js/referral.js"></script>
+    <!-- 行走測驗鑑測結果頁：樣式都在 css/result.css（結果總覽的同齡比較位置尺與 result.html 共用）
+         三張卡：結果總覽 → 依風險推薦（商品或優惠券）→ 最新消息 -->
+  </head>
+  <body>
+    <div class="page" id="page" hidden>
+      <!-- 頁首：左上角膠囊按鈕（左）、說明「手機掃描看詳細內容」＋箭頭＋QR Code 小卡（右） -->
+      <header class="header">
+        <!-- 左上角膠囊按鈕：圖示、文字、去向依網址的 from 決定（js/result-common.js 的 initHeader） -->
+        <button class="back-pill press" id="backBtn" type="button">
+          <i class="ti ti-home" aria-hidden="true"></i><span>回首頁</span>
+        </button>
+        <!-- 姓名（含稱謂）與檢測日期：暫時隱藏，保留原始碼，之後可能再打開（同 result.html）
+        <div class="who">
+          <h1 class="who-name serif" id="whoName"></h1>
+          <div class="who-date">檢測日期 <b id="whoDate"></b></div>
+        </div>
+        -->
+        <a class="report" id="qrCard" href="detail-gait.html?preview=1&amp;from=result" aria-label="開啟行走測驗詳細報告" data-i18n-attr="aria-label:res.reportAria.gait" draggable="false">
+          <span class="report-hint" aria-hidden="true">
+            <span class="report-text">
+              <span class="report-sub" data-i18n="res.reportSub">手機掃描看詳細內容</span>
+            </span>
+            <svg class="report-arrow" focusable="false">
+              <line x1="4%" y1="50%" x2="94%" y2="50%" />
+              <line x1="94%" y1="50%" x2="76%" y2="18%" />
+              <line x1="94%" y1="50%" x2="76%" y2="82%" />
+            </svg>
+          </span>
+          <span class="qr-card"><img id="reportQr" alt="" draggable="false" /></span>
+        </a>
+        <!-- 語系選擇（js/lang-picker.js，僅圖示）：頁首最右邊；切換後由 js/result-common.js initResultI18n 立即重畫 -->
+        <span id="langBtn"></span>
+      </header>
+
+      <!-- 風險切換示範鈕（DEMO_RISK_SWITCH）：只切換畫面，不寫回紀錄 -->
+      <div class="demo-risk" id="demoRisk" role="group" aria-label="示範：切換風險等級" hidden data-html2canvas-ignore></div>
+
+      <!-- 卡片舞台：四張排成一圈 -->
+      <main class="stage" id="stage" aria-roledescription="輪播" data-i18n-attr="aria-roledescription:kiosk.carouselRole">
+        <!-- 卡片 1：跌倒風險評估（標題用 res.riskSub；SPPB 頁的「結果總覽」有 VIVIFRAIL 標籤，這裡沒有） -->
+        <section class="card card--overview" data-i="0" aria-label="跌倒風險評估" data-i18n-attr="aria-label:res.riskSub">
+          <div class="card-head">
+            <h2 class="card-title serif" data-i18n="res.riskSub">跌倒風險評估</h2>
+          </div>
+          <svg class="gauge" id="gauge" viewBox="0 0 760 362" role="img" aria-label="跌倒風險半圓圖" data-i18n-attr="aria-label:res.gaugeAria"></svg>
+          <div class="gauge-text" id="gaugeText"></div>
+          <!-- 分隔線：把半圓圖、說明和下面的同齡比較分開（樣式同 SPPB 頁總分列的細線） -->
+          <hr class="peer-sep" aria-hidden="true" />
+          <!-- 同齡比較（B1 位置尺；樣式在 css/result.css、填入在 js/result-common.js renderPeerScale，兩頁共用） -->
+          <div class="peer" id="peerBox" role="img">
+            <div class="peer-line" aria-hidden="true"><span class="peer-word" data-f="before"></span><span class="peer-num" data-f="num"></span><span class="peer-word" data-f="after"></span></div>
+            <div class="peer-ruler" aria-hidden="true">
+              <span class="peer-mid"></span>
+              <span class="peer-tag" data-i18n="res.you">您</span>
+              <span class="peer-tip"></span>
+              <span class="peer-dot"></span>
+            </div>
+            <!-- 位置尺下方的刻度：0%、50%、100%（三語相同；讀屏不念） -->
+            <div class="peer-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+          </div>
+        </section>
+
+        <!-- 卡片 2：依風險等級推薦（js/result-common.js 的 RECOMMENDS） -->
+        <section class="card" data-i="1" id="recCard" aria-label="推薦商品"></section>
+
+        <!-- 卡片 3：最新消息（KF_NEWS 第一則；資料與詳細報告共用 js/news.js） -->
+        <section class="card" data-i="2" id="newsCard" aria-label="最新消息"></section>
+
+        <!-- 卡片 4：推薦影片（js/video.js，與詳細報告共用；整張不存進圖片） -->
+        <section class="card" data-i="3" id="videoCard" aria-label="推薦影片" data-html2canvas-ignore></section>
+      </main>
+
+      <!-- 底部列：頁數圓點＋滑動提示（水平置中） -->
+      <footer class="foot">
+        <nav class="pager" aria-label="頁面切換" data-i18n-attr="aria-label:res.pager">
+          <div class="dots" id="dots" role="tablist" data-html2canvas-ignore></div>
+          <div class="hint" id="hint" aria-hidden="true" data-html2canvas-ignore>
+            <i class="ti ti-hand-finger hand"></i>
+            <i class="ti ti-chevrons-left chev to-left"></i><span data-i18n="res.swipe">左右滑動查看</span><i class="ti ti-chevrons-right chev to-right"></i>
+          </div>
+        </nav>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      // 報告 QR Code 圖片（之後會依 record 替換）
+      const REPORT_QR_SRC = "../img/qrcode-demo.png";
+      // 點 QR Code 小卡開啟的詳細報告（之後接 API 時換成帶 token 的網址）
+      const REPORT_DETAIL_URL = "detail-gait.html?preview=1&from=result";
+
+      /* =========================================================
+       * 設定區：受測人員、鑑測紀錄與其他頁重複，之後改成共用設定或 API
+       * ========================================================= */
+      const CONFIG = {
+        // 受測人員、鑑測紀錄（假資料）：和行動版紀錄頁 report.html、名單頁 roster.html 相同
+        subjects: [
+          { id: "s001", code: "A001", name: "林淑芬", birth: "1948-03-12", gender: "女", source: "import" },
+          { id: "s002", code: "A002", name: "王小明", birth: "1954-07-21", gender: "男", source: "import" },
+          { id: "s003", code: "A003", name: "陳美玉", birth: "1945-01-30", gender: "女", source: "import" },
+          { id: "s004", code: "A004", name: "張志明", birth: "1957-05-08", gender: "男", source: "import" },
+        ],
+
+        // 鑑測紀錄（假資料，和 report.html 相同）：{ id, subjectId, test, date, time, retest, riskLevel }
+        records: [
+          // 今天：與名單頁已完成 SPPB 的 2 位相同（同一人、同時間）
+          { id: "r001", subjectId: "s001", test: "sppb", date: daysAgo(0), time: "14:05" },
+          { id: "r002", subjectId: "s003", test: "sppb", date: daysAgo(0), time: "13:52" },
+          // 過去 60 天
+          { id: "r101", subjectId: "s002", test: "gait", date: daysAgo(1), time: "15:20", riskLevel: 2 },
+          { id: "r102", subjectId: "s004", test: "sppb", date: daysAgo(3), time: "10:40" },
+          { id: "r103", subjectId: "s004", test: "sppb", date: daysAgo(3), time: "11:05", retest: true },
+          { id: "r104", subjectId: "s001", test: "gait", date: daysAgo(9), time: "09:30", riskLevel: 0 },
+          { id: "r105", subjectId: "s003", test: "gait", date: daysAgo(17), time: "14:15" },
+          { id: "r106", subjectId: "s002", test: "sppb", date: daysAgo(26), time: "10:10" },
+          { id: "r107", subjectId: "s001", test: "sppb", date: daysAgo(40), time: "13:45" },
+          { id: "r108", subjectId: "s003", test: "sppb", date: daysAgo(55), time: "11:20" },
+        ],
+      };
+      const DEFAULT_RISK = 1;
+
+      // 共用小工具、資料讀取（紀錄、受測者）、半圓圖、同齡比較、推薦、消息、頁首、輪播：js/result-common.js
+      // riskLevel：0–4（依序為低、稍低、中、高、危險，對應 SEG_ORDER）的整數才採用，其他一律預設 1
+      function riskLevelOf(record) {
+        const v = Number(record?.riskLevel);
+        return record?.riskLevel !== undefined && record?.riskLevel !== null && Number.isInteger(v) && v >= 0 && v <= 4 ? v : DEFAULT_RISK;
+      }
+
+      // 同齡比較（B1 位置尺）：renderPeerScale、fitPeerTag 在 js/result-common.js（與 result.html 共用）
+
+      /* 依風險等級更新：半圓圖指針、「風險等級：短名稱」、同齡比較、第 2 張卡（推薦）
+       * norm：同齡比較分類；示範鈕切換時依示範規則（不讀紀錄） */
+      let recordSeed = "";
+      const CUR = { level: 0, norm: null }; // 目前顯示的等級與同齡比較（切換語系時用它重畫）
+      function renderLevel(level, norm, sweep = true) {
+        CUR.level = level;
+        CUR.norm = norm;
+        const key = SEG_ORDER[level];
+        $(".card--overview").dataset.level = level;
+        const angle = 180 - 36 * level - 18; // 指針在該等級色段的中央
+        if (sweep) sweepNeedle($("#gauge"), angle);
+        else setNeedle($("#gauge"), angle);
+        renderRiskBlock(key);
+        renderPeerScale($("#peerBox"), norm);
+        renderRecommend($("#recCard"), level + 1, recordSeed);
+        renderCareCard(level + 1); // 照護服務卡：危險等級時插在第 2 張（js/referral.js）
+        setDemoPressed(level);
+      }
+
+      /* =========================================================
+       * 啟動：result-gait.html?record=<id>[&from=assess|report]
+       * 沒有 record 時（預覽）：第一位受測者、今天、風險等級預設 1（可用 ?risk=0–4 切換）
+       * ========================================================= */
+      function init() {
+        // 語系（js/result-common.js）：先套用固定文字，再產生卡片；切換語系時用目前的等級重畫
+        initResultI18n({ titleKey: "res.docTitle.gait", rerender: () => renderLevel(CUR.level, CUR.norm, false), refit: fitPeerTag });
+        const params = new URLSearchParams(location.search);
+        const recordId = params.get("record");
+        let record = null;
+        let subject;
+        let date;
+        if (recordId) {
+          record = allRecords().find((r) => r.id === recordId && r.test === "gait");
+          subject = record && findSubject(record);
+          if (!record || !subject) {
+            showToast(t("res.notFound"));
+            setTimeout(() => (location.href = "report.html"), 1500);
+            return;
+          }
+          date = record.date;
+        } else {
+          subject = findSubject(null);
+          date = isoOf(new Date());
+          record = { riskLevel: params.get("risk") };
+        }
+
+        // 左上角：測驗完成進入（from=assess）是「‹ 受測名單」；紀錄頁進入（from=report）是「‹ 鑑測紀錄」；其他回首頁（js/result-common.js）
+        initHeader("gait", record, params, subject);
+        initQrLink(REPORT_QR_SRC, REPORT_DETAIL_URL);
+        renderWho(subject, date);
+        drawGauge($("#gauge"));
+        const level = riskLevelOf(record);
+        recordSeed = record?.id || "preview"; // 產生示範券號用：同一筆紀錄每次打開都一樣
+        // 風險切換示範鈕（js/result-common.js；DEMO_RISK_SWITCH）：只切換畫面，不寫回紀錄
+        initDemoRisk(level, (lv) => renderLevel(DEMO.gait[lv].riskLevel, demoNorm(SEG_ORDER[lv]), false));
+        renderLevel(level, normOf(record, SEG_ORDER[level]));
+        renderNewsOne($("#newsCard"), getLatestNews());
+        renderVideoCard($("#videoCard"));
+        showPage(fitPeerTag);
+        initCarousel();
+      }
+      init();
+    </script>
+  </body>
+</html>

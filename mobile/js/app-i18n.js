@@ -14,6 +14,11 @@
  *       日文字型載入完成後觸發 "app:fontsready"（需要重新量測版面的頁面使用）
  * 樣式在 css/app-i18n.css
  * ========================================================= */
+// 清除殘留設定：行動版設定頁的「測驗畫面樣式」（三欄式／直式）存在 localStorage「kfm.assessStyle」
+//   已移除（測驗頁一律三欄式），選過的瀏覽器會一直留著這個值；行動版各頁（含測驗頁）都會載入本檔，載入時順手清掉。之後可以連同這幾行一起刪除
+try {
+  localStorage.removeItem("kfm.assessStyle");
+} catch (e) {}
 (function () {
   const DICT = {
     "zh-TW": {
@@ -26,7 +31,7 @@
       "nav.settings": "設定",
       "nav.pending": "上傳（{n} 筆待上傳）",
       "nav.wip": "「{name}」頁面製作中",
-      "mobile.wip": "行動版此頁面製作中", // 行動版還沒有的頁面（mobile/js/nav.js、mobile/pages/home.html）
+      "mobile.wip": "行動版此頁面製作中", // 行動版還沒有的頁面（mobile/js/nav.js）
 
       /* 首頁 */
       "home.docTitle": "建豐健康科技 - 鑑測首頁",
@@ -84,6 +89,20 @@
       "set.about": "關於",
       "set.language": "語言",
       "set.version": "版本",
+      // 不再使用：設定頁的「測驗畫面樣式」已移除（測驗頁一律三欄式）；以下 set.style～set.styleChanged 保留不刪
+      "set.style": "測驗畫面樣式",
+      "set.styleNote": "點選可預覽，手機和平板都適用",
+      "set.styleColumns": "三欄式",
+      "set.styleColumnsDesc": "鏡頭在中間／<wbr />人員和說明在兩側",
+      "set.styleStacked": "直式",
+      "set.styleStackedDesc": "鏡頭在上／<wbr />說明和按鈕在下",
+      "set.pvColumns": "預覽：三欄式（鏡頭在中間）",
+      "set.pvStacked": "預覽：直式（鏡頭在上）",
+      "set.pvFrame": "測驗畫面預覽",
+      "set.pvUse": "使用這個樣式",
+      "set.pvCurrent": "目前使用中",
+      "set.pvClose": "關閉",
+      "set.styleChanged": "已改為{name}",
       /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
       "dev.sleep": "待機",
       "dev.shutdown": "關機",
@@ -125,11 +144,14 @@
       /* 測驗完成彈窗（assess.html） */
       "finish.title": "完成檢測",
       "finish.question": "步行時\n是否使用輔具？",
-      "finish.no": "沒有",
-      "finish.yes": "有",
+      "finish.no": "否",
+      "finish.yes": "是",
       "finish.submit": "送出結果",
       "finish.retake": "重測",
-      "finish.hint": "請先選擇是否使用輔具",
+      "finish.hint": "請先回答是否使用輔具", // 「是／否」下方的狀態字：還沒回答時顯示
+      "finish.chosenYes": "已選擇「是」", // 狀態字：選了「是」
+      "finish.chosenNo": "已選擇「否」", // 狀態字：選了「否」
+      "assess.balNow": "{name}・維持 {n} 秒", // 手機版說明卡（平衡）：目前這一關；{name} 站姿名稱、{n} 秒數
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - 個人資料蒐集與檢測同意",
@@ -157,6 +179,7 @@
       "res.home": "回首頁",
       "res.homeKiosk": "回到一體機", // 不再使用（一體機結果頁左上角改用 res.home）
       "res.back": "受測名單",
+      "res.backReport": "鑑測紀錄", // 行動版：從紀錄頁進入結果頁時左上角的返回（回到 report.html）
       /* 一體機結果頁閒置提示（js/result-common.js）：圓圈裡是倒數數字，右邊 res.idle.body（接在數字後面讀）、下面 res.idle.hint */
       "res.idle.body": "秒後回到首頁",
       "res.idle.hint": "輕觸畫面任一處，繼續查看",
@@ -170,19 +193,23 @@
       "res.pager": "頁面切換",
       "res.swipe": "左右滑動查看",
       "res.notFound": "找不到鑑測紀錄",
-      "res.overview": "結果總覽",
+      "res.overview": "結果總覽", // 不再使用（SPPB 結果頁第一張卡改用 res.riskSub）
       "res.riskSub": "跌倒風險評估",
       "res.gaugeAria": "跌倒風險半圓圖",
-      "res.viviK": "VIVIFRAIL 等級",
+      "res.viviK": "VIVIFRAIL 等級", // 不再使用（標籤上行改用 res.viviShort）
+      "res.viviShort": "VIVIFRAIL",
+      "res.viviAria": "VIVIFRAIL 等級 {l}，{name}",
       "res.scoreLabel": "SPPB 總分", // 結果總覽的總分列
       "res.outOf12": "滿分 12 分", // 不再使用（結果總覽改用 res.scoreLabel；卡片 2 只留「9 /12」）
-      "res.peer.above": "優於 {n} 同齡長者",
-      "res.peer.below": "低於 {n} 同齡長者",
-      "res.peer.behind": "落後 {n} 同齡長者",
+      "res.peer.above": "優於 {n} 的 {range} 歲長者", // 同齡比較（{n} 百分比、{range} 5 歲年齡區間）
+      "res.peer.aboveNoAge": "優於 {n} 同齡長者", // 拿不到年齡時
+      "res.peer.range": "{a}~{b}", // 年齡區間（{a} 下限、{b} 上限）
+      "res.peer.below": "低於 {n} 同齡長者", // 不再使用（一律寫「優於 X%」）
+      "res.peer.behind": "落後 {n} 同齡長者", // 不再使用（一律寫「優於 X%」）
       "res.you": "您",
-      "res.weaker": "表現較弱",
-      "res.middle": "中間",
-      "res.stronger": "表現較好",
+      "res.weaker": "表現較弱", // 不再使用（位置尺下方的 peer-ends 已移除）
+      "res.middle": "中間", // 不再使用
+      "res.stronger": "表現較好", // 不再使用
       "res.cardChart": "行動力評估 SPPB 評分",
       "res.cardData": "檢測數據 各項結果",
       "res.details": "詳細數據", // 不再使用（卡片 3 改用 res.testData）
@@ -284,6 +311,20 @@
       "set.about": "情報",
       "set.language": "言語",
       "set.version": "バージョン",
+      // 不再使用：設定頁的「測驗畫面樣式」已移除（測驗頁一律三欄式）；以下 set.style～set.styleChanged 保留不刪
+      "set.style": "測定画面のスタイル",
+      "set.styleNote": "タップでプレビュー。スマホとタブレットの両方に適用されます",
+      "set.styleColumns": "3カラム",
+      "set.styleColumnsDesc": "カメラは中央／<wbr />対象者と説明は両側",
+      "set.styleStacked": "縦並び",
+      "set.styleStackedDesc": "カメラは上／<wbr />説明とボタンは下",
+      "set.pvColumns": "プレビュー：3カラム（カメラは中央）",
+      "set.pvStacked": "プレビュー：縦並び（カメラは上）",
+      "set.pvFrame": "測定画面のプレビュー",
+      "set.pvUse": "このスタイルを使う",
+      "set.pvCurrent": "使用中",
+      "set.pvClose": "閉じる",
+      "set.styleChanged": "{name}に変更しました",
       /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
       "dev.sleep": "スリープ",
       "dev.shutdown": "電源オフ",
@@ -325,11 +366,14 @@
       /* 測驗完成彈窗（assess.html） */
       "finish.title": "検査完了",
       "finish.question": "歩行時に補助具を\n使用しましたか？",
-      "finish.no": "なし",
-      "finish.yes": "あり",
+      "finish.no": "いいえ",
+      "finish.yes": "はい",
       "finish.submit": "結果を送信",
       "finish.retake": "やり直す",
-      "finish.hint": "補助具の使用有無を選択してください",
+      "finish.hint": "補助具の使用を先にお答えください", // 狀態字一行放得下（390 寬 16px）
+      "finish.chosenYes": "「はい」を選択しました",
+      "finish.chosenNo": "「いいえ」を選択しました",
+      "assess.balNow": "{name}・{n} 秒キープ",
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - 個人情報の収集および検査への同意",
@@ -357,6 +401,7 @@
       "res.home": "ホームへ戻る",
       "res.homeKiosk": "キオスク画面へ戻る",
       "res.back": "対象者リスト",
+      "res.backReport": "測定記録", // 行動版：從紀錄頁進入結果頁時左上角の返回
       "res.idle.body": "秒後にホームへ戻ります",
       "res.idle.hint": "画面のどこかに触れると続けて見られます",
       "res.report": "レポート",
@@ -369,19 +414,23 @@
       "res.pager": "ページ切り替え",
       "res.swipe": "左右にスワイプ",
       "res.notFound": "測定記録が見つかりません",
-      "res.overview": "結果の概要",
+      "res.overview": "結果の概要", // 不再使用
       "res.riskSub": "転倒リスク評価",
       "res.gaugeAria": "転倒リスクの半円グラフ",
-      "res.viviK": "VIVIFRAIL レベル",
+      "res.viviK": "VIVIFRAIL レベル", // 不再使用
+      "res.viviShort": "VIVIFRAIL",
+      "res.viviAria": "VIVIFRAIL レベル {l}、{name}",
       "res.outOf12": "満点 12 点",
       "res.scoreLabel": "SPPB 合計点",
-      "res.peer.above": "同年代の {n} より上",
-      "res.peer.below": "同年代の {n} より下",
-      "res.peer.behind": "同年代の {n} に及ばない",
+      "res.peer.above": "{range}歳の方の {n} より上", // 同齡比較（{n} 百分比、{range} 5 歲年齡區間）
+      "res.peer.aboveNoAge": "同年代の {n} より上", // 拿不到年齡時
+      "res.peer.range": "{a}〜{b}", // 年齡區間（{a} 下限、{b} 上限）
+      "res.peer.below": "同年代の {n} より下", // 不再使用（一律寫「優於 X%」）
+      "res.peer.behind": "同年代の {n} に及ばない", // 不再使用（一律寫「優於 X%」）
       "res.you": "あなた",
-      "res.weaker": "低め",
-      "res.middle": "中間",
-      "res.stronger": "高め",
+      "res.weaker": "低め", // 不再使用（位置尺下方的 peer-ends 已移除）
+      "res.middle": "中間", // 不再使用
+      "res.stronger": "高め", // 不再使用
       "res.cardChart": "移動能力評価 SPPB スコア",
       "res.cardData": "測定データ 項目別の結果",
       "res.details": "詳細データ",
@@ -483,6 +532,20 @@
       "set.about": "About",
       "set.language": "Language",
       "set.version": "Version",
+      // 不再使用：設定頁的「測驗畫面樣式」已移除（測驗頁一律三欄式）；以下 set.style～set.styleChanged 保留不刪
+      "set.style": "Test screen style",
+      "set.styleNote": "Tap to preview. Applies to both phones and tablets.",
+      "set.styleColumns": "Three-column",
+      "set.styleColumnsDesc": "Camera in the middle / person and guide on the sides",
+      "set.styleStacked": "Stacked",
+      "set.styleStackedDesc": "Camera on top / guide and buttons below",
+      "set.pvColumns": "Preview: Three-column (camera in the middle)",
+      "set.pvStacked": "Preview: Stacked (camera on top)",
+      "set.pvFrame": "Test screen preview",
+      "set.pvUse": "Use this style",
+      "set.pvCurrent": "Currently in use",
+      "set.pvClose": "Close",
+      "set.styleChanged": "Changed to {name}",
       /* 裝置：待機／關機確認視窗（js/confirm-dialog.js，設定頁與一體機歡迎頁共用） */
       "dev.sleep": "Sleep",
       "dev.shutdown": "Shut Down",
@@ -528,7 +591,10 @@
       "finish.yes": "Yes",
       "finish.submit": "Submit Results",
       "finish.retake": "Retake",
-      "finish.hint": "Please choose Yes or No first",
+      "finish.hint": "Please answer Yes or No first",
+      "finish.chosenYes": "You selected \u201cYes\u201d",
+      "finish.chosenNo": "You selected \u201cNo\u201d",
+      "assess.balNow": "{name} · hold {n} s",
 
       /* 一體機同意頁、隱私權政策（kiosk-consent.html）。注意：同意頁與政策的外文翻譯要經過法務確認 */
       "consent.docTitle": "建豐健康科技 - Consent to Data Collection and Testing",
@@ -556,6 +622,7 @@
       "res.home": "Back to home",
       "res.homeKiosk": "Back to kiosk",
       "res.back": "Subject list",
+      "res.backReport": "Records", // 行動版：從紀錄頁進入結果頁時左上角的返回
       "res.idle.body": "seconds until returning home",
       "res.idle.hint": "Touch anywhere to keep viewing",
       "res.report": "Report",
@@ -568,19 +635,23 @@
       "res.pager": "Page navigation",
       "res.swipe": "Swipe to see more",
       "res.notFound": "Record not found",
-      "res.overview": "Results Overview",
+      "res.overview": "Results Overview", // 不再使用
       "res.riskSub": "Fall risk assessment",
       "res.gaugeAria": "Fall risk gauge",
-      "res.viviK": "VIVIFRAIL level",
+      "res.viviK": "VIVIFRAIL level", // 不再使用
+      "res.viviShort": "VIVIFRAIL",
+      "res.viviAria": "VIVIFRAIL level {l}: {name}",
       "res.outOf12": "Out of 12 points",
       "res.scoreLabel": "SPPB total score",
-      "res.peer.above": "Better than {n} of peers",
-      "res.peer.below": "Below {n} of peers",
-      "res.peer.behind": "Behind {n} of peers",
+      "res.peer.above": "Better than {n} of people aged {range}", // 同齡比較（{n} 百分比、{range} 5 歲年齡區間）
+      "res.peer.aboveNoAge": "Better than {n} of peers", // 拿不到年齡時
+      "res.peer.range": "{a}–{b}", // 年齡區間（{a} 下限、{b} 上限）
+      "res.peer.below": "Below {n} of peers", // 不再使用（一律寫「優於 X%」）
+      "res.peer.behind": "Behind {n} of peers", // 不再使用（一律寫「優於 X%」）
       "res.you": "You",
-      "res.weaker": "Weaker",
-      "res.middle": "Middle",
-      "res.stronger": "Stronger",
+      "res.weaker": "Weaker", // 不再使用（位置尺下方的 peer-ends 已移除）
+      "res.middle": "Middle", // 不再使用
+      "res.stronger": "Stronger", // 不再使用
       "res.cardChart": "Mobility assessment: SPPB score",
       "res.cardData": "Test data: results by item",
       "res.details": "Details",

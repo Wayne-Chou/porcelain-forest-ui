@@ -1,0 +1,197 @@
+/* =========================================================
+ * 行動版：由一體機版 css/recommend.css 複製，配色換成 ../css/theme.css 的變數
+ * ========================================================= */
+/* =========================================================
+ * 推薦商品（共用元件，js/recommend.js）：商品圖片區、名稱、說明、優惠券條
+ * 鑑測結果頁（css/result.css：--ru = 卡片單位 --cu，並決定卡片內的排版）、詳細報告（css/detail.css：--ru 依螢幕寬度）
+ * 這裡只管元件本身的外觀；圖片區的大小、各區塊的上下間距由各頁決定
+ * 存圖：優惠券條有 data-html2canvas-ignore，不存進圖片
+ * ========================================================= */
+/* 商品圖片區：大小由各頁決定 */
+.rec-media {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(24 * var(--ru, 1px));
+  border: 2px solid var(--line);
+  background: radial-gradient(70% 80% at 50% 45%, #ffffff, var(--primary-tint));
+  touch-action: pan-y; /* 左右滑由這裡處理（只換圖，不換卡） */
+}
+.rec-track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  transition: transform 0.35s var(--ease-out);
+}
+.rec-track.is-dragging {
+  transition: none;
+}
+/* 每一張：--rec-pad 是圖片與圖片區邊緣的內距（contain 16、cover 0） */
+.rec-slide {
+  --rec-pad: calc(16 * var(--ru, 1px));
+  position: relative;
+  flex: 0 0 100%;
+  display: grid;
+  place-items: center;
+  padding: var(--rec-pad);
+}
+/* 商品圖：預設完整顯示（contain，object-fit／object-position 由 js/recommend.js 依每張圖的設定寫在 style）；
+ * 白底的商品圖用 multiply 和底色漸層融合，去背圖不受影響
+ * 圖片框用絕對定位撐滿「圖片區扣掉內距」的範圍（grid 裡的 height: 100% 會變成圖片原本的比例，超出圖片區被裁掉） */
+.rec-slide img {
+  position: absolute;
+  left: var(--rec-pad);
+  top: var(--rec-pad);
+  width: calc(100% - 2 * var(--rec-pad));
+  height: calc(100% - 2 * var(--rec-pad));
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+/* fit: 'cover'：圖片貼滿圖片區（不留內距，圓角由圖片區裁切），不套用 multiply；「依您的結果推薦」膠囊仍疊在上面 */
+.rec-slide.is-cover {
+  --rec-pad: 0px;
+}
+.rec-slide.is-cover img {
+  mix-blend-mode: normal;
+}
+/* 還沒有商品圖：統一占位（圖示＋「商品圖片」） */
+.rec-ph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--ru, 1px));
+}
+.rec-ph .ti {
+  font-size: calc(80 * var(--ru, 1px));
+  line-height: 1;
+  color: var(--line-strong);
+}
+.rec-ph span {
+  font-size: max(var(--fmin, 0px), calc(26 * var(--ru, 1px)));
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--muted);
+}
+/* 左上角膠囊：固定「依您的結果推薦」（系統帶入） */
+.rec-tag {
+  position: absolute;
+  left: calc(16 * var(--ru, 1px));
+  top: calc(16 * var(--ru, 1px));
+  padding: calc(6 * var(--ru, 1px)) calc(16 * var(--ru, 1px));
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--glow-1);
+  font-size: max(var(--fmin, 0px), calc(20 * var(--ru, 1px)));
+  font-weight: 700;
+  line-height: 1.3;
+}
+.rec-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(14 * var(--ru, 1px));
+  display: flex;
+  justify-content: center;
+  gap: calc(8 * var(--ru, 1px));
+}
+.rec-dots span {
+  width: calc(8 * var(--ru, 1px));
+  height: calc(8 * var(--ru, 1px));
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: width 0.3s var(--ease-out);
+}
+.rec-dots span.is-on {
+  width: calc(22 * var(--ru, 1px));
+  background: var(--primary);
+}
+.rec-name {
+  font-family: var(--font-serif);
+  font-size: max(var(--fmin, 0px), calc(40 * var(--ru, 1px)));
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--primary);
+}
+/* 商品說明：行數由各頁決定（結果頁最多 3 行、詳細頁完整顯示） */
+.rec-desc {
+  margin-top: calc(10 * var(--ru, 1px));
+  font-size: max(var(--fmin, 0px), calc(25 * var(--ru, 1px)));
+  line-height: 1.7;
+  color: var(--ink);
+}
+/* 優惠券條：左區文字｜撕線｜右區 QR */
+.ticket {
+  display: flex;
+  align-items: center;
+  padding: calc(18 * var(--ru, 1px)) calc(22 * var(--ru, 1px));
+  border-radius: calc(20 * var(--ru, 1px));
+  background: var(--primary);
+}
+.ticket-l {
+  flex: 1;
+  min-width: 0;
+  padding-right: calc(20 * var(--ru, 1px));
+}
+.ticket-k {
+  font-size: max(var(--fmin, 0px), calc(18 * var(--ru, 1px)));
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: calc(3 * var(--ru, 1px));
+  color: var(--glow-1);
+}
+.ticket-title {
+  margin-top: calc(2 * var(--ru, 1px));
+  font-family: var(--font-serif);
+  font-size: max(var(--fmin, 0px), calc(32 * var(--ru, 1px)));
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--on-primary);
+}
+.ticket-code {
+  margin-top: calc(4 * var(--ru, 1px));
+  font-size: max(var(--fmin, 0px), calc(18 * var(--ru, 1px)));
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+.ticket-r {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(6 * var(--ru, 1px));
+  padding-left: calc(20 * var(--ru, 1px));
+  border-left: 2px dashed rgba(47, 111, 143, 0.6);
+}
+.qr-mini {
+  display: block;
+  box-sizing: content-box;
+  width: calc(96 * var(--ru, 1px));
+  height: calc(96 * var(--ru, 1px));
+  padding: calc(6 * var(--ru, 1px));
+  border-radius: calc(8 * var(--ru, 1px));
+  background: #fff;
+  image-rendering: pixelated;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+/* 「憑此畫面至櫃檯」：英、日較長，超過約 170 時換行（置中） */
+.ticket-use {
+  max-width: calc(170 * var(--ru, 1px));
+  font-size: max(var(--fmin, 0px), calc(16 * var(--ru, 1px)));
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--glow-1);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* 日文、英文畫面裡退回繁中的商品名稱、說明（js/pick-lang.js langAttr 標 lang="zh-Hant"）：維持繁中字型 */
+.rec-name[lang="zh-Hant"] {
+  font-family: "Noto Serif TC", "Songti TC", serif;
+}
+.rec-desc[lang="zh-Hant"] {
+  font-family: "Noto Sans TC", "PingFang TC", -apple-system, sans-serif;
+}

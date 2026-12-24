@@ -1,0 +1,1288 @@
+/* =========================================================
+ * 瓷白森林 Porcelain Forest — 鑑測結果頁共用樣式（result.html SPPB、result-gait.html 行走測驗）
+ * 各頁只寫自己卡片內容的樣式；版面、頁首「報告」QR、卡片外框、半圓圖、風險說明、圓點與滑動提示、推薦商品、最新消息都在這裡
+ * 整頁 100dvh 直向排版：頁首｜卡片舞台（flex: 1）｜頁數圓點＋滑動提示，不捲動
+ * 頁首、底部的尺寸以 --u 計算（iPad 13 吋直式時 1 --u = 1px），與其他頁同一套做法
+ * 卡片內的尺寸都以 --cu（= 卡片寬 ÷ 740）為單位，iPad 13 吋時 --cu ≈ 1px
+ * ========================================================= */
+:root {
+  /* 配色：../css/theme.css（行動版）；一體機版的 --forest、--brass、--card… 已換成 --primary、--accent、--surface… */
+
+  --font-sans: "Noto Sans TC", "PingFang TC", -apple-system, sans-serif;
+  --font-serif: "Noto Serif TC", "Songti TC", serif;
+  /* 縮放單位：iPad 13 吋直式（1032 × 1376）時 1 --u = 1px；較小的 iPad 依「寬度」與「高度 × 0.75」中較小者等比縮小 */
+  --u: calc(min(100vw, 100dvh * 0.75) / 1032);
+  /* 橫式等內容比 1032 --u 寬時，左右各留白這麼多，內容置中 */
+  --gutter: max(0px, calc((100vw - 1032 * var(--u)) / 2));
+  /* 最小字級：一般 16px、按鈕 18px（手機上卡片內不強制，見下方媒體查詢） */
+  --fmin: 16px;
+  --bmin: 18px;
+  /* 字級：四頁共用，同一種用途用同一個變數（卡片內會依卡片寬度重新定義） */
+  --fs-display: max(var(--fmin), calc(72 * var(--u)));
+  --fs-hero-num: max(var(--fmin), calc(88 * var(--u)));
+  --fs-card-name: max(var(--fmin), calc(84 * var(--u)));
+  --fs-title: max(var(--fmin), calc(44 * var(--u)));
+  --fs-lead: max(var(--fmin), calc(32 * var(--u)));
+  --fs-button: max(var(--bmin), calc(30 * var(--u)));
+  --fs-body: max(var(--fmin), calc(26 * var(--u)));
+  --fs-small: max(var(--fmin), calc(24 * var(--u)));
+
+  /* 版面間距（iPad 13 吋直式時：上 48、左右 56、頁首與舞台 28、舞台與底部 20、底部 64 → 舞台高 960） */
+  --pad-x: calc(56 * var(--u));
+  --pad-top: calc(48 * var(--u));
+  --gap-head: calc(28 * var(--u));
+  --gap-foot: calc(20 * var(--u));
+  --pad-bottom: calc(44 * var(--u)); /* 提示膠囊加高 calc(20 * var(--u))，底部留白相應減少，舞台維持 960 */
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  /* 語系選擇（js/lang-picker.js、css/lang-picker.css）：與首頁、一體機相同；地球圓鈕和首頁鍵同大 */
+  --lp-u: max(1px, calc(2 * var(--u)));
+  --lp-dialog-w: min(max(calc(640 * var(--u)), 320px), calc(100vw - 40px));
+  --lp-dialog-r: max(20px, calc(40 * var(--u)));
+  --lp-h: calc(88 * var(--u));
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+/* 背景：中央稍亮的瓷白放射漸層 */
+body {
+  background: var(--page-bg);
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden; /* 整頁不捲動 */
+}
+.serif {
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
+/* 表單元素與 placeholder 繼承頁面字型（瀏覽器預設不會繼承） */
+input,
+textarea,
+select,
+input::placeholder,
+textarea::placeholder {
+  font: inherit;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+/* 所有按鈕：按下縮小到 0.96 */
+.press {
+  transition: transform 0.2s var(--ease-out);
+}
+.press:active {
+  transform: scale(0.96);
+}
+
+/* =========================================================
+ * 整頁：直向 flex
+ * ========================================================= */
+/* 左右邊界只加在頁首和底部；卡片舞台撐滿整個寬度（兩側露出的卡片超出畫面的部分直接裁掉，不產生捲軸） */
+.page {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--pad-top) + env(safe-area-inset-top)) 0
+    calc(var(--pad-bottom) + env(safe-area-inset-bottom));
+  overflow-x: clip;
+}
+
+/* ===== 頁首 ===== */
+.header {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding: 0 calc(var(--pad-x) + var(--gutter)); /* 橫式時置中 */
+  display: flex;
+  align-items: center; /* 左上角膠囊按鈕在左、「報告」說明＋QR Code 小卡在右（膠囊與小卡的垂直置中由 fitReport() 對齊） */
+  gap: calc(24 * var(--u));
+  animation: fadeIn 0.6s var(--ease-out) both;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+/* 左上角膠囊按鈕（圖示＋文字；js/result-common.js 的 initHeader 依網址 from 決定）：
+ * from=assess「‹ 受測名單」→ 名單頁；from=kiosk「⌂ 回首頁」→ kiosk.html；其他「⌂ 回首頁」→ home.html；三種大小完全一樣
+ * 599px 以下只顯示圖示（圓鈕），見下方窄螢幕規則 */
+.back-pill {
+  flex: 0 0 auto;
+  height: max(48px, calc(100 * var(--u)));
+  padding: 0 calc(38 * var(--u)) 0 calc(26 * var(--u));
+  border-radius: calc(999 * var(--u));
+  background: var(--surface);
+  border: 2px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  font-size: max(var(--bmin), calc(34 * var(--u)));
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.back-pill i {
+  font-size: max(var(--bmin), calc(46 * var(--u)));
+}
+.who {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.who-name {
+  margin: 0;
+  font-size: max(var(--fmin), calc(56 * var(--u)));
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.who-date {
+  margin-top: 2px;
+  font-size: max(var(--fmin), calc(24 * var(--u)));
+  line-height: 1.3;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.who-date b {
+  margin-left: 0.25em; /* 加上前面的空白約 0.5em；窄螢幕時這個空白也是換行點 */
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* 頁首右邊：報告 QR Code 小卡（樣式見下方 .qr-card）；首頁按鈕、姓名區塊和小卡靠上對齊 */
+/* 窄螢幕：小卡仍在頁首右側；姓名放不下時換行，不和小卡重疊 */
+@media (max-width: 599px) {
+  /* 手機：只有卡片內（依卡片寬度縮放）不強制最小字級；頁首和底部仍維持 16px／18px */
+  .stage {
+    --fmin: 0px;
+    --bmin: 0px;
+  }
+  .who-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* 檢測日期放不下時，日期換到下一行（不跑到小卡底下） */
+  .who-date {
+    white-space: normal;
+  }
+  .who-date b {
+    display: inline-block;
+    margin-left: 0;
+    white-space: nowrap;
+  }
+  /* 從測驗完成進入（左邊是較寬的「‹ 受測名單」）：膠囊在第一列、姓名與日期在第二列，小卡跨兩列靠右
+   * 姓名與檢測日期暫時隱藏，這段兩列排法先註解（之後打開姓名時再恢復）
+  .header.has-back {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    row-gap: calc(12 * var(--u));
+  }
+  .header.has-back .back-pill {
+    grid-row: 1;
+    justify-self: start;
+  }
+  .header.has-back .who {
+    grid-row: 2;
+  }
+  .header.has-back .qr-card {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+  */
+  /* 左上角膠囊：只顯示圖示，變成圓鈕（最小 48px）；文字隱藏，aria-label 保留完整文字（地球鈕、QR 小卡才放得下） */
+  .back-pill {
+    width: max(48px, calc(100 * var(--u)));
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+  .back-pill span {
+    display: none;
+  }
+  .back-pill i {
+    font-size: 22px;
+  }
+  /* QR 說明：箭頭縮短為 56 × 32（說明「手機掃描看詳細內容」照常顯示，放不下時 fitReport 改放到小卡下方） */
+  .report-arrow {
+    width: calc(56 * var(--u));
+    height: calc(32 * var(--u));
+  }
+}
+
+/* =========================================================
+ * 卡片舞台：輪迴卡片輪播（--card-w、--card-h 由 JS 依舞台大小設定）
+ * ========================================================= */
+.stage {
+  --card-w: calc(740 * var(--u));
+  --card-h: calc(940 * var(--u));
+  --cu: calc(var(--card-w) / 740); /* 卡片內的單位：卡片寬 ÷ 740 */
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: var(--gap-head);
+  perspective: calc(var(--card-w) * 2.973);
+  touch-action: none;
+}
+.card {
+  /* 卡片內的字級依卡片寬度縮放 */
+  --fs-small: max(var(--fmin), calc(24 * var(--cu)));
+  --fs-body: max(var(--fmin), calc(26 * var(--cu)));
+  --fs-button: max(var(--bmin), calc(30 * var(--cu)));
+  --fs-lead: max(var(--fmin), calc(32 * var(--cu)));
+  position: absolute;
+  left: calc(50% - var(--card-w) / 2);
+  top: 0;
+  width: var(--card-w);
+  height: var(--card-h);
+  padding: calc(40 * var(--cu)) calc(44 * var(--cu));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: calc(48 * var(--cu));
+  border: calc(2 * var(--cu)) solid rgba(47, 111, 143, 0.35);
+  box-shadow: 0 calc(36 * var(--cu)) calc(70 * var(--cu)) rgba(31, 58, 92, 0.2);
+  overflow: hidden;
+  transform-origin: 50% 50%;
+  transition:
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.7s,
+    filter 0.7s;
+  will-change: transform, opacity;
+}
+.stage.is-dragging .card,
+.stage.no-anim .card {
+  transition: none !important;
+}
+.card.is-side {
+  cursor: pointer;
+}
+.card-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  gap: calc(14 * var(--cu));
+  white-space: nowrap;
+}
+/* 標題＋副標放不下一行時（例如英文「Mobility assessment · SPPB score」）：副標換到下一行，不超出卡片 */
+.card-head--wrap {
+  flex-wrap: wrap;
+  row-gap: calc(4 * var(--cu));
+}
+.card-title {
+  margin: 0;
+  font-size: max(var(--fmin), calc(46 * var(--cu)));
+  line-height: 1.2;
+}
+.card-kind {
+  font-size: max(var(--fmin), calc(28 * var(--cu)));
+  font-weight: 700;
+  color: var(--muted);
+}
+/* 跌倒風險評估：跌倒風險半圓圖（五色固定，見 js/result-common.js 的 RISK） */
+/* 半圓圖：650 × 310（SVG 已裁掉圓心下方的空白）；卡片放不下時由它先縮，最低 150 高 */
+.card > .gauge {
+  display: block;
+  flex: 0 1 calc(650 * 362 / 760 * var(--cu));
+  min-height: calc(150 * var(--cu));
+  width: 100%;
+  max-width: calc(650 * var(--cu));
+  margin: calc(6 * var(--cu)) auto 0;
+}
+.gauge-text {
+  text-align: center;
+  font-size: max(var(--fmin), var(--fs-lead));
+  font-weight: 700;
+  line-height: 1.3;
+}
+/* =========================================================
+ * 底部列：頁數圓點＋滑動提示膠囊，水平置中；高度只容納這兩者
+ * ========================================================= */
+.foot {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  margin-top: var(--gap-foot);
+  padding: 0 calc(var(--pad-x) + var(--gutter)); /* 橫式時置中 */
+  display: flex;
+  justify-content: center;
+  animation: fadeIn 0.6s 0.2s var(--ease-out) both;
+}
+.pager {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+/* 頁首右邊：說明「手機掃描看詳細內容」＋黃銅箭頭＋QR Code 小卡，整組是同一個連結（前往詳細報告；讀螢幕只朗讀一次）
+ * 只有「點一下」才開啟，拖曳不開啟（initQrLink）；說明與箭頭沒有動畫 */
+.report {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u)); /* 箭頭尖端與小卡的間距 */
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+.report:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 6px;
+  border-radius: calc(32 * var(--u));
+}
+.report-hint {
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--u));
+}
+.report-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+/* QR 說明：只有一行「手機掃描看詳細內容」（原本上面的「報告」已拿掉） */
+.report-sub {
+  font-size: max(16px, calc(30 * var(--u)));
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
+}
+/* 黃銅直線箭頭：水平線＋右端箭頭頭（座標用百分比，窄螢幕縮短時線條粗細不變） */
+.report-arrow {
+  flex: none;
+  display: block;
+  width: calc(90 * var(--u));
+  height: calc(40 * var(--u));
+  overflow: visible;
+  stroke: var(--accent);
+  stroke-width: max(2px, calc(5 * var(--u)));
+  stroke-linecap: round;
+  fill: none;
+}
+/* 放不下時（JS 加上 is-below）：說明＋箭頭改放在 QR 小卡正下方置中，箭頭改為向上 */
+.report.is-below {
+  flex-direction: column-reverse;
+  gap: calc(8 * var(--u));
+}
+.report.is-below .report-hint {
+  flex-direction: row-reverse;
+  gap: calc(8 * var(--u));
+  /* 不撐寬整組：說明比小卡寬時以小卡為中心往兩側超出，整組寬度＝小卡（右邊的地球鈕不會被擠出畫面）；
+   * 超出頁首右邊界時由 fitReport 整行往左移 */
+  width: 0;
+  align-self: center;
+  justify-content: center;
+}
+.report.is-below .report-arrow {
+  width: max(22px, calc(32 * var(--u)));
+  height: max(22px, calc(32 * var(--u)));
+  transform: rotate(-90deg);
+}
+
+/* 報告 QR Code 小卡：只剩 QR Code，按下時縮到 0.97
+ * QR Code 固定正方形 140～150px（13 吋 150px；較小的畫面不低於 140px，才掃得到）；內距與白色留白依 --u 縮小 */
+.qr-card {
+  --qr: clamp(140px, calc(150 * var(--u)), 150px);
+  flex: 0 0 auto;
+  padding: calc(14 * var(--u)); /* 原本 18，跟著 QR 200 → 150 縮小 */
+  border-radius: calc(32 * var(--u));
+  background: var(--surface);
+  box-shadow:
+    0 0 0 2px rgba(47, 111, 143, 0.35),
+    0 16px 36px rgba(31, 58, 92, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.25s var(--ease-spring);
+}
+.qr-card:active {
+  transform: scale(0.97);
+}
+.qr-card img {
+  display: block;
+  box-sizing: content-box;
+  width: var(--qr);
+  height: var(--qr);
+  aspect-ratio: 1;
+  padding: max(6px, calc(9 * var(--u))); /* 白色 quiet zone（原本 12） */
+  background: #fff;
+  image-rendering: pixelated;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+.dots {
+  height: max(44px, calc(44 * var(--u)));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(18 * var(--u));
+}
+/* 圓點本身 calc(16 * var(--u))；用透明的 ::after 把可點擊範圍擴大到 44 × 44 */
+.dot {
+  position: relative;
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+  border-radius: calc(999 * var(--u));
+  background: var(--line-strong);
+  transition:
+    width 0.4s var(--ease-spring),
+    background 0.4s var(--ease-spring);
+}
+.dot::after {
+  content: "";
+  position: absolute;
+  /* 可點擊範圍：以圓點為中心至少 44 × 44px */
+  top: calc(50% - 22px);
+  bottom: calc(50% - 22px);
+  left: min(calc(50% - 22px), calc(-9 * var(--u)));
+  right: min(calc(50% - 22px), calc(-9 * var(--u)));
+}
+.dot.is-active {
+  width: calc(48 * var(--u));
+  background: var(--primary);
+}
+/* 滑動提示膠囊：一直顯示（iPad 13 吋：高 100、左右內距 44、文字 38、圖示 48） */
+.hint {
+  --hint-shadow: 0 calc(12 * var(--u)) calc(28 * var(--u)) rgba(31, 58, 92, 0.28);
+  height: calc(100 * var(--u));
+  padding: 0 calc(44 * var(--u));
+  border-radius: calc(999 * var(--u));
+  background: var(--primary);
+  box-shadow: var(--hint-shadow);
+  display: flex;
+  align-items: center;
+  gap: calc(18 * var(--u));
+  font-size: max(var(--fmin), calc(38 * var(--u)));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--on-primary);
+  white-space: nowrap;
+}
+.hint i {
+  font-size: max(var(--fmin), calc(48 * var(--u)));
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--glow-1);
+}
+.hint .hand {
+  animation: sway 1.2s ease-in-out infinite alternate;
+}
+.hint .to-left {
+  animation: nudgeLeft 0.9s ease-in-out infinite alternate;
+}
+.hint .to-right {
+  animation: nudgeRight 0.9s ease-in-out infinite alternate;
+}
+/* 手指左右擺動（2.4s 一個來回，位移約 calc(14 * var(--u))） */
+@keyframes sway {
+  from {
+    transform: translateX(calc(-7 * var(--u))) rotate(-8deg);
+  }
+  to {
+    transform: translateX(calc(7 * var(--u))) rotate(8deg);
+  }
+}
+/* 雙箭頭往外晃動（1.8s 一個循環，位移 calc(12 * var(--u))） */
+@keyframes nudgeLeft {
+  from {
+    transform: translateX(0);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateX(calc(-12 * var(--u)));
+    opacity: 1;
+  }
+}
+@keyframes nudgeRight {
+  from {
+    transform: translateX(0);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateX(calc(12 * var(--u)));
+    opacity: 1;
+  }
+}
+
+/* ===== 提示訊息 ===== */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(calc(36 * var(--u)) + env(safe-area-inset-top));
+  transform: translate(-50%, calc(-24 * var(--u)));
+  padding: calc(22 * var(--u)) calc(40 * var(--u));
+  border-radius: calc(999 * var(--u));
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: max(var(--bmin), calc(30 * var(--u)));
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.35s var(--ease-spring);
+  z-index: 600;
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* =========================================================
+ * 卡片內的排版：一律不壓縮（放不下時只縮半圓圖、商品大圖、消息內文，見各自的 flex-shrink）
+ * ========================================================= */
+.card > * {
+  flex-shrink: 0;
+}
+
+/* 大字數字（SPPB 詳細數據卡的總分） */
+.big {
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+ * 同齡比較（B1 位置尺；兩頁結果總覽共用，填入在 js/result-common.js 的 renderPeerScale）
+ * 結果句｜位置尺（漸層橫條＋「您」標記＋50% 刻度）｜刻度文字 0%・50%・100%
+ * 上下 margin auto：在上一塊下方到卡片底部的剩餘空間裡垂直置中（SPPB 頁和總分列平均分配），左右留 10
+ * 行走頁：同齡比較上方有分隔線（.peer-sep）；下方最少 40（卡片的下內距）
+ * ========================================================= */
+/* 行走頁：標題就是「跌倒風險評估」（沒有下方小字），半圓圖和標題之間留 24 */
+.card--overview > .gauge {
+  margin-top: calc(24 * var(--cu));
+}
+.peer {
+  margin: auto calc(10 * var(--cu));
+}
+/* 行走頁：半圓圖說明和同齡比較之間的分隔線（顏色、粗細、左右寬度同 SPPB 頁總分列 .score-row 的細線）
+ * 「風險等級：X」下方最少 32、線下方到結果句最少 32；多出的空間平均分在線的上下（各一個 auto），卡片底部也分到一份 */
+.card--overview .gauge-text {
+  margin-bottom: calc(32 * var(--cu));
+}
+.peer-sep {
+  flex: none;
+  height: 0;
+  margin: auto calc(10 * var(--cu));
+  border: 0;
+  border-top: calc(2 * var(--cu)) solid var(--line);
+}
+.card--overview .peer {
+  margin-top: calc(32 * var(--cu));
+}
+.peer-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap; /* 結果句較長（英文含年齡區間）時換行，不超出卡片；每段本身不斷行 */
+  gap: 0 calc(14 * var(--cu));
+  color: var(--primary);
+  text-align: center;
+}
+.peer-line > * {
+  white-space: nowrap;
+}
+.peer-word {
+  font-size: max(var(--fmin), calc(30 * var(--cu)));
+  font-weight: 700;
+  line-height: 1.2;
+}
+.peer-num {
+  font-family: var(--font-serif);
+  font-size: max(var(--fmin), calc(80 * var(--cu)));
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+/* 位置尺：--pos 為標記位置（%）；標籤寬固定，靠近邊緣時往內收（不超出橫條），三角形仍對準圓點
+ * 上方空間依標籤實際尺寸計算：標籤高＋三角形高＋圓點超出橫條的部分＋與圓點的間隔＋與結果句的空白 28 */
+/* 位置尺（.peer-ruler 和裡面的中線、圓點、尖角、「您」標籤）：功能用的顏色，和一體機完全相同，不換成行動版配色 */
+.peer-ruler {
+  --pos: 50%;
+  --bar-h: calc(20 * var(--cu));
+  --dot: calc(40 * var(--cu));
+  --dot-over: calc((var(--dot) - var(--bar-h)) / 2); /* 圓點超出橫條的部分 */
+  --tip-gap: calc(2 * var(--cu)); /* 三角形尖端與圓點的間隔 */
+  --tip-w: calc(28 * var(--cu));
+  --tip-h: calc(16 * var(--cu));
+  --tag-fs: max(var(--fmin), calc(34 * var(--cu)));
+  --tag-py: calc(10 * var(--cu));
+  --tag-h: calc(var(--tag-fs) * 1.3 + var(--tag-py) * 2 + 4px); /* 字高（行高 1.3）＋上下內距＋上下框 */
+  --tag-w: calc(var(--tag-fs) * var(--tag-em, 1) + 56 * var(--cu) + 4px); /* 「您」（依語系的文字寬，--tag-em 由 JS 量）＋左右內距 28＋左右框 */
+  position: relative;
+  height: var(--bar-h);
+  margin-top: calc(var(--tag-h) + var(--tip-h) + var(--dot-over) + var(--tip-gap) + 28 * var(--cu));
+  border-radius: calc(10 * var(--cu));
+  background: linear-gradient(to right, #efe9de, #d9c3a0 50%, #1f3b33);
+}
+.peer-mid {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: calc(2 * var(--cu));
+  height: calc(16 * var(--cu));
+  margin-left: calc(-1 * var(--cu));
+  background: #b08d57;
+}
+/* 位置尺下方的刻度文字：0%（左端）、50%（中點，和 .peer-mid 對齊）、100%（右端）；讀屏不念（aria-hidden）
+ * 三欄 1fr auto 1fr：中間那欄永遠在正中；上方留出中點刻度的高度 16＋間隔 4 */
+.peer-scale {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  margin-top: calc(20 * var(--cu));
+  font-size: max(13px, calc(18 * var(--cu)));
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.peer-scale > :last-child {
+  text-align: right;
+}
+.peer-dot,
+.peer-tip,
+.peer-tag {
+  position: absolute;
+  transition: left 0.3s var(--ease-out);
+}
+.peer-dot {
+  left: var(--pos);
+  top: 50%;
+  width: var(--dot);
+  height: var(--dot);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #fffdf9;
+  border: calc(6 * var(--cu)) solid #1f3b33;
+}
+/* 朝下的小三角形：對準圓點 */
+.peer-tip {
+  left: var(--pos);
+  bottom: calc(100% + var(--dot-over) + var(--tip-gap));
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  border-left: calc(var(--tip-w) / 2) solid transparent;
+  border-right: calc(var(--tip-w) / 2) solid transparent;
+  border-top: var(--tip-h) solid #1f3b33;
+}
+.peer-tag {
+  left: clamp(0%, calc(var(--pos) - var(--tag-w) / 2), calc(100% - var(--tag-w)));
+  bottom: calc(100% + var(--dot-over) + var(--tip-gap) + var(--tip-h) - 1px); /* 和三角形接在一起 */
+  box-sizing: border-box;
+  width: var(--tag-w);
+  padding: var(--tag-py) 0;
+  border-radius: 999px;
+  border: 2px solid #b08d57;
+  background: #1f3b33;
+  color: #f6f1e8;
+  font-size: var(--tag-fs);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .peer-dot,
+  .peer-tip,
+  .peer-tag {
+    transition: none;
+  }
+}
+
+/* 一體機閒置提示（.ki-*）：已搬到共用的 css/kiosk-idle.css（js/kiosk-idle.js） */
+
+/* =========================================================
+ * 第 2 張：推薦商品（元件外觀在 css/recommend.css，這裡是卡片內的排版）
+ * 圖片區｜名稱｜說明｜優惠券條（有 discount 才顯示，推到卡片底部）
+ * ========================================================= */
+.card {
+  --ru: var(--cu); /* css/recommend.css 的尺寸單位 */
+}
+.rec-empty {
+  margin: auto 0;
+  text-align: center;
+  font-size: max(var(--fmin), var(--fs-body));
+  color: var(--muted);
+}
+/* 商品圖片區：約 400（平板上至少約 360），放不下時先縮這裡（最低 240；日文、英文的優惠券條較高）；圖片內距 16（css/recommend.css） */
+.card > .rec-media {
+  flex: 0 1 calc(400 * var(--cu));
+  min-height: calc(240 * var(--cu));
+  margin-top: calc(18 * var(--cu));
+}
+.card > .rec-name {
+  margin-top: calc(18 * var(--cu));
+}
+/* 說明：最多 3 行；英文較長（一定排滿 3 行），字級與行高略小，讓圖片區保持約 360 以上 */
+html:lang(en) .card > .rec-desc {
+  font-size: max(var(--fmin), calc(24 * var(--cu)));
+  line-height: 1.55;
+}
+.card > .rec-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.card > .ticket {
+  margin-top: auto;
+}
+
+/* =========================================================
+ * 風險切換示範鈕（js/result-common.js initDemoRisk；DEMO_RISK_SWITCH）：頁首下方一排小按鈕，不擋卡片舞台
+ * ========================================================= */
+.demo-risk {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  margin-top: calc(14 * var(--u));
+  padding: 0 calc(var(--pad-x) + var(--gutter));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: max(6px, calc(10 * var(--u)));
+}
+.demo-tag {
+  flex: none;
+  padding: 0 max(8px, calc(12 * var(--u)));
+  height: max(24px, calc(34 * var(--u)));
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1.5px dashed var(--line-strong);
+  color: var(--muted);
+  font-size: max(13px, calc(20 * var(--u)));
+  font-weight: 700;
+  white-space: nowrap;
+}
+.demo-btn {
+  flex: none;
+  min-width: max(44px, calc(76 * var(--u)));
+  height: max(32px, calc(44 * var(--u)));
+  padding: 0 max(8px, calc(14 * var(--u)));
+  border-radius: 999px;
+  border: 2px solid var(--risk-border);
+  background: var(--risk-bg);
+  color: var(--risk-text);
+  font-size: max(14px, calc(22 * var(--u)));
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.2s var(--ease-out);
+}
+.demo-btn[aria-pressed="true"] {
+  border-width: 4px;
+  transform: scale(1.08);
+}
+/* 手機：英、日的等級名稱較長（示範用的按鈕），字縮到 12px、內距 5px 排成一行；還是放不下時換行 */
+@media (max-width: 599px) {
+  .demo-risk {
+    flex-wrap: wrap;
+    gap: 6px 4px;
+    padding: 0 12px;
+  }
+  .demo-tag,
+  .demo-btn {
+    padding: 0 5px;
+    font-size: 12px;
+  }
+  .demo-btn {
+    min-width: 0;
+  }
+}
+
+/* =========================================================
+ * 第 3 張：最新消息（只放一則）
+ * 標題、圖片、日期、消息標題、底部提示固定；內容太長時自己捲動，底部淡出
+ * ========================================================= */
+#newsCard .card-head {
+  margin-bottom: calc(26 * var(--cu));
+}
+.nw-img {
+  display: block;
+  width: 100%;
+  height: calc(280 * var(--cu));
+  margin-bottom: calc(22 * var(--cu));
+  border-radius: calc(24 * var(--cu));
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+.nw-date {
+  font-size: max(var(--fmin), calc(22 * var(--cu)));
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: calc(2 * var(--cu));
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+/* 消息標題：左邊黃銅直條（高度跟標題等高） */
+.nw-title {
+  margin: calc(12 * var(--cu)) 0 0;
+  display: flex;
+  gap: calc(18 * var(--cu));
+  font-family: var(--font-serif);
+  font-size: max(var(--fmin), calc(46 * var(--cu)));
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--primary);
+}
+.nw-title.has-img {
+  font-size: max(var(--fmin), calc(40 * var(--cu)));
+}
+.nw-title::before {
+  content: "";
+  flex: none;
+  width: calc(8 * var(--cu));
+  border-radius: calc(4 * var(--cu));
+  background: var(--accent);
+}
+/* 退回繁中的襯線標題（css/app-i18n.css 對 lang="zh-Hant" 一律用無襯線）：維持襯線 TC */
+body .nw-title[lang="zh-Hant"],
+body .care-headline[lang="zh-Hant"] {
+  font-family: "Noto Serif TC", "Songti TC", serif;
+}
+.nw-title span {
+  min-width: 0;
+}
+/* 內容：佔掉剩下的高度，太長時自己捲動（上下滑由這裡處理，左右滑仍是換卡）；保留後台輸入的換行 */
+.card > .nw-body {
+  position: relative;
+  flex: 1 1 0;
+  min-height: calc(60 * var(--cu));
+  margin-top: calc(26 * var(--cu));
+}
+.nw-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-bottom: calc(28 * var(--cu));
+  font-size: max(var(--fmin), calc(26 * var(--cu)));
+  line-height: 1.85;
+  color: var(--ink);
+  white-space: pre-line;
+}
+.nw-body::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(40 * var(--cu));
+  background: linear-gradient(rgba(255, 255, 255, 0), var(--surface));
+  pointer-events: none;
+}
+/* 底部提示（固定文字，不能點） */
+.nw-cta {
+  margin-top: calc(16 * var(--cu));
+  height: calc(76 * var(--cu));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--cu));
+  border-radius: 999px;
+  border: 2px solid var(--primary);
+  color: var(--primary);
+  font-size: max(var(--fmin), calc(26 * var(--cu)));
+  font-weight: 700;
+}
+.nw-cta .ti {
+  font-size: calc(30 * var(--cu));
+}
+
+/* =========================================================
+ * 影片卡（js/result-common.js renderVideoCard）：整張卡就是封面，點一下開啟播放視窗（openVideoModal）
+ * 封面圖撐滿（maxresdefault → hqdefault → 都失敗時 --forest 漸層）｜上：標題疊在深色漸層上｜約 44%：播放鈕｜下：深色漸層＋「點一下觀看影片」膠囊
+ * ========================================================= */
+.card.card--video {
+  padding: 0;
+  border: 2px solid var(--accent);
+  background: linear-gradient(160deg, #2f5277 0%, var(--primary) 55%, #13253b 100%);
+}
+.vd-hit {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: pan-y; /* 左右滑交給外層換卡 */
+}
+.vd-hit:focus-visible {
+  outline: 4px solid var(--glow-1);
+  outline-offset: -10px;
+}
+.vd-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.card--video.is-fallback .vd-img {
+  display: none;
+}
+.vd-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: calc(40 * var(--cu)) calc(44 * var(--cu)) calc(130 * var(--cu));
+  background: linear-gradient(to bottom, rgba(19, 37, 59, 0.85), rgba(19, 37, 59, 0));
+}
+.vd-head {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: max(var(--fmin), calc(40 * var(--cu)));
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--on-primary);
+}
+.vd-play {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: calc(160 * var(--cu));
+  height: calc(160 * var(--cu));
+  border-radius: 50%;
+  border: calc(4 * var(--cu)) solid var(--accent);
+  background: rgba(31, 58, 92, 0.92);
+  color: var(--on-primary);
+  font-size: calc(76 * var(--cu));
+  line-height: 1;
+}
+.vd-play .ti {
+  transform: translateX(calc(6 * var(--cu))); /* 三角形視覺置中 */
+}
+.vd-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  padding: calc(170 * var(--cu)) calc(44 * var(--cu)) calc(48 * var(--cu));
+  background: linear-gradient(to bottom, rgba(19, 37, 59, 0), rgba(19, 37, 59, 0.95));
+}
+.vd-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(10 * var(--cu));
+  height: calc(64 * var(--cu));
+  padding: 0 calc(32 * var(--cu));
+  border-radius: 999px;
+  background: var(--glow-1);
+  color: var(--primary);
+  font-size: max(var(--fmin), calc(26 * var(--cu)));
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.vd-cta .ti {
+  font-size: calc(30 * var(--cu));
+}
+
+/* =========================================================
+ * 影片播放視窗（js/result-common.js openVideoModal）：全螢幕遮罩（不用毛玻璃）｜標題列（標題＋「關閉」）｜16:9 播放器｜下方小字
+ * 關閉：「關閉」、點遮罩的深色區域（播放器以外）、Esc；關閉時移除 iframe（影片停止）
+ * 開啟期間背後頁面 inert（不能捲動、換卡、取得焦點）
+ * ========================================================= */
+.vm-root {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 24px) calc(40 * var(--u) + env(safe-area-inset-right))
+    calc(env(safe-area-inset-bottom) + 24px) calc(40 * var(--u) + env(safe-area-inset-left));
+  background: rgba(13, 24, 38, 0.88);
+  animation: vmIn 0.2s ease-out both;
+}
+.vm-root[hidden] {
+  display: none;
+}
+@keyframes vmIn {
+  from {
+    opacity: 0;
+  }
+}
+/* 寬度：滿版，但播放器加上標題列、小字要放得進畫面高度（橫式、矮螢幕） */
+.vm-dialog {
+  width: min(100%, calc((100vh - 230 * var(--u) - 110px) * 16 / 9));
+  width: min(100%, calc((100dvh - 230 * var(--u) - 110px) * 16 / 9));
+  display: flex;
+  flex-direction: column;
+  gap: calc(24 * var(--u));
+}
+.vm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(24 * var(--u));
+}
+.vm-title {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: max(20px, calc(44 * var(--u)));
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--on-primary);
+}
+.vm-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  height: max(44px, calc(88 * var(--u)));
+  padding: 0 max(18px, calc(36 * var(--u))) 0 max(14px, calc(28 * var(--u)));
+  border: 0;
+  border-radius: 999px;
+  background: var(--on-primary);
+  color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: max(18px, calc(32 * var(--u)));
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.vm-close .ti {
+  font-size: max(20px, calc(38 * var(--u)));
+}
+.vm-close:focus-visible {
+  outline: 3px solid var(--glow-1);
+  outline-offset: 4px;
+}
+.vm-player {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: calc(20 * var(--u));
+  border: max(2px, calc(3 * var(--u))) solid var(--accent);
+  background: #000;
+}
+.vm-player iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.vm-hint {
+  margin: 0;
+  text-align: center;
+  font-size: max(14px, calc(24 * var(--u)));
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.6);
+}
+body.vm-open {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vm-root {
+    animation: none;
+  }
+}
+
+/* =========================================================
+ * 照護服務卡（危險等級；js/result-common.js renderCareCard）：外框用等級色（危險 #ff5757）
+ * ========================================================= */
+.card.card--care {
+  border: 3px solid var(--care-c, #ff5757);
+}
+.care-head {
+  align-items: center;
+  justify-content: space-between;
+}
+.care-pill {
+  flex: none;
+  padding: calc(6 * var(--cu)) calc(16 * var(--cu));
+  border-radius: 999px;
+  background: var(--care-c, #ff5757);
+  color: #fff;
+  font-size: max(var(--fmin), calc(20 * var(--cu)));
+  font-weight: 700;
+  line-height: 1.3;
+}
+.care-headline {
+  margin-top: calc(28 * var(--cu));
+  font-family: var(--font-serif);
+  font-size: max(var(--fmin), calc(46 * var(--cu)));
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--primary);
+  white-space: pre-line;
+}
+.care-name {
+  margin-top: calc(6 * var(--cu));
+  font-size: max(var(--fmin), calc(24 * var(--cu)));
+  color: var(--muted);
+}
+.care-points {
+  /* 下方至少 24cu 才接底部資訊條（資訊條 margin-top:auto 貼齊卡片底部） */
+  margin: calc(18 * var(--cu)) 0 calc(24 * var(--cu));
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--cu));
+}
+.care-points li {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--cu));
+  font-size: max(var(--fmin), calc(25 * var(--cu)));
+  line-height: 1.35;
+  color: var(--ink);
+}
+.care-points .ti {
+  flex: none;
+  color: var(--accent);
+}
+/* 底部資訊條：左欄電話與時間｜右欄 QR＋網址文字（不是連結） */
+.care-bar {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: calc(18 * var(--cu));
+  padding: calc(20 * var(--cu)) calc(22 * var(--cu));
+  border-radius: calc(22 * var(--cu));
+  background: var(--primary);
+}
+.care-l {
+  flex: 1;
+  min-width: 0;
+}
+.care-k {
+  font-size: max(var(--fmin), calc(19 * var(--cu)));
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: calc(3 * var(--cu));
+  color: var(--glow-1);
+}
+.care-phone {
+  margin-top: calc(4 * var(--cu));
+  font-family: var(--font-serif);
+  font-size: max(var(--fmin), calc(38 * var(--cu)));
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--on-primary);
+  white-space: nowrap;
+}
+.care-hours {
+  margin-top: calc(6 * var(--cu));
+  font-size: max(var(--fmin), calc(18 * var(--cu)));
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.75);
+}
+.care-r {
+  /* 約 190cu；平板上網址有 16px 最小字級，放不下時欄寬跟著網址加寬 */
+  flex: none;
+  min-width: calc(190 * var(--cu));
+  max-width: 60%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.care-qr {
+  display: block;
+  box-sizing: content-box;
+  width: calc(110 * var(--cu));
+  height: calc(110 * var(--cu));
+  padding: calc(7 * var(--cu));
+  border-radius: calc(10 * var(--cu));
+  background: #fff;
+  image-rendering: pixelated;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.care-url {
+  max-width: 100%;
+  margin-top: calc(8 * var(--cu));
+  overflow: hidden;
+  font-size: max(var(--fmin), calc(15 * var(--cu)));
+  line-height: 1.4;
+  color: var(--glow-1);
+  white-space: nowrap;
+}
+.care-url.is-small {
+  font-size: max(var(--fmin), calc(13 * var(--cu)));
+}
+/* 示意 QR 小字：不撐寬右欄（欄寬由 QR 和網址決定），在欄寬內換行 */
+.care-demo {
+  width: 0;
+  min-width: 100%;
+  margin-top: calc(4 * var(--cu));
+  font-size: max(var(--fmin), calc(13 * var(--cu)));
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* 減少動態：不做 3D 旋轉，只顯示目前這一張，換頁淡入淡出 0.2s；提示不晃動 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .hint i {
+    animation: none !important;
+  }
+  .card {
+    transition: opacity 0.2s !important;
+  }
+  .rec-track {
+    transition: none;
+  }
+}

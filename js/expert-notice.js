@@ -18,8 +18,6 @@
 
   const params = new URLSearchParams(location.search);
   if (params.get("kiosk") === "1" || params.get("from") === "kiosk") return;
-  // 設定頁的測驗畫面預覽（assess.html?demo=1，放在 iframe 裡、不能操作）：不跳
-  if (params.get("demo") === "1") return;
 
   function agreed() {
     try {

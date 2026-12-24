@@ -151,7 +151,7 @@
        * ========================================================= */
       const PAGES = [
         { file: "pages/login.html",    name: "登入",       desc: "帳號密碼登入頁", status: "done" },
-        { file: "pages/home.html",     name: "首頁",       desc: "選擇測驗、查看今日數據與影像上傳", status: "done" },
+        { file: "pages/home.html",     name: "首頁",       desc: "選擇測驗、查看今日數據與影像上傳，可模擬插入健保卡", status: "done" },
         // 受測名單需要網址參數（測驗、場域），預覽時帶入 SPPB 和第一個場域 tpe-01；preview=1 顯示進度狀態切換工具列
         { file: "pages/roster.html?test=sppb&field=tpe-01&preview=1", name: "受測名單", desc: "選擇場域後的人員名單，可新增人員、開始或重測", status: "done" },
         // 測驗頁需要網址參數；沒有 subject 時使用第一位受測者
@@ -178,9 +178,20 @@
         { file: "pages/settings.html", name: "設定", desc: "裝置（待機、關機確認視窗）、一般（語言）、關於（版本、公司）", status: "done" },
         // 行動版（玻璃透光）：獨立在 mobile/ 資料夾，入口是登入頁（mobile/ 會轉到登入頁）
         { file: "mobile/pages/login.html",    name: "行動版登入（玻璃透光）", desc: "行動版入口：帳號密碼登入，登入後進入專家模式首頁", status: "done" },
-        { file: "mobile/pages/calibrate.html", name: "行動版鏡頭校準（玻璃透光）", desc: "登入後先校準鏡頭；有上次紀錄可沿用，沒有或過期要重新校準", status: "done" },
-        { file: "mobile/pages/home.html", name: "行動版首頁（玻璃透光）", desc: "專家模式首頁：選擇測驗、上傳今日資料；玻璃透光主題", status: "done" },
-        { file: "mobile/pages/report.html", name: "行動版鑑測紀錄（玻璃透光）", desc: "依場域查看鑑測紀錄：搜尋、測驗與日期篩選；點紀錄看報告目前顯示準備中", status: "done" },
+        { file: "mobile/pages/calibrate.html", name: "行動版鏡頭校準（玻璃透光）", desc: "開始檢測前校準鏡頭：調整鏡頭角度、輸入身高，偵測到人體即完成", status: "done" },
+        { file: "mobile/pages/home.html", name: "行動版首頁（玻璃透光）", desc: "專家模式首頁：選擇測驗、上傳今日資料，插入健保卡後選場域、選測驗；玻璃透光主題", status: "done" },
+        // 行動版受測名單需要網址參數（測驗、場域），預覽時帶入 SPPB 和行動版第一個場域 tpe-01（mobile/js/fields.js）；preview=1 顯示進度狀態切換工具列
+        { file: "mobile/pages/roster.html?test=sppb&field=tpe-01&preview=1", name: "行動版受測名單（玻璃透光）", desc: "選擇場域後的人員名單，可新增人員、開始或重測", status: "done" },
+        // 行動版測驗頁需要網址參數（測驗、場域）；沒有 subject 時使用第一位受測者
+        { file: "mobile/pages/assess.html?test=sppb&field=tpe-01", name: "行動版 SPPB 測驗（玻璃透光）", desc: "依序進行起坐、平衡、步行三項測驗", status: "done" },
+        { file: "mobile/pages/assess.html?test=gait&field=tpe-01", name: "行動版行走測驗（玻璃透光）", desc: "行走測驗頁", status: "done" },
+        // 行動版鑑測結果：record 是行動版假資料（r001 林淑芬 SPPB；r101 王小明行走測驗、中度風險），和 mobile/pages/report.html 相同
+        { file: "mobile/pages/result.html?record=r001", name: "行動版 SPPB 鑑測結果（玻璃透光）", desc: "跌倒風險、VIVIFRAIL 等級與三項體能詳細數據", status: "done" },
+        { file: "mobile/pages/result-gait.html?record=r101", name: "行動版行走測驗鑑測結果（玻璃透光）", desc: "跌倒風險等級半圓圖與說明，可點報告 QR Code 開啟詳細報告", status: "done" },
+        // 行動版詳細報告：正式由簡訊／LINE 連結帶 token 開啟；preview=1 用假資料，並顯示切換工具列
+        { file: "mobile/pages/detail-gait.html?preview=1", name: "行動版行走測驗詳細報告（玻璃透光）", desc: "受測者手機開啟的步態分析報告，可存成圖片", status: "done" },
+        { file: "mobile/pages/detail-sppb.html?preview=1", name: "行動版 SPPB 詳細報告（玻璃透光）", desc: "受測者手機開啟的 SPPB 報告：三項分數、風險、VIVIFRAIL 與建議", status: "done" },
+        { file: "mobile/pages/report.html", name: "行動版鑑測紀錄（玻璃透光）", desc: "依場域查看鑑測紀錄：搜尋、測驗與日期篩選；點紀錄開啟鑑測結果", status: "done" },
         { file: "mobile/pages/subjects.html", name: "行動版受測者（玻璃透光）", desc: "依場域管理受測者：搜尋、新增與編輯人員（健保卡帶入、生日滾輪）", status: "done" },
         { file: "mobile/pages/settings.html", name: "行動版設定（玻璃透光）", desc: "一般（語言）、關於（版本）；沒有待機和關機", status: "done" },
       ];
