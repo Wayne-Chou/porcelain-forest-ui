@@ -54,7 +54,7 @@
         --muted: #6f6656; /* 次要文字 */
         --on-forest: #f6f1e8; /* 森林綠上的文字 */
         --danger: #b5473a; /* 重新開始、錯誤 */
-        /* 行走起點框的偵測狀態
+        /* 行走起點框的偵測狀態（走道虛線固定用 --start-wait，不跟著變色）
          *   --start-wait #d9b77a：還沒偵測到人（奶油金；框和呼吸光暈都用這個顏色）
          *   --detect-ok #34d8b8：偵測到人、已就位（薄荷綠；和 #198754 差 25.3、和 #4ffa00 差 25.4）
          *   --detect-wait（#e85d9a）不再使用 */
@@ -265,8 +265,9 @@
 
       /* =========================================================
        * 行走（SPPB 步行、行走測驗，id 都是 walk）：.camera.is-walk
-       *   起點：終點帶正上方的定位框（大小同原本的框），只有框本身；按開始測試前奶油金、偵測到人（目前＝按開始測試）綠色
-       *   終點：鏡頭畫面底部的磚紅漸層 GOAL 帶（只有漸層帶，沒有文字）
+       *   起點：鏡頭畫面上方的定位框（大小同原本的框），只有框本身；按開始測試前奶油金、偵測到人（目前＝按開始測試）綠色
+       *   走道：起點框底部左右兩端各一條金色虛線，垂直往下接到終點帶上緣的左右兩端（起點框和終點帶等寬）；顏色固定，不跟著偵測狀態變色
+       *   終點：鏡頭畫面下方的磚紅漸層 GOAL 帶，和起點框等寬、水平置中（只有漸層帶，沒有文字）
        *   起點在上（遠）、終點在下（近）：受測者從遠處走向鏡頭
        *   按開始測試：起點框變綠 → 鏡頭畫面蓋上遮罩倒數 3、2、1 → 遮罩淡出、起點框下方出現「請走到終點 ↓」
        * ========================================================= */
@@ -278,19 +279,26 @@
       .camera.is-walk .corner {
         z-index: 7;
       }
-      /* 終點 GOAL 帶：高約 150，由上方透明漸變到下方磚紅（只有漸層帶，沒有文字）
-       * 離鏡頭畫面底部 100：下方金角框（底部 28、高 56，上緣在 84）和帶子保持 16 的間距；帶子下方維持原本的鏡頭畫面 */
+      /* 終點 GOAL 帶：和起點框等寬、水平置中，由上方透明漸變到下方磚紅（只有漸層帶，沒有文字）；下方兩角和起點框相同的圓角 */
       .camera {
-        --goal-bottom: calc(100 * var(--u)); /* 終點帶離鏡頭畫面底部 */
-        --goal-h: calc(150 * var(--u)); /* 終點帶高度 */
-        --start-gap: calc(8 * var(--u)); /* 起點框底部和終點帶上緣的距離（之後可依鏡頭擺放微調） */
+        /* 走道位置：之後依鏡頭實際擺放位置微調這四個值即可（走道虛線由 drawLane() 依起點框、終點帶的位置自動畫）
+         *   --start-top：起點框上緣離鏡頭畫面頂端的距離（% 是鏡頭畫面高度）
+         *   --goal-bottom：終點帶下緣離鏡頭畫面底部的距離（% 是鏡頭畫面高度）
+         *   --goal-h：終點帶高度
+         *   --start-w：起點框和終點帶共用的寬度（兩者等寬，走道虛線是垂直平行的兩條線） */
+        --start-top: 31%;
+        --goal-bottom: 20%;
+        --goal-h: calc(110 * var(--u));
+        --start-w: calc(440 * var(--u));
+        --start-r: calc(24 * var(--u)); /* 起點框圓角；終點帶下方兩角用同一個值 */
       }
       .goal-band {
         position: absolute;
-        left: 0;
-        right: 0;
+        left: calc(50% - var(--start-w) / 2);
+        width: var(--start-w);
         bottom: var(--goal-bottom);
         height: var(--goal-h);
+        border-radius: 0 0 var(--start-r) var(--start-r);
         display: none;
         background: linear-gradient(to bottom, color-mix(in srgb, var(--goal) 0%, transparent), var(--goal));
         pointer-events: none;
@@ -298,12 +306,34 @@
       .camera.is-walk .goal-band {
         display: block;
       }
-      /* 起點框在終點帶正上方：框的底部離終點帶上緣 --start-gap；「請往前走 ↓」接在框下方（疊在終點帶上，不推動框的位置） */
+      /* 起點框：上緣在鏡頭畫面 --start-top 的位置、水平置中；「請往前走 ↓」接在框下方（不推動框的位置） */
+      /* 走道虛線：整個鏡頭畫面大小的 SVG（viewBox＝鏡頭畫面 px），在起點框下面一層；金色（--start-wait）固定不變色
+       * 線寬約 4 單位（最小 3px）、虛線 11 單位線段＋8 單位間隔（最小 7px／6px）、圓頭；外圍深色陰影，鏡頭畫面偏亮時也看得清楚 */
+      .walk-lane {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: none;
+        overflow: visible;
+        pointer-events: none;
+        filter: drop-shadow(0 0 1.6px rgba(0, 0, 0, 0.75));
+      }
+      .camera.is-walk .walk-lane {
+        display: block;
+      }
+      .walk-lane line {
+        stroke: var(--start-wait);
+        stroke-width: max(3px, calc(4 * var(--u)));
+        stroke-dasharray: max(7px, calc(11 * var(--u))) max(6px, calc(8 * var(--u))); /* 手機最小 7px 線段＋6px 間隔（圓頭會吃掉間隔，太短看起來像實線） */
+        stroke-linecap: round;
+        fill: none;
+      }
       .walk-start {
         position: absolute;
         left: 0;
         right: 0;
-        bottom: calc(var(--goal-bottom) + var(--goal-h) + var(--start-gap));
+        top: var(--start-top);
         display: none;
         flex-direction: column;
         align-items: center;
@@ -320,13 +350,13 @@
       .start-box {
         --detect: var(--start-wait);
         --start-edge: 0 0 0 2px rgba(0, 0, 0, 0.45);
-        width: calc(440 * var(--u));
+        width: var(--start-w);
         height: calc(100 * var(--u));
         display: flex;
         align-items: center;
         justify-content: center;
         gap: calc(10 * var(--u));
-        border-radius: calc(24 * var(--u));
+        border-radius: var(--start-r);
         border: calc(8 * var(--u)) solid var(--detect);
         background: color-mix(in srgb, var(--detect) 12%, transparent);
         color: var(--detect);
@@ -1831,12 +1861,14 @@
         </div>
         <div class="target-label" id="targetLabel"></div>
         <div class="target" aria-hidden="true"></div>
-        <!-- 行走：起點框（在終點帶正上方；只有框，奶油金＝還沒偵測到人、綠＝偵測到人）＋倒數結束後的「請往前走 ↓」（約 2 秒後淡出） -->
+        <!-- 行走：走道兩邊的金色虛線（起點框底部兩端 → 終點帶上緣；drawLane() 依位置畫，鏡頭大小改變時重畫） -->
+        <svg class="walk-lane" id="walkLane" aria-hidden="true" focusable="false"><line id="laneL" /><line id="laneR" /></svg>
+        <!-- 行走：起點框（在鏡頭畫面上方 --start-top；只有框，奶油金＝還沒偵測到人、綠＝偵測到人）＋倒數結束後的「請往前走 ↓」（約 2 秒後淡出） -->
         <div class="walk-start" id="walkStart">
           <div class="start-box" id="startBox" aria-hidden="true"></div>
           <div class="walk-go" id="walkGo" hidden>請往前走<i class="ti ti-arrow-down" aria-hidden="true"></i></div>
         </div>
-        <!-- 行走：終點 GOAL 帶（鏡頭畫面底部的磚紅漸層，沒有文字） -->
+        <!-- 行走：終點 GOAL 帶（鏡頭畫面下方的磚紅漸層，和起點框等寬，沒有文字） -->
         <div class="goal-band" aria-hidden="true"></div>
         <!-- 行走：按開始測試後的倒數遮罩（3 → 2 → 1） -->
         <div class="walk-cd" id="walkCd" hidden>
@@ -2629,8 +2661,9 @@
         $("#walkDemo").hidden = it.id !== "walk";
         if (it.id === "walk") WalkFig.start();
         else WalkFig.stop();
-        // 行走：起點框（終點帶正上方）＋ GOAL 帶（下）；切換項目時取消倒數、回到初始狀態（奶油金）
+        // 行走：起點框（上）＋走道虛線＋ GOAL 帶（下）；切換項目時取消倒數、回到初始狀態（奶油金）
         $(".camera").classList.toggle("is-walk", it.id === "walk");
+        drawLane();
         resetWalk();
         if (it.id === "balance") {
           showOverlay("balance");
@@ -2724,6 +2757,40 @@
         $("#walkGo").hidden = true;
         $("#walkGo").classList.remove("is-out");
       }
+      /* 走道虛線：遠端接在起點框底部、近端接在終點帶上緣，左右都在兩者兩側往內一點（框的圓角內側；遠端在框線中間）
+       * 起點框和終點帶等寬（--start-w），兩條線垂直平行
+       * 用 offset 計算（不受切換動畫的 transform 影響）；鏡頭畫面大小改變（resize、橫直切換、版面切換）時由 ResizeObserver 重畫 */
+      function drawLane() {
+        const cam = $(".camera");
+        if (!cam.classList.contains("is-walk")) return;
+        const W = cam.clientWidth;
+        const H = cam.clientHeight;
+        const ws = $("#walkStart");
+        const box = $("#startBox");
+        const goal = $(".goal-band");
+        if (!W || !H || !box.offsetWidth) return;
+        const bw = box.offsetWidth;
+        const border = parseFloat(getComputedStyle(box).borderBottomWidth) || 0;
+        const farY = ws.offsetTop + box.offsetTop + box.offsetHeight - border / 2;
+        const farL = ws.offsetLeft + box.offsetLeft + bw * 0.07;
+        const farR = ws.offsetLeft + box.offsetLeft + bw * 0.93;
+        const nearY = goal.offsetTop;
+        const gw = goal.offsetWidth;
+        const nearL = goal.offsetLeft + gw * 0.07;
+        const nearR = goal.offsetLeft + gw * 0.93;
+        const svg = $("#walkLane");
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        const set = (el, x1, x2) => {
+          el.setAttribute("x1", x1.toFixed(1));
+          el.setAttribute("y1", farY.toFixed(1));
+          el.setAttribute("x2", x2.toFixed(1));
+          el.setAttribute("y2", nearY.toFixed(1));
+        };
+        set($("#laneL"), farL, nearL);
+        set($("#laneR"), farR, nearR);
+      }
+      new ResizeObserver(drawLane).observe($(".camera"));
+
       // 行走回到初始狀態：取消倒數、遮罩消失、起點框奶油金、提示膠囊移除
       function resetWalk() {
         cancelWalkCountdown();
